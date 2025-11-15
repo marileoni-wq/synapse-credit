@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Save, Building2, User } from "lucide-react";
 import { toast } from "sonner";
 import {
   analisarResultadosInteracao,
@@ -43,6 +43,7 @@ export default function NovaInteracao() {
     queryFn: () => base44.auth.me(),
   });
 
+  const [tipoEntidade, setTipoEntidade] = useState('cedente');
   const [cedenteId, setCedenteId] = useState('');
   const [sacadoId, setSacadoId] = useState('');
   const [tituloId, setTituloId] = useState('');
@@ -64,8 +65,20 @@ export default function NovaInteracao() {
     queryFn: () => base44.entities.Cedente.list(),
   });
 
+  const { data: sacados = [] } = useQuery({
+    queryKey: ['sacados'],
+    queryFn: () => base44.entities.Sacado.list(),
+  });
+
+  const { data: titulos = [] } = useQuery({
+    queryKey: ['titulos'],
+    queryFn: () => base44.entities.Titulo.list(),
+  });
+
   const cedenteNome = cedentes.find(c => c.id === cedenteId)?.nome || '';
   const cedente = cedentes.find(c => c.id === cedenteId);
+  const sacadoNome = sacados.find(s => s.id === sacadoId)?.nome || '';
+  const sacado = sacados.find(s => s.id === sacadoId);
 
   const visitaAgendadaSelecionada = tiposSelecionados.includes('Visita agendada');
 
@@ -74,6 +87,14 @@ export default function NovaInteracao() {
     setClima('');
     setResultadosSelecionados([]);
   }, [area]);
+
+  React.useEffect(() => {
+    if (tipoEntidade === 'cedente') {
+      setSacadoId('');
+    } else {
+      setCedenteId('');
+    }
+  }, [tipoEntidade]);
 
   const criarInteracaoMutation = useMutation({
     mutationFn: async (data) => {
@@ -88,8 +109,7 @@ export default function NovaInteracao() {
         e_critica: eCritica,
       });
 
-      // Se visita agendada, criar registro de visita
-      if (visitaAgendadaSelecionada && dadosVisita.data && dadosVisita.local) {
+      if (visitaAgendadaSelecionada && dadosVisita.data && dadosVisita.local && data.cedente_id) {
         await base44.entities.VisitaEmLoco.create({
           cedente_id: data.cedente_id,
           cedente_nome: data.cedente_nome,
@@ -103,7 +123,6 @@ export default function NovaInteracao() {
         });
       }
 
-      // Análise de resultados e geração de alertas em tempo real
       const analise = analisarResultadosInteracao(
         data.resultados,
         data.clima,
@@ -122,6 +141,7 @@ export default function NovaInteracao() {
           cedente_id: data.cedente_id,
           cedente_nome: data.cedente_nome,
           sacado_id: data.sacado_id || null,
+          sacado_nome: data.sacado_nome || null,
           descricao: descricaoAlerta,
           acao_sugerida: acaoSugerida,
           tipo_contato_sugerido: tipoContato,
@@ -142,6 +162,30 @@ export default function NovaInteracao() {
 
         if (Object.keys(atualizacoes).length > 0) {
           await base44.entities.Cedente.update(cedente.id, atualizacoes);
+        }
+      }
+
+      if (sacado && (analise.requereAcaoImediata || analise.impactoCredito)) {
+        const atualizacoes = {};
+        
+        if (analise.impactoRelacionamento < -5) {
+          atualizacoes.indice_atrito = Math.min(100, (sacado.indice_atrito || 0) + 10);
+        }
+
+        if (analise.riscoChurn > 50) {
+          atualizacoes.soma_conflitos = (sacado.soma_conflitos || 0) + 1;
+        }
+
+        atualizacoes.soma_interacoes = (sacado.soma_interacoes || 0) + 1;
+
+        if (eCritica) {
+          atualizacoes.flag_critico = true;
+          atualizacoes.flag_atencao = false;
+          atualizacoes.flag_saudavel = false;
+        }
+
+        if (Object.keys(atualizacoes).length > 0) {
+          await base44.entities.Sacado.update(sacado.id, atualizacoes);
         }
       }
 
@@ -209,20 +253,24 @@ export default function NovaInteracao() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!cedenteId || !area || tiposSelecionados.length === 0 || !clima) {
+    const entidadeId = tipoEntidade === 'cedente' ? cedenteId : sacadoId;
+    const entidadeNome = tipoEntidade === 'cedente' ? cedenteNome : sacadoNome;
+
+    if (!entidadeId || !area || tiposSelecionados.length === 0 || !clima) {
       toast.error('Preencha todos os campos obrigatórios');
       return;
     }
 
-    if (visitaAgendadaSelecionada && (!dadosVisita.data || !dadosVisita.local)) {
+    if (visitaAgendadaSelecionada && tipoEntidade === 'cedente' && (!dadosVisita.data || !dadosVisita.local)) {
       toast.error('Preencha data e local da visita agendada');
       return;
     }
 
     criarInteracaoMutation.mutate({
-      cedente_id: cedenteId,
-      cedente_nome: cedenteNome,
-      sacado_id: sacadoId || null,
+      cedente_id: tipoEntidade === 'cedente' ? cedenteId : (sacado?.cedente_id || null),
+      cedente_nome: tipoEntidade === 'cedente' ? cedenteNome : (sacado?.cedente_nome || null),
+      sacado_id: tipoEntidade === 'sacado' ? sacadoId : null,
+      sacado_nome: tipoEntidade === 'sacado' ? sacadoNome : null,
       titulo_id: tituloId || null,
       area_responsavel: area,
       tipos_interacao: tiposSelecionados,
@@ -233,7 +281,7 @@ export default function NovaInteracao() {
     });
   };
 
-  const podeSubmeter = cedenteId && area && tiposSelecionados.length > 0 && clima;
+  const podeSubmeter = (tipoEntidade === 'cedente' ? cedenteId : sacadoId) && area && tiposSelecionados.length > 0 && clima;
 
   const setorUsuario = user?.setor;
   if (!setorUsuario) {
@@ -276,11 +324,32 @@ export default function NovaInteracao() {
             <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
               <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent pb-4">
                 <CardTitle className="text-lg font-bold text-slate-900">
-                  1. Identificação <Badge variant="outline" className="ml-2 text-red-600 border-red-300">Obrigatório</Badge>
+                  1. Tipo de Interação <Badge variant="outline" className="ml-2 text-red-600 border-red-300">Obrigatório</Badge>
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-5">
+                <div className="flex gap-3 mb-5">
+                  <Button
+                    type="button"
+                    variant={tipoEntidade === 'cedente' ? 'default' : 'outline'}
+                    onClick={() => setTipoEntidade('cedente')}
+                    className={tipoEntidade === 'cedente' ? 'bg-blue-600 hover:bg-blue-700' : ''}
+                  >
+                    <Building2 className="w-4 h-4 mr-2" />
+                    Com Cedente
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={tipoEntidade === 'sacado' ? 'default' : 'outline'}
+                    onClick={() => setTipoEntidade('sacado')}
+                    className={tipoEntidade === 'sacado' ? 'bg-purple-600 hover:bg-purple-700' : ''}
+                  >
+                    <User className="w-4 h-4 mr-2" />
+                    Com Sacado
+                  </Button>
+                </div>
                 <SeletorEntidades
+                  tipoEntidade={tipoEntidade}
                   cedenteId={cedenteId}
                   setCedenteId={setCedenteId}
                   sacadoId={sacadoId}
@@ -288,6 +357,8 @@ export default function NovaInteracao() {
                   tituloId={tituloId}
                   setTituloId={setTituloId}
                   cedentes={cedentes}
+                  sacados={sacados}
+                  titulos={titulos}
                 />
               </CardContent>
             </Card>
@@ -318,7 +389,7 @@ export default function NovaInteracao() {
                   selected={tiposSelecionados}
                   onChange={setTiposSelecionados}
                 />
-                {visitaAgendadaSelecionada && (
+                {visitaAgendadaSelecionada && tipoEntidade === 'cedente' && (
                   <CamposVisitaAgendada 
                     dadosVisita={dadosVisita}
                     setDadosVisita={setDadosVisita}
