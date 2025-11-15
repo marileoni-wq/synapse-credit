@@ -6,22 +6,19 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Upload, FileText, CheckCircle, Loader2, History } from 'lucide-react';
+import { Upload, FileText, CheckCircle, Loader2, History, Image } from 'lucide-react';
 import { toast } from "sonner";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { formatarValor, formatarDataBR, parseValorBR } from '@/utils/formatters';
+import InputValor from '@/components/ui/InputValor';
 
 export default function UploadPDFTitulo({ onSave, onCancel }) {
   const [uploading, setUploading] = useState(false);
   const [dadosExtraidos, setDadosExtraidos] = useState(null);
   const [historico, setHistorico] = useState([]);
   const [parcelasSelecionadas, setParcelasSelecionadas] = useState([]);
+  const [previewUrl, setPreviewUrl] = useState(null);
   
   const [numeroTitulo, setNumeroTitulo] = useState('');
   const [cedenteId, setCedenteId] = useState('');
@@ -46,7 +43,7 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
       const valorTotal = parcelas.reduce((sum, p) => sum + (p.valor || 0), 0);
       const ultimaData = parcelas.sort((a, b) => new Date(b.data_vencimento) - new Date(a.data_vencimento))[0]?.data_vencimento;
       
-      setValorNominal(valorTotal.toFixed(2));
+      setValorNominal(valorTotal.toString());
       if (ultimaData) setDataVencimento(ultimaData);
     } else if (dadosExtraidos && !dadosExtraidos.parcelas) {
       setValorNominal(dadosExtraidos.valor_total?.toString() || '');
@@ -61,23 +58,26 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
     setUploading(true);
     setDadosExtraidos(null);
     setParcelasSelecionadas([]);
+    setPreviewUrl(null);
 
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setPreviewUrl(file_url);
 
       const prompt = `
-        Analise este documento financeiro e extraia as seguintes informações:
+        Analise este documento financeiro COM EXTREMA PRECISÃO e extraia as seguintes informações EXATAMENTE como aparecem no documento:
         - Número da nota fiscal ou título
         - Nome completo do cedente/emissor
-        - CNPJ ou CPF do cedente (apenas números)
+        - CNPJ ou CPF do cedente (apenas números, sem formatação)
         - Nome completo do sacado/pagador
-        - CNPJ ou CPF do sacado (apenas números)
-        - Valor total (apenas números)
-        - Data de emissão (formato YYYY-MM-DD)
-        - Data de vencimento (formato YYYY-MM-DD)
+        - CNPJ ou CPF do sacado (apenas números, sem formatação)
+        - Valor total EXATO em reais
+        - Data de emissão NO FORMATO EXATO YYYY-MM-DD (mantenha o dia correto)
+        - Data de vencimento NO FORMATO EXATO YYYY-MM-DD (mantenha o dia correto)
         
-        Se houver múltiplas parcelas, extraia todas com seus respectivos valores e vencimentos.
-        Seja preciso e detalhado na extração.
+        IMPORTANTE: As datas devem ser extraídas EXATAMENTE como aparecem no documento. NÃO altere o dia.
+        
+        Se houver múltiplas parcelas, extraia todas com seus respectivos valores e vencimentos EXATOS.
       `;
 
       const response = await base44.integrations.Core.InvokeLLM({
@@ -121,7 +121,6 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
         setDataVencimento(dados.data_vencimento || '');
       }
 
-      // Verificar duplicação - buscar por documento primeiro, depois nome
       let cedenteEncontrado = cedentes.find(c => 
         (dados.documento_cedente && c.documento === dados.documento_cedente) ||
         (dados.nome_cedente && c.nome?.toLowerCase() === dados.nome_cedente?.toLowerCase())
@@ -234,11 +233,13 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
       return;
     }
 
+    const valorNumerico = typeof valorNominal === 'string' ? parseFloat(valorNominal) : valorNominal;
+
     const tituloData = {
       numero_titulo: numeroTitulo,
       cedente_id: cedenteId,
       sacado_id: sacadoId,
-      valor_nominal: parseFloat(valorNominal),
+      valor_nominal: valorNumerico,
       data_emissao: dataEmissao || new Date().toISOString().split('T')[0],
       data_vencimento: dataVencimento,
     };
@@ -247,7 +248,7 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
 
     const cedente = cedentes.find(c => c.id === cedenteId);
     if (cedente && cedente.limite_credito) {
-      const novoValorAberto = (cedente.valor_em_aberto || 0) + parseFloat(valorNominal);
+      const novoValorAberto = (cedente.valor_em_aberto || 0) + valorNumerico;
       const percentualUtilizado = (novoValorAberto / cedente.limite_credito) * 100;
 
       await base44.entities.Cedente.update(cedenteId, {
@@ -280,7 +281,6 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
       }
     }
 
-    // Alertas por vencimento
     const diasAteVencimento = Math.ceil((new Date(dataVencimento) - new Date()) / (1000 * 60 * 60 * 24));
     if (diasAteVencimento <= 5 && diasAteVencimento > 0) {
       await base44.entities.Alerta.create({
@@ -288,7 +288,7 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
         prioridade: 'Alta',
         cedente_id: cedenteId,
         cedente_nome: cedente.nome,
-        descricao: `Título ${numeroTitulo} vence em ${diasAteVencimento} dias (${new Date(dataVencimento).toLocaleDateString('pt-BR')})`,
+        descricao: `Título ${numeroTitulo} vence em ${diasAteVencimento} dias (${formatarDataBR(dataVencimento)})`,
         acao_sugerida: 'Ação de cobrança preventiva',
         tipo_contato_sugerido: 'Follow-up',
         status: 'Novo',
@@ -345,6 +345,20 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
         </CardContent>
       </Card>
 
+      {previewUrl && (
+        <Card className="bg-white border-slate-200">
+          <CardContent className="p-5">
+            <div className="flex items-center gap-2 mb-3">
+              <Image className="w-5 h-5 text-slate-600" />
+              <h3 className="font-semibold text-slate-900">Preview do Documento</h3>
+            </div>
+            <div className="border-2 border-slate-200 rounded-lg overflow-hidden">
+              <img src={previewUrl} alt="Preview" className="w-full h-auto max-h-96 object-contain" />
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {historico.length > 0 && (
         <Card className="bg-slate-50 border-slate-200">
           <CardContent className="p-4">
@@ -393,8 +407,8 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
                       <div className="flex-1">
                         <p className="font-semibold text-sm text-slate-900">{p.numero_parcela}</p>
                         <div className="flex items-center gap-4 mt-1 text-xs text-slate-600">
-                          <span>Valor: R$ {p.valor?.toFixed(2)}</span>
-                          <span>Vencimento: {new Date(p.data_vencimento).toLocaleDateString('pt-BR')}</span>
+                          <span>{formatarValor(p.valor)}</span>
+                          <span>Vencimento: {formatarDataBR(p.data_vencimento)}</span>
                         </div>
                       </div>
                     </label>
@@ -402,10 +416,10 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
                 </div>
                 <div className="bg-blue-100 border border-blue-300 rounded-lg p-3 mt-3">
                   <p className="text-sm font-semibold text-blue-900">
-                    Total selecionado: R$ {valorNominal}
+                    Total selecionado: {formatarValor(valorNominal)}
                   </p>
                   <p className="text-xs text-blue-800 mt-1">
-                    Vencimento (última parcela): {dataVencimento ? new Date(dataVencimento).toLocaleDateString('pt-BR') : '-'}
+                    Vencimento (última parcela): {formatarDataBR(dataVencimento)}
                   </p>
                 </div>
               </CardContent>
@@ -454,12 +468,10 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
               </div>
 
               <div>
-                <Label>Valor Total (R$)</Label>
-                <Input 
-                  type="number" 
-                  step="0.01" 
-                  value={valorNominal} 
-                  onChange={(e) => setValorNominal(e.target.value)}
+                <Label>Valor Total</Label>
+                <InputValor
+                  value={valorNominal}
+                  onChange={setValorNominal}
                   disabled={dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0}
                 />
                 {dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0 && (

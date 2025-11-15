@@ -10,13 +10,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Save, Building2 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import InputValor from "@/components/ui/InputValor";
+import InputCNPJ from "@/components/ui/InputCNPJ";
+import { formatarTelefone } from "@/utils/formatters";
 
 export default function CadastrarCedente() {
   const navigate = useNavigate();
@@ -24,28 +21,12 @@ export default function CadastrarCedente() {
 
   const [nome, setNome] = useState('');
   const [documento, setDocumento] = useState('');
-  const [limiteCredito, setLimiteCredito] = useState('');
+  const [limiteCredito, setLimiteCredito] = useState(0);
   const [emailContato, setEmailContato] = useState('');
   const [telefoneContato, setTelefoneContato] = useState('');
   const [gestorResponsavel, setGestorResponsavel] = useState('');
   const [statusAtividade, setStatusAtividade] = useState('Ativo');
   const [arquetipo, setArquetipo] = useState('Conservador Consistente');
-
-  const formatarCNPJ = (valor) => {
-    const numeros = valor.replace(/\D/g, '');
-    if (numeros.length <= 11) {
-      return numeros.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-    }
-    return numeros.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
-  };
-
-  const formatarTelefone = (valor) => {
-    const numeros = valor.replace(/\D/g, '');
-    if (numeros.length <= 10) {
-      return numeros.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3');
-    }
-    return numeros.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
-  };
 
   const criarCedenteMutation = useMutation({
     mutationFn: (data) => base44.entities.Cedente.create(data),
@@ -69,8 +50,8 @@ export default function CadastrarCedente() {
 
     criarCedenteMutation.mutate({
       nome,
-      documento: documento.replace(/\D/g, ''),
-      limite_credito: limiteCredito ? parseFloat(limiteCredito) : 0,
+      documento,
+      limite_credito: limiteCredito || 0,
       email_contato: emailContato || null,
       telefone_contato: telefoneContato.replace(/\D/g, ''),
       gestor_responsavel: gestorResponsavel || null,
@@ -97,11 +78,7 @@ export default function CadastrarCedente() {
     <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center gap-4">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => navigate(createPageUrl('Cedentes'))}
-          >
+          <Button variant="outline" size="icon" onClick={() => navigate(createPageUrl('Cedentes'))}>
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div className="flex items-center gap-3">
@@ -118,9 +95,7 @@ export default function CadastrarCedente() {
         <form onSubmit={handleSubmit} className="space-y-6">
           <Card className="bg-white border-slate-200">
             <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="text-lg font-bold text-slate-900">
-                Dados Básicos
-              </CardTitle>
+              <CardTitle className="text-lg font-bold text-slate-900">Dados Básicos</CardTitle>
             </CardHeader>
             <CardContent className="pt-5 space-y-4">
               <div>
@@ -128,58 +103,30 @@ export default function CadastrarCedente() {
                   Nome do Cedente
                   <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
                 </Label>
-                <Input
-                  value={nome}
-                  onChange={(e) => setNome(e.target.value)}
-                  placeholder="Ex: Empresa ABC Ltda"
-                />
+                <Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: Empresa ABC Ltda" />
               </div>
 
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2">
-                    CNPJ / CPF
-                  </Label>
-                  <Input
-                    value={documento}
-                    onChange={(e) => setDocumento(formatarCNPJ(e.target.value))}
-                    placeholder="00.000.000/0000-00"
-                    maxLength={18}
-                  />
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">CNPJ / CPF</Label>
+                  <InputCNPJ value={documento} onChange={setDocumento} />
                 </div>
                 <div>
                   <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                    Limite de Crédito (R$)
+                    Limite de Crédito
                     <Badge variant="outline" className="text-blue-600 text-xs">Importante</Badge>
                   </Label>
-                  <Input
-                    type="text"
-                    value={limiteCredito}
-                    onChange={(e) => {
-                      const valor = e.target.value.replace(/\D/g, '');
-                      setLimiteCredito(valor ? (parseFloat(valor) / 100).toFixed(2) : '');
-                    }}
-                    placeholder="0,00"
-                  />
+                  <InputValor value={limiteCredito} onChange={setLimiteCredito} />
                 </div>
               </div>
 
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2">
-                    E-mail de Contato
-                  </Label>
-                  <Input
-                    type="email"
-                    value={emailContato}
-                    onChange={(e) => setEmailContato(e.target.value)}
-                    placeholder="contato@empresa.com"
-                  />
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">E-mail de Contato</Label>
+                  <Input type="email" value={emailContato} onChange={(e) => setEmailContato(e.target.value)} placeholder="contato@empresa.com" />
                 </div>
                 <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2">
-                    Telefone
-                  </Label>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">Telefone</Label>
                   <Input
                     value={telefoneContato}
                     onChange={(e) => setTelefoneContato(formatarTelefone(e.target.value))}
@@ -190,33 +137,21 @@ export default function CadastrarCedente() {
               </div>
 
               <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">
-                  Gestor Responsável
-                </Label>
-                <Input
-                  value={gestorResponsavel}
-                  onChange={(e) => setGestorResponsavel(e.target.value)}
-                  placeholder="Nome do gerente comercial"
-                />
+                <Label className="text-sm font-semibold text-slate-700 mb-2">Gestor Responsável</Label>
+                <Input value={gestorResponsavel} onChange={(e) => setGestorResponsavel(e.target.value)} placeholder="Nome do gerente comercial" />
               </div>
             </CardContent>
           </Card>
 
           <Card className="bg-white border-slate-200">
             <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="text-lg font-bold text-slate-900">
-                Classificação Inicial
-              </CardTitle>
+              <CardTitle className="text-lg font-bold text-slate-900">Classificação Inicial</CardTitle>
             </CardHeader>
             <CardContent className="pt-5 space-y-4">
               <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">
-                  Arquétipo de Relacionamento
-                </Label>
+                <Label className="text-sm font-semibold text-slate-700 mb-2">Arquétipo de Relacionamento</Label>
                 <Select value={arquetipo} onValueChange={setArquetipo}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Expansão Estruturada">Expansão Estruturada</SelectItem>
                     <SelectItem value="Conservador Consistente">Conservador Consistente</SelectItem>
@@ -228,13 +163,9 @@ export default function CadastrarCedente() {
               </div>
 
               <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">
-                  Status de Atividade
-                </Label>
+                <Label className="text-sm font-semibold text-slate-700 mb-2">Status de Atividade</Label>
                 <Select value={statusAtividade} onValueChange={setStatusAtividade}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Ativo">Ativo</SelectItem>
                     <SelectItem value="Inativo">Inativo</SelectItem>
@@ -252,25 +183,11 @@ export default function CadastrarCedente() {
           </Card>
 
           <div className="flex gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate(createPageUrl('Cedentes'))}
-              className="flex-1"
-            >
+            <Button type="button" variant="outline" onClick={() => navigate(createPageUrl('Cedentes'))} className="flex-1">
               Cancelar
             </Button>
-            <Button
-              type="submit"
-              disabled={!nome || criarCedenteMutation.isPending}
-              className="flex-1 bg-blue-600 hover:bg-blue-700"
-            >
-              {criarCedenteMutation.isPending ? 'Salvando...' : (
-                <>
-                  <Save className="w-4 h-4 mr-2" />
-                  Cadastrar Cedente
-                </>
-              )}
+            <Button type="submit" disabled={!nome || criarCedenteMutation.isPending} className="flex-1 bg-blue-600 hover:bg-blue-700">
+              {criarCedenteMutation.isPending ? 'Salvando...' : (<><Save className="w-4 h-4 mr-2" />Cadastrar Cedente</>)}
             </Button>
           </div>
         </form>

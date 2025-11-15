@@ -10,13 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Save, Users } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import InputCNPJ from "@/components/ui/InputCNPJ";
 
 export default function CadastrarSacado() {
   const navigate = useNavigate();
@@ -30,14 +25,6 @@ export default function CadastrarSacado() {
     queryKey: ['cedentes'],
     queryFn: () => base44.entities.Cedente.list(),
   });
-
-  const formatarCNPJ = (valor) => {
-    const numeros = valor.replace(/\D/g, '');
-    if (numeros.length <= 11) {
-      return numeros.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-    }
-    return numeros.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
-  };
 
   const criarSacadoMutation = useMutation({
     mutationFn: (data) => base44.entities.Sacado.create(data),
@@ -63,7 +50,7 @@ export default function CadastrarSacado() {
 
     criarSacadoMutation.mutate({
       nome,
-      documento: documento.replace(/\D/g, ''),
+      documento,
       cedente_id: cedenteId,
       cedente_nome: cedente?.nome,
       quantidade_titulos_total: 0,
@@ -97,11 +84,7 @@ export default function CadastrarSacado() {
     <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center gap-4">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => navigate(createPageUrl('Sacados'))}
-          >
+          <Button variant="outline" size="icon" onClick={() => navigate(createPageUrl('Sacados'))}>
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div className="flex items-center gap-3">
@@ -118,9 +101,7 @@ export default function CadastrarSacado() {
         <form onSubmit={handleSubmit} className="space-y-6">
           <Card className="bg-white border-slate-200">
             <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="text-lg font-bold text-slate-900">
-                Dados Básicos
-              </CardTitle>
+              <CardTitle className="text-lg font-bold text-slate-900">Dados Básicos</CardTitle>
             </CardHeader>
             <CardContent className="pt-5 space-y-4">
               <div>
@@ -128,23 +109,12 @@ export default function CadastrarSacado() {
                   Nome do Sacado
                   <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
                 </Label>
-                <Input
-                  value={nome}
-                  onChange={(e) => setNome(e.target.value)}
-                  placeholder="Ex: Empresa XYZ Ltda"
-                />
+                <Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: Empresa XYZ Ltda" />
               </div>
 
               <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">
-                  CNPJ / CPF
-                </Label>
-                <Input
-                  value={documento}
-                  onChange={(e) => setDocumento(formatarCNPJ(e.target.value))}
-                  placeholder="00.000.000/0000-00"
-                  maxLength={18}
-                />
+                <Label className="text-sm font-semibold text-slate-700 mb-2">CNPJ / CPF</Label>
+                <InputCNPJ value={documento} onChange={setDocumento} />
               </div>
 
               <div>
@@ -158,39 +128,21 @@ export default function CadastrarSacado() {
                   </SelectTrigger>
                   <SelectContent>
                     {cedentes.map((cedente) => (
-                      <SelectItem key={cedente.id} value={cedente.id}>
-                        {cedente.nome}
-                      </SelectItem>
+                      <SelectItem key={cedente.id} value={cedente.id}>{cedente.nome}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-slate-500 mt-2">
-                  O sacado será vinculado a este cedente
-                </p>
+                <p className="text-xs text-slate-500 mt-2">O sacado será vinculado a este cedente</p>
               </div>
             </CardContent>
           </Card>
 
           <div className="flex gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate(createPageUrl('Sacados'))}
-              className="flex-1"
-            >
+            <Button type="button" variant="outline" onClick={() => navigate(createPageUrl('Sacados'))} className="flex-1">
               Cancelar
             </Button>
-            <Button
-              type="submit"
-              disabled={!nome || !cedenteId || criarSacadoMutation.isPending}
-              className="flex-1 bg-purple-600 hover:bg-purple-700"
-            >
-              {criarSacadoMutation.isPending ? 'Salvando...' : (
-                <>
-                  <Save className="w-4 h-4 mr-2" />
-                  Cadastrar Sacado
-                </>
-              )}
+            <Button type="submit" disabled={!nome || !cedenteId || criarSacadoMutation.isPending} className="flex-1 bg-purple-600 hover:bg-purple-700">
+              {criarSacadoMutation.isPending ? 'Salvando...' : (<><Save className="w-4 h-4 mr-2" />Cadastrar Sacado</>)}
             </Button>
           </div>
         </form>
