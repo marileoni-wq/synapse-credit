@@ -3,16 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import {
-  Building2,
-  Search,
-  Plus,
-  Upload,
-  TrendingUp,
-  AlertTriangle,
-  Edit,
-  Trash2,
-} from "lucide-react";
+import { Building2, Search, Plus, Upload, TrendingUp, AlertTriangle, Edit, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -45,7 +36,6 @@ import EditarCedenteModal from "../components/cedentes/EditarCedenteModal";
 import { toast } from "sonner";
 import { recalcularHealthCedentes } from "@/components/utils/healthCalculator";
 import { excluirCedenteComConsistencia } from "@/components/utils/consistenciaDados";
-import { formatarValor } from "@/components/utils/formatters";
 
 const healthColors = {
   'Saudável': 'bg-emerald-500 text-white shadow-emerald-500/20',
@@ -67,34 +57,7 @@ export default function Cedentes() {
     queryFn: () => base44.entities.Cedente.list('-valor_em_aberto'),
   });
 
-  const cedentes = React.useMemo(
-    () => recalcularHealthCedentes(cedentesRaw),
-    [cedentesRaw]
-  );
-
-  const { data: sacados = [] } = useQuery({
-    queryKey: ['sacados'],
-    queryFn: () => base44.entities.Sacado.list(),
-  });
-
-  const sacadosPorCedente = React.useMemo(() => {
-    const mapa = new Map();
-    sacados.forEach((s) => {
-      if (!s.cedente_id) return;
-      const lista = mapa.get(s.cedente_id) ?? [];
-      lista.push(s);
-      mapa.set(s.cedente_id, lista);
-    });
-    return mapa;
-  }, [sacados]);
-
-  const getStatsSacados = (cedenteId) => {
-    const lista = sacadosPorCedente.get(cedenteId) ?? [];
-    const total = lista.length;
-    const criticos = lista.filter((s) => s.flag_critico).length;
-    const percentual = total > 0 ? (criticos / total) * 100 : 0;
-    return { total, percentual };
-  };
+  const cedentes = React.useMemo(() => recalcularHealthCedentes(cedentesRaw), [cedentesRaw]);
 
   const excluirMutation = useMutation({
     mutationFn: async (id) => {
@@ -115,7 +78,7 @@ export default function Cedentes() {
     },
   });
 
-  const cedentesFiltrados = cedentes.filter((c) => {
+  const cedentesFiltrados = cedentes.filter(c => {
     const matchSearch = c.nome?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchHealth = healthFilter === 'todos' || c.health_cedente === healthFilter;
     const matchArquetipo = arquetipoFilter === 'todos' || c.arquetipo_sugerido === arquetipoFilter;
@@ -350,7 +313,9 @@ export default function Cedentes() {
                 <CardContent className="py-20">
                   <div className="text-center">
                     <Building2 className="w-20 h-20 text-slate-300 mx-auto mb-4" />
-                    <p className="text-slate-400 text-lg">Nenhum cedente encontrado com os filtros aplicados</p>
+                    <p className="text-slate-400 text-lg">
+                      Nenhum cedente encontrado com os filtros aplicados
+                    </p>
                   </div>
                 </CardContent>
               </Card>
