@@ -1,6 +1,9 @@
 import Dashboard from './pages/Dashboard';
 import Cedentes from './pages/Cedentes';
 import DetalhesCedente from './pages/DetalhesCedente';
+import Alertas from './pages/Alertas';
+import Sacados from './pages/Sacados';
+import DetalhesSacado from './pages/DetalhesSacado';
 import Layout from './Layout.jsx';
 
 
@@ -8,6 +11,9 @@ export const PAGES = {
     "Dashboard": Dashboard,
     "Cedentes": Cedentes,
     "DetalhesCedente": DetalhesCedente,
+    "Alertas": Alertas,
+    "Sacados": Sacados,
+    "DetalhesSacado": DetalhesSacado,
 }
 
 export const pagesConfig = {
