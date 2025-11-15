@@ -80,12 +80,12 @@ export default function DashboardRelacionamento() {
       ? ((interacoesPositivasPeriodo / interacoesFiltradas.length) * 100).toFixed(1)
       : 0;
 
-  const cedentesComAlertasAtivos = alertas
-    .filter(
-      (a) => a.status === "Novo" || a.status === "Em Andamento"
-    )
-    .map((a) => a.cedente_id)
-    .filter((v, i, a) => a.indexOf(v) === i).length;
+  const cedentesComAlertasAtivos = useMemo(() => {
+    return alertas
+      .filter((a) => a.status === "Novo" || a.status === "Em Andamento")
+      .map((a) => a.cedente_id)
+      .filter((v, i, a) => a.indexOf(v) === i).length;
+  }, [alertas]);
 
   const metricasEficiencia = useMemo(
     () => calcularMetricasEficiencia(interacoesFiltradas),
