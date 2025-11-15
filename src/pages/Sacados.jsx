@@ -1,9 +1,16 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { Users, Search, DollarSign, AlertTriangle, TrendingUp, Trash2 } from "lucide-react";
+import {
+  Users,
+  Search,
+  DollarSign,
+  AlertTriangle,
+  TrendingUp,
+  Trash2,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -27,145 +34,198 @@ import {
 } from "@/components/ui/alert-dialog";
 import { recalcularValoresAberto } from "@/components/utils/recalcularValorAberto";
 import { formatarValor } from "@/components/utils/formatters";
-import { excluirSacadoComConsistencia, recalcularSacadosCriticos } from "@/components/utils/consistenciaDados";
+import {
+  excluirSacadoComConsistencia,
+  recalcularSacadosCriticos,
+} from "@/components/utils/consistenciaDados";
 import { toast } from "sonner";
 
-const healthColors = {
-  'Saudável': 'bg-emerald-500 text-white shadow-emerald-500/20',
-  'Atenção': 'bg-amber-500 text-white shadow-amber-500/20',
-  'Crítico': 'bg-rose-500 text-white shadow-rose-500/20',
+const healthColors: Record<string, string> = {
+  Saudável: "bg-emerald-500 text-white shadow-emerald-500/20",
+  Atenção: "bg-amber-500 text-white shadow-amber-500/20",
+  Crítico: "bg-rose-500 text-white shadow-rose-500/20",
 };
 
 export default function Sacados() {
   const queryClient = useQueryClient();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [flagFilter, setFlagFilter] = useState('todos');
-  const [sacadoExcluindo, setSacadoExcluindo] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [flagFilter, setFlagFilter] = useState("todos");
+  const [sacadoExcluindo, setSacadoExcluindo] = useState<any | null>(null);
 
   const { data: sacadosRaw = [], isLoading } = useQuery({
-    queryKey: ['sacados'],
-    queryFn: () => base44.entities.Sacado.list('-valor_em_aberto'),
+    queryKey: ["sacados"],
+    queryFn: () => base44.entities.Sacado.list("-valor_em_aberto"),
   });
 
   const { data: titulos = [] } = useQuery({
-    queryKey: ['titulos'],
+    queryKey: ["titulos"],
     queryFn: () => base44.entities.Titulo.list(),
   });
 
   const { data: cedentes = [] } = useQuery({
-    queryKey: ['cedentes'],
+    queryKey: ["cedentes"],
     queryFn: () => base44.entities.Cedente.list(),
   });
 
-  const sacados = React.useMemo(() => 
-    recalcularValoresAberto(sacadosRaw, titulos, 'sacado'),
+  const sacados = useMemo(
+    () => recalcularValoresAberto(sacadosRaw, titulos, "sacado"),
     [sacadosRaw, titulos]
   );
 
   const excluirSacadoMutation = useMutation({
-    mutationFn: async (sacado) => {
+    mutationFn: async (sacado: any) => {
       await excluirSacadoComConsistencia(sacado, titulos, cedentes);
-      
-      // Recalcular sacados críticos do cedente
+
       if (sacado.cedente_id) {
         await recalcularSacadosCriticos(sacado.cedente_id);
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['sacados'] });
-      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
-      toast.success('Sacado excluído e métricas atualizadas!');
+      queryClient.invalidateQueries({ queryKey: ["sacados"] });
+      queryClient.invalidateQueries({ queryKey: ["cedentes"] });
+      queryClient.invalidateQueries({ queryKey: ["titulos"] });
+      toast.success("Sacado excluído e métricas atualizadas!");
       setSacadoExcluindo(null);
     },
-    onError: (error) => {
-      toast.error(error.message || 'Erro ao excluir sacado');
+    onError: (error: any) => {
+      toast.error(error?.message || "Erro ao excluir sacado");
       setSacadoExcluindo(null);
     },
   });
 
-  const sacadosFiltrados = sacados.filter(s => {
-    const matchSearch = s.nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                       s.cedente_nome?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchFlag = flagFilter === 'todos' || 
-                     (flagFilter === 'critico' && s.flag_critico) ||
-                     (flagFilter === 'atencao' && s.flag_atencao) ||
-                     (flagFilter === 'saudavel' && s.flag_saudavel);
-    return matchSearch && matchFlag;
-  });
+  const sacadosFiltrados = useMemo(
+    () =>
+      sacados.filter((s: any) => {
+        const matchSearch =
+          s.nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          s.cedente_nome?.toLowerCase().includes(searchTerm.toLowerCase());
 
-  const valorTotalAberto = sacados.reduce((sum, s) => sum + (s.valor_em_aberto || 0), 0);
-  const sacadosCriticos = sacados.filter(s => s.flag_critico).length;
-  const sacadosAtencao = sacados.filter(s => s.flag_atencao).length;
-  const sacadosSaudaveis = sacados.filter(s => s.flag_saudavel).length;
+        const matchFlag =
+          flagFilter === "todos" ||
+          (flagFilter === "critico" && s.flag_critico) ||
+          (flagFilter === "atencao" && s.flag_atencao) ||
+          (flagFilter === "saudavel" && s.flag_saudavel);
+
+        return matchSearch && matchFlag;
+      }),
+    [sacados, searchTerm, flagFilter]
+  );
+
+  const valorTotalAberto = useMemo(
+    () =>
+      sacados.reduce(
+        (sum: number, s: any) => sum + (s.valor_em_aberto || 0),
+        0
+      ),
+    [sacados]
+  );
+
+  const sacadosCriticos = useMemo(
+    () => sacados.filter((s: any) => s.flag_critico).length,
+    [sacados]
+  );
+
+  const sacadosAtencao = useMemo(
+    () => sacados.filter((s: any) => s.flag_atencao).length,
+    [sacados]
+  );
+
+  const sacadosSaudaveis = useMemo(
+    () => sacados.filter((s: any) => s.flag_saudavel).length,
+    [sacados]
+  );
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50">
       <div className="p-6 md:p-8">
         <div className="max-w-7xl mx-auto space-y-8">
+          {/* Header */}
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-purple-700 flex items-center justify-center shadow-xl shadow-purple-500/20">
               <Users className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Sacados</h1>
-              <p className="text-slate-600 mt-1">Monitoramento de devedores da carteira</p>
+              <h1 className="text-4xl font-bold text-slate-900 tracking-tight">
+                Sacados
+              </h1>
+              <p className="text-slate-600 mt-1">
+                Monitoramento de devedores da carteira
+              </p>
             </div>
           </div>
 
+          {/* KPIs */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm overflow-hidden relative group hover:shadow-2xl transition-all duration-300">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-slate-100 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform"></div>
+              <div className="absolute top-0 right-0 w-24 h-24 bg-slate-100 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform" />
               <CardContent className="p-6 relative z-10">
                 <div className="flex items-center justify-between mb-3">
                   <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center">
                     <Users className="w-6 h-6 text-slate-600" />
                   </div>
                 </div>
-                <p className="text-sm text-slate-600 font-medium mb-1">Total Sacados</p>
-                <p className="text-4xl font-bold text-slate-900">{sacados.length}</p>
+                <p className="text-sm text-slate-600 font-medium mb-1">
+                  Total Sacados
+                </p>
+                <p className="text-4xl font-bold text-slate-900">
+                  {sacados.length}
+                </p>
               </CardContent>
             </Card>
 
             <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
               <CardContent className="p-6 relative z-10">
                 <div className="flex items-center justify-between mb-3">
                   <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
                     <DollarSign className="w-6 h-6 text-white" />
                   </div>
                 </div>
-                <p className="text-blue-100 text-sm font-medium mb-1">Valor em Aberto</p>
-                <p className="text-4xl font-bold">{formatarValor(valorTotalAberto)}</p>
+                <p className="text-blue-100 text-sm font-medium mb-1">
+                  Valor em Aberto
+                </p>
+                <p className="text-4xl font-bold">
+                  {formatarValor(valorTotalAberto)}
+                </p>
               </CardContent>
             </Card>
 
             <Card className="border-0 shadow-xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-white overflow-hidden relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
               <CardContent className="p-6 relative z-10">
                 <div className="flex items-center justify-between mb-3">
                   <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
                     <TrendingUp className="w-6 h-6 text-white" />
                   </div>
                 </div>
-                <p className="text-emerald-100 text-sm font-medium mb-1">Saudáveis</p>
-                <p className="text-4xl font-bold">{sacadosSaudaveis}</p>
+                <p className="text-emerald-100 text-sm font-medium mb-1">
+                  Saudáveis
+                </p>
+                <p className="text-4xl font-bold">
+                  {sacadosSaudaveis}
+                </p>
               </CardContent>
             </Card>
 
             <Card className="border-0 shadow-xl bg-gradient-to-br from-rose-500 to-red-600 text-white overflow-hidden relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
               <CardContent className="p-6 relative z-10">
                 <div className="flex items-center justify-between mb-3">
                   <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
                     <AlertTriangle className="w-6 h-6 text-white" />
                   </div>
                 </div>
-                <p className="text-red-100 text-sm font-medium mb-1">Críticos</p>
-                <p className="text-4xl font-bold">{sacadosCriticos}</p>
+                <p className="text-red-100 text-sm font-medium mb-1">
+                  Críticos
+                </p>
+                <p className="text-4xl font-bold">
+                  {sacadosCriticos}
+                </p>
               </CardContent>
             </Card>
           </div>
 
+          {/* Filtros */}
           <Card className="p-5 bg-white/80 backdrop-blur-sm border-0 shadow-xl">
             <div className="grid md:grid-cols-2 gap-4">
               <div className="relative">
@@ -191,15 +251,25 @@ export default function Sacados() {
             </div>
           </Card>
 
+          {/* Lista de sacados */}
           <div className="grid gap-5">
             {isLoading ? (
-              <div className="text-center py-20 text-slate-400">Carregando sacados...</div>
+              <div className="text-center py-20 text-slate-400">
+                Carregando sacados...
+              </div>
             ) : sacadosFiltrados.length > 0 ? (
-              sacadosFiltrados.map((sacado) => {
-                const health = sacado.flag_critico ? 'Crítico' : 
-                             sacado.flag_atencao ? 'Atenção' : 'Saudável';
+              sacadosFiltrados.map((sacado: any) => {
+                const health = sacado.flag_critico
+                  ? "Crítico"
+                  : sacado.flag_atencao
+                  ? "Atenção"
+                  : "Saudável";
+
                 return (
-                  <Link key={sacado.id} to={`${createPageUrl('DetalhesSacado')}?id=${sacado.id}`}>
+                  <Link
+                    key={sacado.id}
+                    to={`${createPageUrl("DetalhesSacado")}?id=${sacado.id}`}
+                  >
                     <Card className="group bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden cursor-pointer">
                       <CardContent className="p-6">
                         <div className="flex items-start gap-5">
@@ -212,10 +282,16 @@ export default function Sacados() {
                                 <h3 className="font-bold text-slate-900 text-xl truncate group-hover:text-purple-600 transition-colors">
                                   {sacado.nome}
                                 </h3>
-                                <p className="text-sm text-slate-600 truncate mt-1">Cedente: {sacado.cedente_nome}</p>
+                                <p className="text-sm text-slate-600 truncate mt-1">
+                                  Cedente: {sacado.cedente_nome}
+                                </p>
                               </div>
                               <div className="flex items-center gap-3 flex-shrink-0">
-                                <Badge className={`${healthColors[health]} border-0 shadow-lg px-4 py-1.5 text-sm font-semibold`}>
+                                <Badge
+                                  className={`${
+                                    healthColors[health]
+                                  } border-0 shadow-lg px-4 py-1.5 text-sm font-semibold`}
+                                >
                                   {health}
                                 </Badge>
                                 <Button
@@ -234,25 +310,38 @@ export default function Sacados() {
                             </div>
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-4">
                               <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-xl p-4">
-                                <span className="text-xs text-blue-700 font-medium">Valor em aberto</span>
+                                <span className="text-xs text-blue-700 font-medium">
+                                  Valor em aberto
+                                </span>
                                 <p className="font-bold text-blue-900 text-lg mt-1">
-                                  {formatarValor(sacado.valor_em_aberto || 0)}
+                                  {formatarValor(
+                                    sacado.valor_em_aberto || 0
+                                  )}
                                 </p>
                               </div>
                               <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-xl p-4">
-                                <span className="text-xs text-amber-700 font-medium">Índice atrito</span>
+                                <span className="text-xs text-amber-700 font-medium">
+                                  Índice atrito
+                                </span>
                                 <p className="font-bold text-amber-900 text-lg mt-1">
                                   {(sacado.indice_atrito || 0).toFixed(0)}
                                 </p>
                               </div>
                               <div className="bg-gradient-to-br from-rose-50 to-rose-100/50 rounded-xl p-4">
-                                <span className="text-xs text-rose-700 font-medium">% Problemáticos</span>
+                                <span className="text-xs text-rose-700 font-medium">
+                                  % Problemáticos
+                                </span>
                                 <p className="font-bold text-rose-900 text-lg mt-1">
-                                  {(sacado.percentual_problematicos || 0).toFixed(0)}%
+                                  {(
+                                    sacado.percentual_problematicos || 0
+                                  ).toFixed(0)}
+                                  %
                                 </p>
                               </div>
                               <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl p-4">
-                                <span className="text-xs text-slate-700 font-medium">Títulos</span>
+                                <span className="text-xs text-slate-700 font-medium">
+                                  Títulos
+                                </span>
                                 <p className="font-bold text-slate-900 text-lg mt-1">
                                   {sacado.quantidade_titulos_total || 0}
                                 </p>
@@ -270,7 +359,9 @@ export default function Sacados() {
                 <CardContent className="py-20">
                   <div className="text-center">
                     <Users className="w-20 h-20 text-slate-300 mx-auto mb-4" />
-                    <p className="text-slate-400 text-lg">Nenhum sacado encontrado com os filtros aplicados</p>
+                    <p className="text-slate-400 text-lg">
+                      Nenhum sacado encontrado com os filtros aplicados
+                    </p>
                   </div>
                 </CardContent>
               </Card>
@@ -279,19 +370,32 @@ export default function Sacados() {
         </div>
       </div>
 
-      <AlertDialog open={!!sacadoExcluindo} onOpenChange={() => setSacadoExcluindo(null)}>
+      <AlertDialog
+        open={!!sacadoExcluindo}
+        onOpenChange={(open) => {
+          if (!open) setSacadoExcluindo(null);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirmar exclusão de sacado</AlertDialogTitle>
+            <AlertDialogTitle>
+              Confirmar exclusão de sacado
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir o sacado <strong>{sacadoExcluindo?.nome}</strong>?
-              <br /><br />
-              <strong>Atenção:</strong> Só é possível excluir sacados que não possuem títulos vinculados.
-              <br /><br />
+              Tem certeza que deseja excluir o sacado{" "}
+              <strong>{sacadoExcluindo?.nome}</strong>?
+              <br />
+              <br />
+              <strong>Atenção:</strong> Só é possível excluir sacados que
+              não possuem títulos vinculados.
+              <br />
+              <br />
               Esta ação irá atualizar automaticamente:
               <ul className="list-disc list-inside mt-2 text-sm space-y-1">
                 <li>Contadores de sacados do cedente</li>
-                <li>Percentuais de sacados críticos, atenção e saudáveis</li>
+                <li>
+                  Percentuais de sacados críticos, atenção e saudáveis
+                </li>
                 <li>Métricas de health do cedente</li>
               </ul>
               <br />
@@ -301,11 +405,16 @@ export default function Sacados() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => excluirSacadoMutation.mutate(sacadoExcluindo)}
+              onClick={() =>
+                sacadoExcluindo &&
+                excluirSacadoMutation.mutate(sacadoExcluindo)
+              }
               className="bg-red-600 hover:bg-red-700"
               disabled={excluirSacadoMutation.isPending}
             >
-              {excluirSacadoMutation.isPending ? 'Excluindo...' : 'Excluir Sacado'}
+              {excluirSacadoMutation.isPending
+                ? "Excluindo..."
+                : "Excluir Sacado"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
