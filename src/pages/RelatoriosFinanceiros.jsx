@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { FileText, Download, Calendar, Filter, TrendingUp, AlertCircle } from "lucide-react";
+import { FileBarChart, Download, Calendar, Filter, TrendingUp, AlertCircle } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,14 +16,15 @@ import {
 } from "@/components/ui/select";
 import { format, parseISO, isWithinInterval } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { formatarValor } from "@/components/utils/formatters";
 import ExportacaoRelatorios from "../components/relatorios/ExportacaoRelatorios";
 import GraficosFinanceiros from "../components/relatorios/GraficosFinanceiros";
 
 const statusColors = {
-  'Pago': 'bg-green-100 text-green-800',
-  'Aberto': 'bg-blue-100 text-blue-800',
-  'Em Atraso': 'bg-red-100 text-red-800',
-  'Cancelado': 'bg-slate-100 text-slate-800',
+  'Pago': 'bg-emerald-500 text-white',
+  'Aberto': 'bg-blue-500 text-white',
+  'Em Atraso': 'bg-rose-500 text-white',
+  'Cancelado': 'bg-slate-400 text-white',
 };
 
 export default function RelatoriosFinanceiros() {
@@ -110,202 +111,217 @@ export default function RelatoriosFinanceiros() {
   };
 
   return (
-    <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Relatórios Financeiros</h1>
-          <p className="text-slate-600 mt-1">Análise completa de títulos e inadimplência</p>
-        </div>
-
-        <Card className="bg-white border-slate-200">
-          <CardHeader className="border-b border-slate-100">
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Filter className="w-5 h-5 text-blue-600" />
-                Filtros Avançados
-              </CardTitle>
-              <Button variant="outline" size="sm" onClick={limparFiltros}>
-                Limpar Filtros
-              </Button>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-50">
+      <div className="p-6 md:p-8">
+        <div className="max-w-7xl mx-auto space-y-8">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-xl shadow-blue-500/20">
+              <FileBarChart className="w-7 h-7 text-white" />
             </div>
-          </CardHeader>
-          <CardContent className="pt-5">
-            <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-4">
-              <div>
-                <Label className="text-sm font-medium text-slate-700 mb-2">Data Início</Label>
-                <Input
-                  type="date"
-                  value={dataInicio}
-                  onChange={(e) => setDataInicio(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label className="text-sm font-medium text-slate-700 mb-2">Data Fim</Label>
-                <Input
-                  type="date"
-                  value={dataFim}
-                  onChange={(e) => setDataFim(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label className="text-sm font-medium text-slate-700 mb-2">Cedente</Label>
-                <Select value={cedenteFilter} onValueChange={setCedenteFilter}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="todos">Todos</SelectItem>
-                    {cedentes.map(c => (
-                      <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label className="text-sm font-medium text-slate-700 mb-2">Sacado</Label>
-                <Select value={sacadoFilter} onValueChange={setSacadoFilter}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="todos">Todos</SelectItem>
-                    {sacados.map(s => (
-                      <SelectItem key={s.id} value={s.id}>{s.nome}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label className="text-sm font-medium text-slate-700 mb-2">Status</Label>
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="todos">Todos</SelectItem>
-                    <SelectItem value="Aberto">Aberto</SelectItem>
-                    <SelectItem value="Em Atraso">Em Atraso</SelectItem>
-                    <SelectItem value="Pago">Pago</SelectItem>
-                    <SelectItem value="Cancelado">Cancelado</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div>
+              <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Relatórios Financeiros</h1>
+              <p className="text-slate-600 mt-1">Análise completa de títulos e inadimplência</p>
             </div>
-          </CardContent>
-        </Card>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-0 shadow-md">
-            <CardContent className="p-5">
+          <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
+            <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
               <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-3 text-xl">
+                  <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
+                    <Filter className="w-5 h-5 text-blue-600" />
+                  </div>
+                  Filtros Avançados
+                </CardTitle>
+                <Button variant="outline" size="sm" onClick={limparFiltros} className="hover:bg-slate-100">
+                  Limpar Filtros
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-4">
                 <div>
-                  <p className="text-sm text-blue-700 font-medium">Valor Total</p>
-                  <p className="text-3xl font-bold text-blue-900 mt-1">
-                    R$ {(metricas.valorTotal / 1000000).toFixed(2)}M
-                  </p>
-                  <p className="text-xs text-blue-600 mt-1">{metricas.totalTitulos} títulos</p>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-slate-500" />
+                    Data Início
+                  </Label>
+                  <Input
+                    type="date"
+                    value={dataInicio}
+                    onChange={(e) => setDataInicio(e.target.value)}
+                    className="border-slate-200 focus:border-blue-500 focus:ring-blue-500"
+                  />
                 </div>
-                <TrendingUp className="w-12 h-12 text-blue-600 opacity-30" />
+                <div>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-slate-500" />
+                    Data Fim
+                  </Label>
+                  <Input
+                    type="date"
+                    value={dataFim}
+                    onChange={(e) => setDataFim(e.target.value)}
+                    className="border-slate-200 focus:border-blue-500 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">Cedente</Label>
+                  <Select value={cedenteFilter} onValueChange={setCedenteFilter}>
+                    <SelectTrigger className="border-slate-200">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="todos">Todos</SelectItem>
+                      {cedentes.map(c => (
+                        <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">Sacado</Label>
+                  <Select value={sacadoFilter} onValueChange={setSacadoFilter}>
+                    <SelectTrigger className="border-slate-200">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="todos">Todos</SelectItem>
+                      {sacados.map(s => (
+                        <SelectItem key={s.id} value={s.id}>{s.nome}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">Status</Label>
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="border-slate-200">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="todos">Todos</SelectItem>
+                      <SelectItem value="Aberto">Aberto</SelectItem>
+                      <SelectItem value="Em Atraso">Em Atraso</SelectItem>
+                      <SelectItem value="Pago">Pago</SelectItem>
+                      <SelectItem value="Cancelado">Cancelado</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-amber-50 to-amber-100 border-0 shadow-md">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-amber-700 font-medium">Valor em Aberto</p>
-                  <p className="text-3xl font-bold text-amber-900 mt-1">
-                    R$ {(metricas.valorAberto / 1000000).toFixed(2)}M
-                  </p>
-                  <p className="text-xs text-amber-600 mt-1">
-                    {((metricas.valorAberto / metricas.valorTotal) * 100 || 0).toFixed(1)}% do total
-                  </p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <CardContent className="p-6 relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <TrendingUp className="w-6 h-6 text-white" />
+                  </div>
                 </div>
-                <FileText className="w-12 h-12 text-amber-600 opacity-30" />
-              </div>
-            </CardContent>
-          </Card>
+                <p className="text-blue-100 text-sm font-medium mb-2">Valor Total</p>
+                <p className="text-4xl font-bold mb-1">{formatarValor(metricas.valorTotal)}</p>
+                <p className="text-blue-100 text-sm">{metricas.totalTitulos} títulos</p>
+              </CardContent>
+            </Card>
 
-          <Card className="bg-gradient-to-br from-red-50 to-red-100 border-0 shadow-md">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-red-700 font-medium">Taxa Inadimplência</p>
-                  <p className="text-3xl font-bold text-red-900 mt-1">
-                    {metricas.taxaInadimplencia.toFixed(1)}%
-                  </p>
-                  <p className="text-xs text-red-600 mt-1">{metricas.titulosAtrasados} títulos atrasados</p>
+            <Card className="border-0 shadow-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <CardContent className="p-6 relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <AlertCircle className="w-6 h-6 text-white" />
+                  </div>
                 </div>
-                <AlertCircle className="w-12 h-12 text-red-600 opacity-30" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+                <p className="text-orange-100 text-sm font-medium mb-2">Valor em Aberto</p>
+                <p className="text-4xl font-bold mb-1">{formatarValor(metricas.valorAberto)}</p>
+                <p className="text-orange-100 text-sm">
+                  {((metricas.valorAberto / metricas.valorTotal) * 100 || 0).toFixed(1)}% do total
+                </p>
+              </CardContent>
+            </Card>
 
-        <ExportacaoRelatorios 
-          titulos={titulosFiltrados}
-          metricas={metricas}
-          filtros={{
-            dataInicio,
-            dataFim,
-            cedente: cedentes.find(c => c.id === cedenteFilter)?.nome || 'Todos',
-            sacado: sacados.find(s => s.id === sacadoFilter)?.nome || 'Todos',
-            status: statusFilter === 'todos' ? 'Todos' : statusFilter
-          }}
-        />
+            <Card className="border-0 shadow-xl bg-gradient-to-br from-rose-500 to-red-600 text-white overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <CardContent className="p-6 relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <AlertCircle className="w-6 h-6 text-white" />
+                  </div>
+                </div>
+                <p className="text-red-100 text-sm font-medium mb-2">Taxa Inadimplência</p>
+                <p className="text-4xl font-bold mb-1">{metricas.taxaInadimplencia.toFixed(1)}%</p>
+                <p className="text-red-100 text-sm">{metricas.titulosAtrasados} títulos atrasados</p>
+              </CardContent>
+            </Card>
+          </div>
 
-        <GraficosFinanceiros titulos={titulosFiltrados} />
+          <ExportacaoRelatorios 
+            titulos={titulosFiltrados}
+            metricas={metricas}
+            filtros={{
+              dataInicio,
+              dataFim,
+              cedente: cedentes.find(c => c.id === cedenteFilter)?.nome || 'Todos',
+              sacado: sacados.find(s => s.id === sacadoFilter)?.nome || 'Todos',
+              status: statusFilter === 'todos' ? 'Todos' : statusFilter
+            }}
+          />
 
-        <Card className="bg-white border-slate-200">
-          <CardHeader className="border-b border-slate-100">
-            <CardTitle>Títulos Filtrados ({titulosFiltrados.length})</CardTitle>
-          </CardHeader>
-          <CardContent className="pt-5">
-            {loadingTitulos ? (
-              <div className="text-center py-12 text-slate-400">Carregando...</div>
-            ) : titulosFiltrados.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-slate-50 border-b border-slate-200">
-                    <tr>
-                      <th className="text-left p-3 font-semibold text-slate-700">Número</th>
-                      <th className="text-left p-3 font-semibold text-slate-700">Cedente</th>
-                      <th className="text-left p-3 font-semibold text-slate-700">Sacado</th>
-                      <th className="text-left p-3 font-semibold text-slate-700">Vencimento</th>
-                      <th className="text-right p-3 font-semibold text-slate-700">Valor</th>
-                      <th className="text-center p-3 font-semibold text-slate-700">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {titulosFiltrados.map(t => (
-                      <tr key={t.id} className="border-b border-slate-100 hover:bg-slate-50">
-                        <td className="p-3 font-medium text-slate-900">{t.numero_titulo}</td>
-                        <td className="p-3 text-slate-700">{t.cedente_nome}</td>
-                        <td className="p-3 text-slate-700">{t.sacado_nome}</td>
-                        <td className="p-3 text-slate-600">
-                          {format(parseISO(t.data_vencimento), 'dd/MM/yyyy', { locale: ptBR })}
-                        </td>
-                        <td className="p-3 text-right font-semibold text-slate-900">
-                          R$ {(t.valor_nominal || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                        </td>
-                        <td className="p-3 text-center">
-                          <Badge className={statusColors[t.status]}>
-                            {t.status}
-                          </Badge>
-                        </td>
+          <GraficosFinanceiros titulos={titulosFiltrados} />
+
+          <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
+            <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
+              <CardTitle className="text-xl">Títulos Filtrados ({titulosFiltrados.length})</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6">
+              {loadingTitulos ? (
+                <div className="text-center py-16 text-slate-400">Carregando...</div>
+              ) : titulosFiltrados.length > 0 ? (
+                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <table className="w-full text-sm">
+                    <thead className="bg-slate-100/80">
+                      <tr>
+                        <th className="text-left p-4 font-semibold text-slate-700">Número</th>
+                        <th className="text-left p-4 font-semibold text-slate-700">Cedente</th>
+                        <th className="text-left p-4 font-semibold text-slate-700">Sacado</th>
+                        <th className="text-left p-4 font-semibold text-slate-700">Vencimento</th>
+                        <th className="text-right p-4 font-semibold text-slate-700">Valor</th>
+                        <th className="text-center p-4 font-semibold text-slate-700">Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="text-center py-12 text-slate-400">
-                Nenhum título encontrado com os filtros aplicados
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                    </thead>
+                    <tbody>
+                      {titulosFiltrados.map((t, idx) => (
+                        <tr key={t.id} className={`border-b border-slate-100 hover:bg-blue-50/50 transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'}`}>
+                          <td className="p-4 font-semibold text-slate-900">{t.numero_titulo}</td>
+                          <td className="p-4 text-slate-700">{t.cedente_nome}</td>
+                          <td className="p-4 text-slate-700">{t.sacado_nome}</td>
+                          <td className="p-4 text-slate-600">
+                            {format(parseISO(t.data_vencimento), 'dd/MM/yyyy', { locale: ptBR })}
+                          </td>
+                          <td className="p-4 text-right font-bold text-slate-900">
+                            {formatarValor(t.valor_nominal || 0)}
+                          </td>
+                          <td className="p-4 text-center">
+                            <Badge className={`${statusColors[t.status]} border-0 shadow-sm px-3 py-1`}>
+                              {t.status}
+                            </Badge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="text-center py-16">
+                  <AlertCircle className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+                  <p className="text-slate-400 text-lg">Nenhum título encontrado com os filtros aplicados</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );
