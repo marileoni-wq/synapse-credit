@@ -289,6 +289,7 @@ export default function DashboardRelacionamento() {
                 </div>
               </CardContent>
             </Card>
+          )}
 
           <Tabs defaultValue="macro" className="space-y-6">
             <TabsList className="bg-white/80 backdrop-blur-sm border-0 shadow-lg h-12">
