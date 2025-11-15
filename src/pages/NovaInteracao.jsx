@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -22,6 +21,7 @@ import SeletorArea from "../components/interacoes/SeletorArea";
 import CheckboxGroupDinamico from "../components/interacoes/CheckboxGroupDinamico";
 import SeletorClimaDinamico from "../components/interacoes/SeletorClimaDinamico";
 import ResultadosDinamicos from "../components/interacoes/ResultadosDinamicos";
+import CamposVisitaAgendada from "../components/interacoes/CamposVisitaAgendada";
 
 const impactos = [
   { valor: "Fortaleceu a confiança do cliente", descricao: "Cliente se sentiu mais seguro e confiante na parceria" },
@@ -38,7 +38,6 @@ export default function NovaInteracao() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  // Verificar permissão
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
@@ -53,6 +52,12 @@ export default function NovaInteracao() {
   const [resultadosSelecionados, setResultadosSelecionados] = useState([]);
   const [impactosSelecionados, setImpactosSelecionados] = useState([]);
   const [observacao, setObservacao] = useState('');
+  const [dadosVisita, setDadosVisita] = useState({
+    data: '',
+    hora: '',
+    local: '',
+    responsaveis: []
+  });
 
   const { data: cedentes = [] } = useQuery({
     queryKey: ['cedentes'],
@@ -62,7 +67,8 @@ export default function NovaInteracao() {
   const cedenteNome = cedentes.find(c => c.id === cedenteId)?.nome || '';
   const cedente = cedentes.find(c => c.id === cedenteId);
 
-  // Limpar tipos, clima e resultados quando mudar de área
+  const visitaAgendadaSelecionada = tiposSelecionados.includes('Visita agendada');
+
   React.useEffect(() => {
     setTiposSelecionados([]);
     setClima('');
@@ -82,6 +88,21 @@ export default function NovaInteracao() {
         e_critica: eCritica,
       });
 
+      // Se visita agendada, criar registro de visita
+      if (visitaAgendadaSelecionada && dadosVisita.data && dadosVisita.local) {
+        await base44.entities.VisitaEmLoco.create({
+          cedente_id: data.cedente_id,
+          cedente_nome: data.cedente_nome,
+          data_agendada: dadosVisita.data,
+          hora_agendada: dadosVisita.hora,
+          local_visita: dadosVisita.local,
+          responsaveis_visita: dadosVisita.responsaveis,
+          status: 'Agendada',
+          tipo_resultado: 'Pendente',
+          interacao_origem_id: interacao.id,
+        });
+      }
+
       // Análise de resultados e geração de alertas em tempo real
       const analise = analisarResultadosInteracao(
         data.resultados,
@@ -90,7 +111,6 @@ export default function NovaInteracao() {
         data.tipos_interacao
       );
 
-      // Criar alerta se necessário
       if (analise.geraAlerta && cedente) {
         const descricaoAlerta = gerarDescricaoAlerta(data, cedente, analise);
         const acaoSugerida = definirAcaoSugerida(analise, data.area_responsavel);
@@ -109,7 +129,6 @@ export default function NovaInteracao() {
         });
       }
 
-      // Atualizar métricas do cedente em tempo real se impacto crítico
       if (cedente && (analise.requereAcaoImediata || analise.impactoCredito)) {
         const atualizacoes = {};
         
@@ -133,7 +152,8 @@ export default function NovaInteracao() {
       queryClient.invalidateQueries({ queryKey: ['alertas'] });
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
-      toast.success('Interação registrada e métricas atualizadas!');
+      queryClient.invalidateQueries({ queryKey: ['visitas'] });
+      toast.success(visitaAgendadaSelecionada ? 'Interação e visita registradas!' : 'Interação registrada e métricas atualizadas!');
       navigate(createPageUrl('ListaInteracoes'));
     },
     onError: () => {
@@ -194,6 +214,11 @@ export default function NovaInteracao() {
       return;
     }
 
+    if (visitaAgendadaSelecionada && (!dadosVisita.data || !dadosVisita.local)) {
+      toast.error('Preencha data e local da visita agendada');
+      return;
+    }
+
     criarInteracaoMutation.mutate({
       cedente_id: cedenteId,
       cedente_nome: cedenteNome,
@@ -210,7 +235,6 @@ export default function NovaInteracao() {
 
   const podeSubmeter = cedenteId && area && tiposSelecionados.length > 0 && clima;
 
-  // Todos podem registrar interações do seu setor
   const setorUsuario = user?.setor;
   if (!setorUsuario) {
     return (
@@ -249,7 +273,6 @@ export default function NovaInteracao() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            
             <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
               <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent pb-4">
                 <CardTitle className="text-lg font-bold text-slate-900">
@@ -295,6 +318,12 @@ export default function NovaInteracao() {
                   selected={tiposSelecionados}
                   onChange={setTiposSelecionados}
                 />
+                {visitaAgendadaSelecionada && (
+                  <CamposVisitaAgendada 
+                    dadosVisita={dadosVisita}
+                    setDadosVisita={setDadosVisita}
+                  />
+                )}
               </CardContent>
             </Card>
 
@@ -410,7 +439,7 @@ export default function NovaInteracao() {
                 disabled={!podeSubmeter || criarInteracaoMutation.isPending}
                 className="flex-1 h-12 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 shadow-lg shadow-green-500/30"
               >
-                {criarInteracaoMutation.isPending ? 'Salvando e atualizando...' : (
+                {criarInteracaoMutation.isPending ? 'Salvando...' : (
                   <>
                     <Save className="w-5 h-5 mr-2" />
                     Registrar Interação

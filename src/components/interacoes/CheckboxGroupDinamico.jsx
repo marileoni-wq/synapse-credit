@@ -14,6 +14,7 @@ const TIPOS_POR_AREA = {
     'Solicitação de suporte técnico',
     'Pedido de expansão de limite/volume',
     'Cliente demonstrou interesse em novos serviços',
+    'Visita agendada',
   ],
   'Cobrança': [
     'Contato de cobrança preventiva',
@@ -80,10 +81,10 @@ export default function CheckboxGroupDinamico({ area, selected, onChange }) {
           <label
             key={option}
             className={`
-              flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all duration-200
+              flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all duration-200
               ${isSelected 
-                ? 'border-blue-500 bg-blue-50' 
-                : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                ? 'border-blue-500 bg-blue-50 shadow-md' 
+                : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 hover:shadow-sm'
               }
             `}
           >

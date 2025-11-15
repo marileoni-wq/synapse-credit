@@ -17,7 +17,8 @@ import {
   FilePlus,
   BookOpen,
   Shield,
-  FileBarChart
+  FileBarChart,
+  MapPin
 } from "lucide-react";
 import {
   Sidebar,
@@ -76,6 +77,11 @@ const navigationItems = [
     title: "Interações",
     url: createPageUrl("ListaInteracoes"),
     icon: MessageSquare,
+  },
+  {
+    title: "Visitas em Loco",
+    url: createPageUrl("VisitasEmLoco"),
+    icon: MapPin,
   },
   {
     title: "Guia de Métricas",
