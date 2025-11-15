@@ -26,6 +26,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { formatarValor, formatarDataBR } from "@/components/utils/formatters";
+import { excluirTituloComConsistencia } from "@/components/utils/consistenciaDados";
 import { toast } from "sonner";
 
 const statusColors = {
@@ -58,41 +59,17 @@ export default function Titulos() {
 
   const excluirTituloMutation = useMutation({
     mutationFn: async (titulo) => {
-      const valorEmAberto = ['Aberto', 'Em Atraso'].includes(titulo.status) ? (titulo.valor_nominal || 0) : 0;
-
-      const cedente = cedentes.find(c => c.id === titulo.cedente_id);
-      if (cedente && valorEmAberto > 0) {
-        const novoValorAberto = Math.max(0, (cedente.valor_em_aberto || 0) - valorEmAberto);
-        const novoPercUtilizado = cedente.limite_credito > 0 
-          ? (novoValorAberto / cedente.limite_credito) * 100 
-          : 0;
-        
-        await base44.entities.Cedente.update(cedente.id, {
-          valor_em_aberto: novoValorAberto,
-          percentual_limite_utilizado: novoPercUtilizado,
-        });
-      }
-
-      const sacado = sacados.find(s => s.id === titulo.sacado_id);
-      if (sacado) {
-        const novoValorAbertoSacado = Math.max(0, (sacado.valor_em_aberto || 0) - valorEmAberto);
-        await base44.entities.Sacado.update(sacado.id, {
-          valor_em_aberto: novoValorAbertoSacado,
-          quantidade_titulos_total: Math.max(0, (sacado.quantidade_titulos_total || 0) - 1),
-        });
-      }
-
-      await base44.entities.Titulo.delete(titulo.id);
+      await excluirTituloComConsistencia(titulo, cedentes, sacados, titulos);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
-      toast.success('Título excluído com sucesso!');
+      toast.success('Título excluído e métricas atualizadas!');
       setTituloExcluindo(null);
     },
-    onError: () => {
-      toast.error('Erro ao excluir título');
+    onError: (error) => {
+      toast.error(error.message || 'Erro ao excluir título');
       setTituloExcluindo(null);
     },
   });
@@ -279,8 +256,15 @@ export default function Titulos() {
             <AlertDialogDescription>
               Tem certeza que deseja excluir o título <strong>{tituloExcluindo?.numero_titulo}</strong>?
               <br /><br />
-              Esta ação irá atualizar os valores em aberto do cedente e sacado.
-              Não pode ser desfeita.
+              Esta ação irá atualizar automaticamente:
+              <ul className="list-disc list-inside mt-2 text-sm space-y-1">
+                <li>Valores em aberto do cedente e sacado</li>
+                <li>Quantidade de títulos do sacado</li>
+                <li>Percentual de limite utilizado do cedente</li>
+                <li>Métricas de health, se aplicável</li>
+              </ul>
+              <br />
+              Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -288,8 +272,9 @@ export default function Titulos() {
             <AlertDialogAction
               onClick={() => excluirTituloMutation.mutate(tituloExcluindo)}
               className="bg-red-600 hover:bg-red-700"
+              disabled={excluirTituloMutation.isPending}
             >
-              Excluir Título
+              {excluirTituloMutation.isPending ? 'Excluindo...' : 'Excluir Título'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
