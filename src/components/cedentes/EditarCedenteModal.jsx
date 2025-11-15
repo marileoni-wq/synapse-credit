@@ -20,12 +20,14 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import InputCNPJ from "@/components/ui/InputCNPJ";
+import InputValor from "@/components/ui/InputValor";
 import { formatarTelefone } from "@/components/utils/formatters";
 
 export default function EditarCedenteModal({ cedente, open, onClose }) {
   const queryClient = useQueryClient();
   const [nome, setNome] = useState(cedente?.nome || '');
   const [documento, setDocumento] = useState(cedente?.documento || '');
+  const [limiteCredito, setLimiteCredito] = useState(cedente?.limite_credito || 0);
   const [emailContato, setEmailContato] = useState(cedente?.email_contato || '');
   const [telefoneContato, setTelefoneContato] = useState(cedente?.telefone_contato || '');
   const [telefoneContato2, setTelefoneContato2] = useState(cedente?.telefone_contato_2 || '');
@@ -51,9 +53,16 @@ export default function EditarCedenteModal({ cedente, open, onClose }) {
       return;
     }
 
+    // Recalcular percentual de limite utilizado
+    const novoPercUtilizado = limiteCredito > 0 
+      ? ((cedente.valor_em_aberto || 0) / limiteCredito) * 100 
+      : 0;
+
     atualizarMutation.mutate({
       nome,
       documento,
+      limite_credito: limiteCredito,
+      percentual_limite_utilizado: novoPercUtilizado,
       email_contato: emailContato || null,
       telefone_contato: telefoneContato.replace(/\D/g, '') || null,
       telefone_contato_2: telefoneContato2.replace(/\D/g, '') || null,
@@ -83,6 +92,17 @@ export default function EditarCedenteModal({ cedente, open, onClose }) {
               CNPJ / CPF
             </Label>
             <InputCNPJ value={documento} onChange={setDocumento} />
+          </div>
+
+          <div>
+            <Label className="text-sm font-semibold text-slate-700 mb-2">
+              Limite de Crédito
+            </Label>
+            <InputValor value={limiteCredito} onChange={setLimiteCredito} />
+            <p className="text-xs text-slate-500 mt-1">
+              Valor em aberto: R$ {((cedente?.valor_em_aberto || 0) / 1000).toFixed(1)}k
+              {limiteCredito > 0 && ` • Utilizado: ${(((cedente?.valor_em_aberto || 0) / limiteCredito) * 100).toFixed(1)}%`}
+            </p>
           </div>
 
           <div>
