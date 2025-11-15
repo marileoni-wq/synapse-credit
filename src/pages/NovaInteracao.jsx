@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -7,8 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, Shield } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import { toast } from "sonner";
+import {
+  analisarResultadosInteracao,
+  gerarDescricaoAlerta,
+  definirAcaoSugerida,
+  definirTipoContato,
+} from "@/components/utils/processarResultadosInteracao";
 
 import SeletorEntidades from "../components/interacoes/SeletorEntidades";
 import SeletorArea from "../components/interacoes/SeletorArea";
@@ -53,6 +60,7 @@ export default function NovaInteracao() {
   });
 
   const cedenteNome = cedentes.find(c => c.id === cedenteId)?.nome || '';
+  const cedente = cedentes.find(c => c.id === cedenteId);
 
   // Limpar tipos, clima e resultados quando mudar de área
   React.useEffect(() => {
@@ -67,16 +75,65 @@ export default function NovaInteracao() {
       const ePositiva = verificarSePositiva(data);
       const eCritica = verificarSeCritica(data);
 
-      return base44.entities.Interacao.create({
+      const interacao = await base44.entities.Interacao.create({
         ...data,
         peso_atrito: pesoAtrito,
         e_positiva: ePositiva,
         e_critica: eCritica,
       });
+
+      // Análise de resultados e geração de alertas em tempo real
+      const analise = analisarResultadosInteracao(
+        data.resultados,
+        data.clima,
+        data.area_responsavel,
+        data.tipos_interacao
+      );
+
+      // Criar alerta se necessário
+      if (analise.geraAlerta && cedente) {
+        const descricaoAlerta = gerarDescricaoAlerta(data, cedente, analise);
+        const acaoSugerida = definirAcaoSugerida(analise, data.area_responsavel);
+        const tipoContato = definirTipoContato(analise);
+
+        await base44.entities.Alerta.create({
+          tipo: analise.tipoAlerta,
+          prioridade: analise.prioridadeAlerta,
+          cedente_id: data.cedente_id,
+          cedente_nome: data.cedente_nome,
+          sacado_id: data.sacado_id || null,
+          descricao: descricaoAlerta,
+          acao_sugerida: acaoSugerida,
+          tipo_contato_sugerido: tipoContato,
+          status: 'Novo',
+        });
+      }
+
+      // Atualizar métricas do cedente em tempo real se impacto crítico
+      if (cedente && (analise.requereAcaoImediata || analise.impactoCredito)) {
+        const atualizacoes = {};
+        
+        if (analise.impactoRelacionamento < -5) {
+          atualizacoes.media_indice_atrito = Math.min(100, (cedente.media_indice_atrito || 0) + 10);
+        }
+
+        if (analise.riscoChurn > 50) {
+          atualizacoes.conflitos_totais = (cedente.conflitos_totais || 0) + 1;
+        }
+
+        if (Object.keys(atualizacoes).length > 0) {
+          await base44.entities.Cedente.update(cedente.id, atualizacoes);
+        }
+      }
+
+      return interacao;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['interacoes'] });
-      toast.success('Interação registrada com sucesso!');
+      queryClient.invalidateQueries({ queryKey: ['alertas'] });
+      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+      queryClient.invalidateQueries({ queryKey: ['sacados'] });
+      toast.success('Interação registrada e métricas atualizadas!');
       navigate(createPageUrl('ListaInteracoes'));
     },
     onError: () => {
@@ -157,198 +214,212 @@ export default function NovaInteracao() {
   const setorUsuario = user?.setor;
   if (!setorUsuario) {
     return (
-      <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
-        <div className="max-w-4xl mx-auto text-center py-12">
-          <p className="text-slate-400">Carregando...</p>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-green-50/30 to-slate-50">
+        <div className="p-6 md:p-8">
+          <div className="max-w-4xl mx-auto text-center py-12">
+            <p className="text-slate-400">Carregando...</p>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex items-center gap-4">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => navigate(createPageUrl('ListaInteracoes'))}
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Nova Interação</h1>
-            <p className="text-slate-600 mt-1">Registro contextual por área - {setorUsuario}</p>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <Card className="bg-white border-slate-200">
-            <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="text-lg font-bold text-slate-900">
-                1. Identificação <Badge variant="outline" className="ml-2 text-red-600">Obrigatório</Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-5">
-              <SeletorEntidades
-                cedenteId={cedenteId}
-                setCedenteId={setCedenteId}
-                sacadoId={sacadoId}
-                setSacadoId={setSacadoId}
-                tituloId={tituloId}
-                setTituloId={setTituloId}
-                cedentes={cedentes}
-              />
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white border-slate-200">
-            <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="text-lg font-bold text-slate-900">
-                2. Área que está registrando <Badge variant="outline" className="ml-2 text-red-600">Obrigatório</Badge>
-              </CardTitle>
-              <p className="text-sm text-slate-600 mt-2">
-                Os campos seguintes se adaptarão conforme a área selecionada
-              </p>
-            </CardHeader>
-            <CardContent className="pt-5">
-              <SeletorArea area={area} setArea={setArea} />
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white border-slate-200">
-            <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="text-lg font-bold text-slate-900">
-                3. Tipo de interação <Badge variant="outline" className="ml-2 text-red-600">Múltipla escolha</Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-5">
-              <CheckboxGroupDinamico
-                area={area}
-                selected={tiposSelecionados}
-                onChange={setTiposSelecionados}
-              />
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white border-slate-200">
-            <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="text-lg font-bold text-slate-900">
-                4. Clima da interação <Badge variant="outline" className="ml-2 text-red-600">Obrigatório</Badge>
-              </CardTitle>
-              <p className="text-sm text-slate-600 mt-2">
-                Contexto específico para {area || '(selecione uma área)'}
-              </p>
-            </CardHeader>
-            <CardContent className="pt-5">
-              <SeletorClimaDinamico area={area} clima={clima} setClima={setClima} />
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white border-slate-200">
-            <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="text-lg font-bold text-slate-900">
-                5. Resultado da interação <Badge variant="outline" className="ml-2">Múltipla escolha</Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-5">
-              <ResultadosDinamicos
-                area={area}
-                selected={resultadosSelecionados}
-                onChange={setResultadosSelecionados}
-              />
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white border-slate-200">
-            <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="text-lg font-bold text-slate-900">
-                6. Impacto percebido na relação <Badge variant="outline" className="ml-2">Múltipla escolha</Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-5">
-              <div className="grid gap-3">
-                {impactos.map((impacto) => {
-                  const isSelected = impactosSelecionados.includes(impacto.valor);
-                  return (
-                    <label
-                      key={impacto.valor}
-                      className={`
-                        flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all duration-200
-                        ${isSelected 
-                          ? 'border-blue-500 bg-blue-50' 
-                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
-                        }
-                      `}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => {
-                          if (isSelected) {
-                            setImpactosSelecionados(impactosSelecionados.filter(i => i !== impacto.valor));
-                          } else {
-                            setImpactosSelecionados([...impactosSelecionados, impacto.valor]);
-                          }
-                        }}
-                        className="mt-1"
-                      />
-                      <div className="flex-1">
-                        <p className={`text-sm font-semibold leading-relaxed ${isSelected ? 'text-blue-900' : 'text-slate-900'}`}>
-                          {impacto.valor}
-                        </p>
-                        <p className="text-xs text-slate-600 mt-1">{impacto.descricao}</p>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white border-slate-200">
-            <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="text-lg font-bold text-slate-900">
-                7. Observação <Badge variant="outline" className="ml-2 text-slate-500">Opcional</Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-5">
-              <Textarea
-                placeholder="Contexto adicional (máximo 200 caracteres)..."
-                value={observacao}
-                onChange={(e) => setObservacao(e.target.value.slice(0, 200))}
-                className="min-h-20"
-                maxLength={200}
-              />
-              <p className="text-xs text-slate-500 mt-2">
-                {observacao.length}/200 caracteres
-              </p>
-            </CardContent>
-          </Card>
-
-          <div className="flex gap-3">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-green-50/30 to-slate-50">
+      <div className="p-6 md:p-8">
+        <div className="max-w-4xl mx-auto space-y-6">
+          <div className="flex items-center gap-4">
             <Button
-              type="button"
               variant="outline"
+              size="icon"
               onClick={() => navigate(createPageUrl('ListaInteracoes'))}
-              className="flex-1"
+              className="hover:bg-green-50"
             >
-              Cancelar
+              <ArrowLeft className="w-4 h-4" />
             </Button>
-            <Button
-              type="submit"
-              disabled={!podeSubmeter || criarInteracaoMutation.isPending}
-              className="flex-1 bg-green-600 hover:bg-green-700"
-            >
-              {criarInteracaoMutation.isPending ? 'Salvando...' : (
-                <>
-                  <Save className="w-4 h-4 mr-2" />
-                  Registrar Interação
-                </>
-              )}
-            </Button>
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-green-600 to-green-700 flex items-center justify-center shadow-xl shadow-green-500/20">
+                <Save className="w-7 h-7 text-white" />
+              </div>
+              <div>
+                <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Nova Interação</h1>
+                <p className="text-slate-600 mt-1">Registro contextual • Atualização em tempo real • {setorUsuario}</p>
+              </div>
+            </div>
           </div>
-        </form>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            
+            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+              <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent pb-4">
+                <CardTitle className="text-lg font-bold text-slate-900">
+                  1. Identificação <Badge variant="outline" className="ml-2 text-red-600 border-red-300">Obrigatório</Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <SeletorEntidades
+                  cedenteId={cedenteId}
+                  setCedenteId={setCedenteId}
+                  sacadoId={sacadoId}
+                  setSacadoId={setSacadoId}
+                  tituloId={tituloId}
+                  setTituloId={setTituloId}
+                  cedentes={cedentes}
+                />
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+              <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent pb-4">
+                <CardTitle className="text-lg font-bold text-slate-900">
+                  2. Área que está registrando <Badge variant="outline" className="ml-2 text-red-600 border-red-300">Obrigatório</Badge>
+                </CardTitle>
+                <p className="text-sm text-slate-600 mt-2">
+                  Os campos seguintes se adaptarão conforme a área selecionada
+                </p>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <SeletorArea area={area} setArea={setArea} />
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+              <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent pb-4">
+                <CardTitle className="text-lg font-bold text-slate-900">
+                  3. Tipo de interação <Badge variant="outline" className="ml-2 text-amber-600 border-amber-300">Múltipla escolha</Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <CheckboxGroupDinamico
+                  area={area}
+                  selected={tiposSelecionados}
+                  onChange={setTiposSelecionados}
+                />
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+              <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent pb-4">
+                <CardTitle className="text-lg font-bold text-slate-900">
+                  4. Clima da interação <Badge variant="outline" className="ml-2 text-red-600 border-red-300">Obrigatório</Badge>
+                </CardTitle>
+                <p className="text-sm text-slate-600 mt-2">
+                  Contexto específico para {area || '(selecione uma área)'}
+                </p>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <SeletorClimaDinamico area={area} clima={clima} setClima={setClima} />
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+              <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-blue-50 to-transparent pb-4">
+                <CardTitle className="text-lg font-bold text-slate-900">
+                  5. Resultado da interação <Badge className="ml-2 bg-blue-500 text-white">Alimenta dashboard & análises</Badge>
+                </CardTitle>
+                <p className="text-sm text-blue-700 mt-2 font-medium">
+                  ⚡ Este campo atualiza métricas, alertas e análises preditivas em tempo real
+                </p>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <ResultadosDinamicos
+                  area={area}
+                  selected={resultadosSelecionados}
+                  onChange={setResultadosSelecionados}
+                />
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+              <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent pb-4">
+                <CardTitle className="text-lg font-bold text-slate-900">
+                  6. Impacto percebido na relação <Badge variant="outline" className="ml-2 text-slate-500 border-slate-300">Múltipla escolha</Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <div className="grid gap-3">
+                  {impactos.map((impacto) => {
+                    const isSelected = impactosSelecionados.includes(impacto.valor);
+                    return (
+                      <label
+                        key={impacto.valor}
+                        className={`
+                          flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all duration-200
+                          ${isSelected 
+                            ? 'border-blue-500 bg-blue-50 shadow-md' 
+                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 hover:shadow-sm'
+                          }
+                        `}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => {
+                            if (isSelected) {
+                              setImpactosSelecionados(impactosSelecionados.filter(i => i !== impacto.valor));
+                            } else {
+                              setImpactosSelecionados([...impactosSelecionados, impacto.valor]);
+                            }
+                          }}
+                          className="mt-1"
+                        />
+                        <div className="flex-1">
+                          <p className={`text-sm font-semibold leading-relaxed ${isSelected ? 'text-blue-900' : 'text-slate-900'}`}>
+                            {impacto.valor}
+                          </p>
+                          <p className="text-xs text-slate-600 mt-1">{impacto.descricao}</p>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+              <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent pb-4">
+                <CardTitle className="text-lg font-bold text-slate-900">
+                  7. Observação <Badge variant="outline" className="ml-2 text-slate-500 border-slate-300">Opcional</Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <Textarea
+                  placeholder="Contexto adicional (máximo 200 caracteres)..."
+                  value={observacao}
+                  onChange={(e) => setObservacao(e.target.value.slice(0, 200))}
+                  className="min-h-20 border-slate-200 focus:border-green-500 focus:ring-green-500"
+                  maxLength={200}
+                />
+                <p className="text-xs text-slate-500 mt-2">
+                  {observacao.length}/200 caracteres
+                </p>
+              </CardContent>
+            </Card>
+
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigate(createPageUrl('ListaInteracoes'))}
+                className="flex-1 h-12 hover:bg-slate-100"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={!podeSubmeter || criarInteracaoMutation.isPending}
+                className="flex-1 h-12 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 shadow-lg shadow-green-500/30"
+              >
+                {criarInteracaoMutation.isPending ? 'Salvando e atualizando...' : (
+                  <>
+                    <Save className="w-5 h-5 mr-2" />
+                    Registrar Interação
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );
