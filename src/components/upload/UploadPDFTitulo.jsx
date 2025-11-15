@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Upload, FileText, CheckCircle, AlertCircle, Loader2, Plus } from 'lucide-react';
+import { Upload, FileText, CheckCircle, Loader2, Plus, History } from 'lucide-react';
 import { toast } from "sonner";
 import {
   Select,
@@ -19,6 +19,7 @@ import {
 export default function UploadPDFTitulo({ onSave, onCancel }) {
   const [uploading, setUploading] = useState(false);
   const [dadosExtraidos, setDadosExtraidos] = useState(null);
+  const [historico, setHistorico] = useState([]);
   
   const [numeroTitulo, setNumeroTitulo] = useState('');
   const [cedenteId, setCedenteId] = useState('');
@@ -47,52 +48,70 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
 
-      const schema = {
-        type: "object",
-        properties: {
-          numero_nota_fiscal: { type: "string" },
-          nome_cedente: { type: "string" },
-          documento_cedente: { type: "string" },
-          nome_sacado: { type: "string" },
-          documento_sacado: { type: "string" },
-          valor_total: { type: "number" },
-          data_emissao: { type: "string" },
-          data_vencimento: { type: "string" },
-        }
-      };
+      const prompt = `
+        Analise este documento financeiro e extraia as seguintes informações:
+        - Número da nota fiscal ou título
+        - Nome completo do cedente/emissor
+        - CNPJ ou CPF do cedente
+        - Nome completo do sacado/pagador
+        - CNPJ ou CPF do sacado
+        - Valor total (apenas números)
+        - Data de emissão (formato YYYY-MM-DD)
+        - Data de vencimento (formato YYYY-MM-DD)
+        
+        Se houver múltiplas parcelas, extraia todas com seus respectivos valores e vencimentos.
+        Seja preciso e detalhado na extração.
+      `;
 
-      const extractResult = await base44.integrations.Core.ExtractDataFromUploadedFile({
-        file_url,
-        json_schema: schema,
+      const response = await base44.integrations.Core.InvokeLLM({
+        prompt,
+        file_urls: [file_url],
+        response_json_schema: {
+          type: "object",
+          properties: {
+            numero_nota_fiscal: { type: "string" },
+            nome_cedente: { type: "string" },
+            documento_cedente: { type: "string" },
+            nome_sacado: { type: "string" },
+            documento_sacado: { type: "string" },
+            valor_total: { type: "number" },
+            data_emissao: { type: "string" },
+            data_vencimento: { type: "string" },
+            parcelas: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  numero_parcela: { type: "string" },
+                  valor: { type: "number" },
+                  data_vencimento: { type: "string" }
+                }
+              }
+            }
+          }
+        }
       });
 
-      if (extractResult.status === 'error') {
-        toast.error(extractResult.details || 'Erro ao processar PDF');
-        setUploading(false);
-        return;
-      }
-
-      const dados = extractResult.output;
+      const dados = response;
       
       setNumeroTitulo(dados.numero_nota_fiscal || '');
       setValorNominal(dados.valor_total?.toString() || '');
       setDataEmissao(dados.data_emissao || '');
       setDataVencimento(dados.data_vencimento || '');
 
-      // Buscar ou criar cedente
       let cedenteEncontrado = cedentes.find(c => 
         c.nome?.toLowerCase().includes(dados.nome_cedente?.toLowerCase()) ||
         c.documento === dados.documento_cedente
       );
 
       if (!cedenteEncontrado && dados.nome_cedente) {
-        // Criar cedente automaticamente
         const novoCedente = await base44.entities.Cedente.create({
           nome: dados.nome_cedente,
           documento: dados.documento_cedente || '',
+          limite_credito: 0,
           arquetipo_sugerido: 'Conservador Consistente',
           status_atividade: 'Ativo',
-          health_cedente: 'Saudável',
+          health_cedente: 'Atenção',
           quantidade_sacados: 0,
           sacados_criticos: 0,
           sacados_atencao: 0,
@@ -103,22 +122,21 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
           media_indice_atrito: 0,
           media_percentual_problematicos: 0,
           valor_em_aberto: 0,
+          percentual_limite_utilizado: 0,
           conflitos_totais: 0,
           interacoes_totais: 0,
         });
         cedenteEncontrado = novoCedente;
         await refetchCedentes();
-        toast.success(`Cedente "${dados.nome_cedente}" criado automaticamente!`);
+        toast.success(`Cedente "${dados.nome_cedente}" criado!`);
       }
 
-      // Buscar ou criar sacado
       let sacadoEncontrado = sacados.find(s => 
         s.nome?.toLowerCase().includes(dados.nome_sacado?.toLowerCase()) ||
         s.documento === dados.documento_sacado
       );
 
       if (!sacadoEncontrado && dados.nome_sacado && cedenteEncontrado) {
-        // Criar sacado automaticamente
         const novoSacado = await base44.entities.Sacado.create({
           nome: dados.nome_sacado,
           documento: dados.documento_sacado || '',
@@ -151,7 +169,7 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
         });
         sacadoEncontrado = novoSacado;
         await refetchSacados();
-        toast.success(`Sacado "${dados.nome_sacado}" criado automaticamente!`);
+        toast.success(`Sacado "${dados.nome_sacado}" criado!`);
       }
 
       if (cedenteEncontrado) setCedenteId(cedenteEncontrado.id);
@@ -161,32 +179,76 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
         ...dados,
         cedenteEncontrado: !!cedenteEncontrado,
         sacadoEncontrado: !!sacadoEncontrado,
-        cedenteCriado: !cedentes.find(c => c.id === cedenteEncontrado?.id),
-        sacadoCriado: !sacados.find(s => s.id === sacadoEncontrado?.id),
       });
 
-      toast.success('PDF processado! Dados preenchidos automaticamente.');
+      // Adicionar ao histórico
+      setHistorico(prev => [{
+        nome_arquivo: file.name,
+        data: new Date().toLocaleString('pt-BR'),
+        dados: dados
+      }, ...prev]);
+
+      toast.success('Arquivo processado com IA!');
     } catch (error) {
-      toast.error('Erro ao processar PDF');
+      toast.error('Erro ao processar arquivo');
     } finally {
       setUploading(false);
     }
   };
 
-  const handleSalvar = () => {
+  const handleSalvar = async () => {
     if (!numeroTitulo || !cedenteId || !sacadoId || !valorNominal || !dataVencimento) {
       toast.error('Preencha todos os campos obrigatórios');
       return;
     }
 
-    onSave({
+    const tituloData = {
       numero_titulo: numeroTitulo,
       cedente_id: cedenteId,
       sacado_id: sacadoId,
       valor_nominal: parseFloat(valorNominal),
       data_emissao: dataEmissao || new Date().toISOString().split('T')[0],
       data_vencimento: dataVencimento,
-    });
+    };
+
+    await onSave(tituloData);
+
+    // Atualizar limite do cedente
+    const cedente = cedentes.find(c => c.id === cedenteId);
+    if (cedente && cedente.limite_credito) {
+      const novoValorAberto = (cedente.valor_em_aberto || 0) + parseFloat(valorNominal);
+      const percentualUtilizado = (novoValorAberto / cedente.limite_credito) * 100;
+
+      await base44.entities.Cedente.update(cedenteId, {
+        valor_em_aberto: novoValorAberto,
+        percentual_limite_utilizado: percentualUtilizado,
+      });
+
+      // Gerar alertas se necessário
+      if (percentualUtilizado <= 20) {
+        await base44.entities.Alerta.create({
+          tipo: 'Oportunidade de Expansão',
+          prioridade: 'Média',
+          cedente_id: cedenteId,
+          cedente_nome: cedente.nome,
+          descricao: `Cedente ${cedente.nome} está utilizando apenas ${percentualUtilizado.toFixed(1)}% do limite. Oportunidade de aumentar operação.`,
+          acao_sugerida: 'Contatar para oferecer aumento de limite ou incentivar mais operações',
+          tipo_contato_sugerido: 'Reunião Executiva',
+          status: 'Novo',
+        });
+      } else if (percentualUtilizado >= 90) {
+        await base44.entities.Alerta.create({
+          tipo: 'Atenção Operacional',
+          prioridade: 'Alta',
+          cedente_id: cedenteId,
+          cedente_nome: cedente.nome,
+          descricao: `Cedente ${cedente.nome} está utilizando ${percentualUtilizado.toFixed(1)}% do limite. Próximo ao esgotamento.`,
+          acao_sugerida: 'Avaliar aumento de limite ou monitorar operações',
+          tipo_contato_sugerido: 'Reunião Operacional',
+          status: 'Novo',
+        });
+      }
+    }
   };
 
   return (
@@ -198,22 +260,21 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
               <FileText className="w-8 h-8 text-purple-600" />
             </div>
             <div>
-              <h3 className="font-semibold text-slate-900 text-lg">Upload de PDF com IA</h3>
+              <h3 className="font-semibold text-slate-900 text-lg">Upload com IA</h3>
               <p className="text-sm text-slate-600 mt-1">
-                Extração automática + criação de cedente/sacado se não existirem
+                Aceita PDF, imagens, Excel, Word e mais
               </p>
             </div>
 
             <input
               type="file"
-              id="upload-pdf"
+              id="upload-file"
               className="hidden"
-              accept=".pdf"
               onChange={handleUpload}
               disabled={uploading}
             />
             
-            <label htmlFor="upload-pdf">
+            <label htmlFor="upload-file">
               <Button
                 type="button"
                 className="bg-purple-600 hover:bg-purple-700 w-full"
@@ -229,7 +290,7 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
                   ) : (
                     <>
                       <Upload className="w-4 h-4 mr-2" />
-                      Selecionar PDF
+                      Selecionar Arquivo
                     </>
                   )}
                 </span>
@@ -239,35 +300,42 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
         </CardContent>
       </Card>
 
+      {historico.length > 0 && (
+        <Card className="bg-slate-50 border-slate-200">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <History className="w-4 h-4 text-slate-600" />
+              <h4 className="font-semibold text-sm text-slate-900">Histórico de Uploads</h4>
+            </div>
+            <div className="space-y-2 max-h-40 overflow-y-auto">
+              {historico.map((item, idx) => (
+                <div key={idx} className="bg-white rounded p-2 text-xs">
+                  <p className="font-medium text-slate-900">{item.nome_arquivo}</p>
+                  <p className="text-slate-500">{item.data}</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {dadosExtraidos && (
         <>
           <Card className="bg-white border-slate-200">
             <CardContent className="p-5 space-y-4">
               <div className="flex items-center gap-2 pb-3 border-b border-slate-200">
                 <CheckCircle className="w-5 h-5 text-green-600" />
-                <h3 className="font-semibold text-slate-900">Dados Extraídos e Preenchidos</h3>
+                <h3 className="font-semibold text-slate-900">Dados Extraídos</h3>
               </div>
 
-              {(dadosExtraidos.cedenteCriado || dadosExtraidos.sacadoCriado) && (
-                <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-                  <div className="flex items-start gap-2">
-                    <Plus className="w-4 h-4 text-green-600 mt-0.5" />
-                    <div className="text-sm text-green-800">
-                      {dadosExtraidos.cedenteCriado && <p>✓ Cedente criado automaticamente</p>}
-                      {dadosExtraidos.sacadoCriado && <p>✓ Sacado criado automaticamente</p>}
-                    </div>
-                  </div>
-                </div>
-              )}
-
               <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">Número da NF</Label>
+                <Label>Número da NF</Label>
                 <Input value={numeroTitulo} onChange={(e) => setNumeroTitulo(e.target.value)} />
               </div>
 
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2">Cedente</Label>
+                  <Label>Cedente</Label>
                   <Select value={cedenteId} onValueChange={setCedenteId}>
                     <SelectTrigger>
                       <SelectValue />
@@ -280,7 +348,7 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
                   </Select>
                 </div>
                 <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2">Sacado</Label>
+                  <Label>Sacado</Label>
                   <Select value={sacadoId} onValueChange={setSacadoId}>
                     <SelectTrigger>
                       <SelectValue />
@@ -295,20 +363,33 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
               </div>
 
               <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">Valor (R$)</Label>
+                <Label>Valor (R$)</Label>
                 <Input type="number" step="0.01" value={valorNominal} onChange={(e) => setValorNominal(e.target.value)} />
               </div>
 
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2">Data Emissão</Label>
+                  <Label>Data Emissão</Label>
                   <Input type="date" value={dataEmissao} onChange={(e) => setDataEmissao(e.target.value)} />
                 </div>
                 <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2">Data Vencimento</Label>
+                  <Label>Data Vencimento</Label>
                   <Input type="date" value={dataVencimento} onChange={(e) => setDataVencimento(e.target.value)} />
                 </div>
               </div>
+
+              {dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0 && (
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <p className="text-sm font-semibold text-blue-900 mb-2">Parcelas Detectadas:</p>
+                  <div className="space-y-1">
+                    {dadosExtraidos.parcelas.map((p, idx) => (
+                      <p key={idx} className="text-xs text-blue-800">
+                        {p.numero_parcela}: R$ {p.valor} - Venc: {p.data_vencimento}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 

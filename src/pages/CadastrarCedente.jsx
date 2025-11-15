@@ -24,11 +24,12 @@ export default function CadastrarCedente() {
 
   const [nome, setNome] = useState('');
   const [documento, setDocumento] = useState('');
+  const [limiteCredito, setLimiteCredito] = useState('');
   const [emailContato, setEmailContato] = useState('');
   const [telefoneContato, setTelefoneContato] = useState('');
   const [gestorResponsavel, setGestorResponsavel] = useState('');
-  const [arquetipoSugerido, setArquetipoSugerido] = useState('Conservador Consistente');
   const [statusAtividade, setStatusAtividade] = useState('Ativo');
+  const [arquetipo, setArquetipo] = useState('Conservador Consistente');
 
   const criarCedenteMutation = useMutation({
     mutationFn: (data) => base44.entities.Cedente.create(data),
@@ -45,20 +46,21 @@ export default function CadastrarCedente() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!nome || !documento) {
-      toast.error('Preencha os campos obrigatórios');
+    if (!nome) {
+      toast.error('Nome é obrigatório');
       return;
     }
 
     criarCedenteMutation.mutate({
       nome,
-      documento,
+      documento: documento || null,
+      limite_credito: limiteCredito ? parseFloat(limiteCredito) : 0,
       email_contato: emailContato || null,
       telefone_contato: telefoneContato || null,
       gestor_responsavel: gestorResponsavel || null,
-      arquetipo_sugerido: arquetipoSugerido,
       status_atividade: statusAtividade,
-      health_cedente: 'Saudável',
+      arquetipo_sugerido: arquetipo,
+      health_cedente: 'Atenção',
       quantidade_sacados: 0,
       sacados_criticos: 0,
       sacados_atencao: 0,
@@ -69,6 +71,7 @@ export default function CadastrarCedente() {
       media_indice_atrito: 0,
       media_percentual_problematicos: 0,
       valor_em_aberto: 0,
+      percentual_limite_utilizado: 0,
       conflitos_totais: 0,
       interacoes_totais: 0,
     });
@@ -76,7 +79,7 @@ export default function CadastrarCedente() {
 
   return (
     <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
-      <div className="max-w-3xl mx-auto space-y-6">
+      <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center gap-4">
           <Button
             variant="outline"
@@ -91,7 +94,7 @@ export default function CadastrarCedente() {
             </div>
             <div>
               <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Cadastrar Cedente</h1>
-              <p className="text-slate-600 mt-1">Adicionar novo cedente à carteira</p>
+              <p className="text-slate-600 mt-1">Novo cliente na carteira</p>
             </div>
           </div>
         </div>
@@ -104,27 +107,40 @@ export default function CadastrarCedente() {
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-5 space-y-4">
+              <div>
+                <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                  Nome do Cedente
+                  <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
+                </Label>
+                <Input
+                  value={nome}
+                  onChange={(e) => setNome(e.target.value)}
+                  placeholder="Ex: Empresa ABC Ltda"
+                />
+              </div>
+
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                    Nome / Razão Social
-                    <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
-                  </Label>
-                  <Input
-                    value={nome}
-                    onChange={(e) => setNome(e.target.value)}
-                    placeholder="Nome do cedente"
-                  />
-                </div>
-                <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">
                     CNPJ / CPF
-                    <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
                   </Label>
                   <Input
                     value={documento}
                     onChange={(e) => setDocumento(e.target.value)}
                     placeholder="00.000.000/0000-00"
+                  />
+                </div>
+                <div>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                    Limite de Crédito (R$)
+                    <Badge variant="outline" className="text-blue-600 text-xs">Importante</Badge>
+                  </Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    value={limiteCredito}
+                    onChange={(e) => setLimiteCredito(e.target.value)}
+                    placeholder="0.00"
                   />
                 </div>
               </div>
@@ -143,7 +159,7 @@ export default function CadastrarCedente() {
                 </div>
                 <div>
                   <Label className="text-sm font-semibold text-slate-700 mb-2">
-                    Telefone de Contato
+                    Telefone
                   </Label>
                   <Input
                     value={telefoneContato}
@@ -155,12 +171,12 @@ export default function CadastrarCedente() {
 
               <div>
                 <Label className="text-sm font-semibold text-slate-700 mb-2">
-                  Gestor Responsável (Interno)
+                  Gestor Responsável
                 </Label>
                 <Input
                   value={gestorResponsavel}
                   onChange={(e) => setGestorResponsavel(e.target.value)}
-                  placeholder="Nome do gestor da sua equipe"
+                  placeholder="Nome do gerente comercial"
                 />
               </div>
             </CardContent>
@@ -175,9 +191,9 @@ export default function CadastrarCedente() {
             <CardContent className="pt-5 space-y-4">
               <div>
                 <Label className="text-sm font-semibold text-slate-700 mb-2">
-                  Arquétipo Comportamental
+                  Arquétipo de Relacionamento
                 </Label>
-                <Select value={arquetipoSugerido} onValueChange={setArquetipoSugerido}>
+                <Select value={arquetipo} onValueChange={setArquetipo}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -189,9 +205,6 @@ export default function CadastrarCedente() {
                     <SelectItem value="Crítico em Ajuste">Crítico em Ajuste</SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-slate-500 mt-2">
-                  O arquétipo pode ser ajustado posteriormente conforme o histórico de interações
-                </p>
               </div>
 
               <div>
@@ -209,6 +222,12 @@ export default function CadastrarCedente() {
                   </SelectContent>
                 </Select>
               </div>
+
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                <p className="text-sm text-amber-800">
+                  <strong>Health inicial:</strong> Atenção (neutro). O sistema ajustará automaticamente conforme o comportamento.
+                </p>
+              </div>
             </CardContent>
           </Card>
 
@@ -223,12 +242,10 @@ export default function CadastrarCedente() {
             </Button>
             <Button
               type="submit"
-              disabled={criarCedenteMutation.isPending || !nome || !documento}
+              disabled={!nome || criarCedenteMutation.isPending}
               className="flex-1 bg-blue-600 hover:bg-blue-700"
             >
-              {criarCedenteMutation.isPending ? (
-                <>Salvando...</>
-              ) : (
+              {criarCedenteMutation.isPending ? 'Salvando...' : (
                 <>
                   <Save className="w-4 h-4 mr-2" />
                   Cadastrar Cedente
