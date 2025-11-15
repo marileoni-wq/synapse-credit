@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TrendingUp, AlertCircle, CheckCircle2, ArrowLeft } from "lucide-react";
+import { TrendingUp, AlertCircle, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Cadastro() {
@@ -63,15 +63,15 @@ export default function Cadastro() {
 
       setSucesso(true);
       toast.success('Cadastro realizado! Aguarde aprovação do administrador.');
-      
-      setTimeout(() => {
-        navigate(createPageUrl('Login'));
-      }, 3000);
     } catch (error) {
       setErro(error.message || 'Erro ao criar conta. Tente novamente.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleJaTemConta = () => {
+    base44.auth.redirectToLogin();
   };
 
   if (sucesso) {
@@ -90,10 +90,10 @@ export default function Cadastro() {
               Você receberá um e-mail quando sua conta for aprovada.
             </p>
             <Button
-              onClick={() => navigate(createPageUrl('Login'))}
+              onClick={handleJaTemConta}
               className="w-full bg-blue-600 hover:bg-blue-700"
             >
-              Voltar para Login
+              Fazer Login
             </Button>
           </CardContent>
         </Card>
@@ -111,14 +111,14 @@ export default function Cadastro() {
             </div>
           </div>
           <h1 className="text-3xl font-bold text-white tracking-tight">Synapse Credit</h1>
-          <p className="text-slate-400">Criar Conta Corporativa</p>
+          <p className="text-slate-400">Sistema de Inteligência de Carteira</p>
         </div>
 
         <Card className="border-slate-700 bg-slate-800/50 backdrop-blur">
           <CardHeader>
-            <CardTitle className="text-white">Cadastro de Usuário</CardTitle>
+            <CardTitle className="text-white">Bem-vindo à Prime Securitizadora</CardTitle>
             <CardDescription className="text-slate-400">
-              Preencha os dados para solicitar acesso à plataforma
+              Crie sua conta corporativa para acessar a plataforma
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -207,17 +207,21 @@ export default function Cadastro() {
             </form>
 
             <div className="mt-6 text-center">
+              <p className="text-sm text-slate-400 mb-2">Já tem uma conta?</p>
               <Button
                 variant="ghost"
-                onClick={() => navigate(createPageUrl('Login'))}
-                className="text-slate-400 hover:text-slate-300"
+                onClick={handleJaTemConta}
+                className="text-blue-400 hover:text-blue-300"
               >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Voltar para Login
+                Fazer Login
               </Button>
             </div>
           </CardContent>
         </Card>
+
+        <p className="text-center text-xs text-slate-500">
+          © 2025 Prime Securitizadora. Sistema de uso corporativo restrito.
+        </p>
       </div>
     </div>
   );
