@@ -44,22 +44,19 @@ export default function CamposVisitaAgendada({ dadosVisita, setDadosVisita }) {
             value={dadosVisita.data || ''}
             onChange={(e) => setDadosVisita({ ...dadosVisita, data: e.target.value })}
             className="border-blue-300 focus:border-blue-500 focus:ring-blue-500"
-            required
           />
         </div>
 
         <div>
           <Label className="text-sm font-semibold text-blue-900 mb-2 flex items-center gap-2">
             <Clock className="w-4 h-4" />
-            Horário
-            <Badge variant="outline" className="text-red-600 border-red-300 ml-1">Obrigatório</Badge>
+            Horário (opcional)
           </Label>
           <Input
             type="time"
             value={dadosVisita.hora || ''}
             onChange={(e) => setDadosVisita({ ...dadosVisita, hora: e.target.value })}
             className="border-blue-300 focus:border-blue-500 focus:ring-blue-500"
-            required
           />
         </div>
       </div>
@@ -75,7 +72,6 @@ export default function CamposVisitaAgendada({ dadosVisita, setDadosVisita }) {
           value={dadosVisita.local || ''}
           onChange={(e) => setDadosVisita({ ...dadosVisita, local: e.target.value })}
           className="border-blue-300 focus:border-blue-500 focus:ring-blue-500 min-h-20"
-          required
         />
       </div>
 
