@@ -41,7 +41,7 @@ export default function Dashboard() {
 
   const valorTotalAberto = titulos
     .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
-    .reduce((sum, t) => sum + (t.valor_em_aberto || 0), 0);
+    .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
   
   const titulosAbertos = titulos.filter(t => ['Aberto', 'Em Atraso'].includes(t.status)).length;
   
@@ -105,7 +105,7 @@ export default function Dashboard() {
             icon={DollarSign}
             subtitle={`${titulosAbertos} títulos em aberto`}
             color="blue"
-            tooltip="Soma dos valores em aberto de todos os títulos em aberto/atraso"
+            tooltip="Soma dos valores nominais de todos os títulos em aberto/atraso"
           />
           <KPICard
             title="Cedentes Ativos"
