@@ -1,7 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Building2, Mail, Phone, User, Calendar } from "lucide-react";
+import { ArrowLeft, Building2, Mail, Phone, User, Calendar, Target } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
@@ -9,10 +9,18 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 import InsightCedente from "../components/cedentes/InsightCedente";
 import SacadosCedente from "../components/cedentes/SacadosCedente";
 import KPIsCedente from "../components/cedentes/KPIsCedente";
+import AcoesDinamicas from "../components/alertas/AcoesDinamicas";
 
 const healthColors = {
   'Saudável': 'bg-green-100 text-green-800 border-green-200',
@@ -23,6 +31,8 @@ const healthColors = {
 export default function DetalhesCedente() {
   const urlParams = new URLSearchParams(window.location.search);
   const cedenteId = urlParams.get('id');
+  const [setorSelecionado, setSetorSelecionado] = useState('CS');
+  const [mostrarAcoes, setMostrarAcoes] = useState(false);
 
   const { data: cedente, isLoading } = useQuery({
     queryKey: ['cedente', cedenteId],
@@ -69,9 +79,19 @@ export default function DetalhesCedente() {
             <h1 className="text-3xl font-bold text-slate-900 tracking-tight">{cedente.nome}</h1>
             <p className="text-slate-600 mt-1">{cedente.documento}</p>
           </div>
-          <Badge className={`${healthColors[cedente.health_cedente]} border text-base px-4 py-1.5`}>
-            {cedente.health_cedente}
-          </Badge>
+          <div className="flex items-center gap-3">
+            <Button
+              variant={mostrarAcoes ? "default" : "outline"}
+              onClick={() => setMostrarAcoes(!mostrarAcoes)}
+              className="flex items-center gap-2"
+            >
+              <Target className="w-4 h-4" />
+              {mostrarAcoes ? 'Ocultar' : 'Ver'} Ações
+            </Button>
+            <Badge className={`${healthColors[cedente.health_cedente]} border text-base px-4 py-1.5`}>
+              {cedente.health_cedente}
+            </Badge>
+          </div>
         </div>
 
         {/* Dados básicos */}
@@ -134,6 +154,33 @@ export default function DetalhesCedente() {
 
         {/* KPIs */}
         <KPIsCedente cedente={cedente} />
+
+        {/* Ações Dinâmicas */}
+        {mostrarAcoes && (
+          <Card className="bg-white border-slate-200">
+            <CardHeader className="border-b border-slate-100 pb-4">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg font-bold text-slate-900">
+                  Ações Recomendadas por Setor
+                </CardTitle>
+                <Select value={setorSelecionado} onValueChange={setSetorSelecionado}>
+                  <SelectTrigger className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="CS">CS</SelectItem>
+                    <SelectItem value="Cobrança">Cobrança</SelectItem>
+                    <SelectItem value="Operacional">Operacional</SelectItem>
+                    <SelectItem value="Crédito">Crédito</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-5">
+              <AcoesDinamicas cedenteId={cedenteId} setorUsuario={setorSelecionado} />
+            </CardContent>
+          </Card>
+        )}
 
         {/* Insight */}
         <InsightCedente cedente={cedente} />
