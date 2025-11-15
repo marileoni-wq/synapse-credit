@@ -11,6 +11,7 @@ import CadastrarCedente from './pages/CadastrarCedente';
 import CadastrarSacado from './pages/CadastrarSacado';
 import CadastrarTitulo from './pages/CadastrarTitulo';
 import Titulos from './pages/Titulos';
+import GuiaMetricas from './pages/GuiaMetricas';
 import Layout from './Layout.jsx';
 
 
@@ -28,6 +29,7 @@ export const PAGES = {
     "CadastrarSacado": CadastrarSacado,
     "CadastrarTitulo": CadastrarTitulo,
     "Titulos": Titulos,
+    "GuiaMetricas": GuiaMetricas,
 }
 
 export const pagesConfig = {
