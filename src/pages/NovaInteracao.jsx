@@ -13,18 +13,9 @@ import { toast } from "sonner";
 import SeletorEntidades from "../components/interacoes/SeletorEntidades";
 import SeletorArea from "../components/interacoes/SeletorArea";
 import CheckboxGroupDinamico from "../components/interacoes/CheckboxGroupDinamico";
-import SeletorClima from "../components/interacoes/SeletorClima";
+import SeletorClimaDinamico from "../components/interacoes/SeletorClimaDinamico";
+import ResultadosDinamicos from "../components/interacoes/ResultadosDinamicos";
 import CheckboxGroup from "../components/interacoes/CheckboxGroup";
-
-const resultados = [
-  "Resolvido no primeiro contato",
-  "Em acompanhamento",
-  "Escalado internamente",
-  "Gerou ajuste operacional",
-  "Gerou revisão de condição de crédito",
-  "Cliente ameaçou encerrar relação",
-  "Cliente efetivamente encerrou relação"
-];
 
 const impactos = [
   { valor: "Fortaleceu a confiança do cliente", descricao: "Cliente se sentiu mais seguro e confiante na parceria" },
@@ -58,9 +49,11 @@ export default function NovaInteracao() {
 
   const cedenteNome = cedentes.find(c => c.id === cedenteId)?.nome || '';
 
-  // Limpar tipos selecionados quando mudar de área
+  // Limpar tipos, clima e resultados quando mudar de área
   React.useEffect(() => {
     setTiposSelecionados([]);
+    setClima('');
+    setResultadosSelecionados([]);
   }, [area]);
 
   const criarInteracaoMutation = useMutation({
@@ -92,18 +85,15 @@ export default function NovaInteracao() {
     if (data.clima === 'Tenso') peso += 3;
     if (data.clima === 'Crítico') peso += 5;
     
-    // Palavras-chave que indicam problemas
     const tiposProblematicos = ['bloqueio', 'protesto', 'cancelada', 'erro', 'falha', 'reclamação', 
-                                'contestou', 'ameaçou', 'problema', 'dificuldade'];
+                                'contestou', 'ameaçou', 'problema', 'dificuldade', 'hostil', 'negado'];
     data.tipos_interacao.forEach(tipo => {
       if (tiposProblematicos.some(p => tipo.toLowerCase().includes(p))) peso += 2;
     });
     
     if (data.resultados.includes('Cliente ameaçou encerrar relação')) peso += 5;
     if (data.resultados.includes('Cliente efetivamente encerrou relação')) peso += 10;
-    if (data.resultados.includes('Gerou revisão de condição de crédito')) peso += 2;
     
-    // Impactos negativos
     const impactosNegativos = data.impactos.filter(i => 
       i.includes('Prejudicou') || i.includes('injustiça') || i.includes('Reduziu') || i.includes('negligenciado')
     );
@@ -114,7 +104,7 @@ export default function NovaInteracao() {
 
   const verificarSePositiva = (data) => {
     const tiposPositivos = ['feedback positivo', 'elogio', 'pagamento confirmado', 'acordo firmado', 
-                           'melhoria', 'interesse em novos', 'treinamento'];
+                           'melhoria', 'satisfeito', 'aprovado', 'resolvido'];
     const temTipoPositivo = data.tipos_interacao.some(tipo => 
       tiposPositivos.some(p => tipo.toLowerCase().includes(p))
     );
@@ -124,14 +114,14 @@ export default function NovaInteracao() {
     );
     
     return temTipoPositivo || impactosPositivos.length > 0 || 
-           (data.clima === 'Suave' && data.resultados.includes('Resolvido no primeiro contato'));
+           (data.clima === 'Suave' && data.resultados.some(r => r.includes('Resolvido') || r.includes('satisfeito')));
   };
 
   const verificarSeCritica = (data) => {
     return data.clima === 'Crítico' ||
            data.tipos_interacao.some(t => t.includes('Protesto') || t.includes('Bloqueio') || t.includes('ameaçou')) ||
            data.resultados.includes('Cliente ameaçou encerrar relação') ||
-           data.resultados.includes('Cliente efetivamente encerrou relação');
+           data.resultados.includes('Protesto autorizado');
   };
 
   const handleSubmit = (e) => {
@@ -171,7 +161,7 @@ export default function NovaInteracao() {
           </Button>
           <div>
             <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Nova Interação</h1>
-            <p className="text-slate-600 mt-1">Registro rápido de contato com cedente/sacado</p>
+            <p className="text-slate-600 mt-1">Registro contextual por área</p>
           </div>
         </div>
 
@@ -201,7 +191,7 @@ export default function NovaInteracao() {
                 2. Área que está registrando <Badge variant="outline" className="ml-2 text-red-600">Obrigatório</Badge>
               </CardTitle>
               <p className="text-sm text-slate-600 mt-2">
-                Os tipos de interação mudarão conforme a área selecionada
+                Os campos seguintes se adaptarão conforme a área selecionada
               </p>
             </CardHeader>
             <CardContent className="pt-5">
@@ -214,9 +204,6 @@ export default function NovaInteracao() {
               <CardTitle className="text-lg font-bold text-slate-900">
                 3. Tipo de interação <Badge variant="outline" className="ml-2 text-red-600">Múltipla escolha</Badge>
               </CardTitle>
-              <p className="text-sm text-slate-600 mt-2">
-                Tipos específicos para a área <strong>{area || '(selecione uma área)'}</strong>
-              </p>
             </CardHeader>
             <CardContent className="pt-5">
               <CheckboxGroupDinamico
@@ -232,9 +219,12 @@ export default function NovaInteracao() {
               <CardTitle className="text-lg font-bold text-slate-900">
                 4. Clima da interação <Badge variant="outline" className="ml-2 text-red-600">Obrigatório</Badge>
               </CardTitle>
+              <p className="text-sm text-slate-600 mt-2">
+                Contexto específico para {area || '(selecione uma área)'}
+              </p>
             </CardHeader>
             <CardContent className="pt-5">
-              <SeletorClima clima={clima} setClima={setClima} />
+              <SeletorClimaDinamico area={area} clima={clima} setClima={setClima} />
             </CardContent>
           </Card>
 
@@ -245,8 +235,8 @@ export default function NovaInteracao() {
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-5">
-              <CheckboxGroup
-                options={resultados}
+              <ResultadosDinamicos
+                area={area}
                 selected={resultadosSelecionados}
                 onChange={setResultadosSelecionados}
               />
@@ -258,9 +248,6 @@ export default function NovaInteracao() {
               <CardTitle className="text-lg font-bold text-slate-900">
                 6. Impacto percebido na relação <Badge variant="outline" className="ml-2">Múltipla escolha</Badge>
               </CardTitle>
-              <p className="text-sm text-slate-600 mt-2">
-                Como o cliente reagiu ou se sentiu durante/após esta interação?
-              </p>
             </CardHeader>
             <CardContent className="pt-5">
               <div className="grid gap-3">
@@ -310,7 +297,7 @@ export default function NovaInteracao() {
             </CardHeader>
             <CardContent className="pt-5">
               <Textarea
-                placeholder="Adicione contexto adicional se necessário (máximo 200 caracteres)..."
+                placeholder="Contexto adicional (máximo 200 caracteres)..."
                 value={observacao}
                 onChange={(e) => setObservacao(e.target.value.slice(0, 200))}
                 className="min-h-20"
@@ -336,9 +323,7 @@ export default function NovaInteracao() {
               disabled={!podeSubmeter || criarInteracaoMutation.isPending}
               className="flex-1 bg-green-600 hover:bg-green-700"
             >
-              {criarInteracaoMutation.isPending ? (
-                <>Salvando...</>
-              ) : (
+              {criarInteracaoMutation.isPending ? 'Salvando...' : (
                 <>
                   <Save className="w-4 h-4 mr-2" />
                   Registrar Interação
