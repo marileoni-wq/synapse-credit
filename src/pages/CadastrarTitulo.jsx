@@ -119,6 +119,21 @@ export default function CadastrarTitulo() {
     });
   };
 
+  const handleSavePDF = async (tituloData) => {
+    await criarTituloMutation.mutateAsync({
+      ...tituloData,
+      status: 'Aberto',
+      atraso_dias: 0,
+      flag_duvida_cobranca: false,
+      flag_conflito: false,
+      flag_cobranca_pesada: false,
+      flag_pago_em_dia: false,
+      flag_pago_com_atraso: false,
+      flag_aberto_atrasado: false,
+      interacao_ponderada: 0,
+    });
+  };
+
   const cedenteAtual = cedentes.find(c => c.id === cedenteId);
 
   const handleSacadoCriado = (novoSacado) => {
@@ -310,6 +325,7 @@ export default function CadastrarTitulo() {
 
           <TabsContent value="pdf">
             <UploadPDFTitulo 
+              onSave={handleSavePDF}
               onCancel={() => navigate(createPageUrl('Titulos'))}
             />
           </TabsContent>
