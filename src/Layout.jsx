@@ -14,7 +14,8 @@ import {
   UserPlus,
   UsersRound,
   FileText,
-  FilePlus
+  FilePlus,
+  BookOpen
 } from "lucide-react";
 import {
   Sidebar,
@@ -67,6 +68,11 @@ const navigationItems = [
     title: "Interações",
     url: createPageUrl("ListaInteracoes"),
     icon: MessageSquare,
+  },
+  {
+    title: "Guia de Métricas",
+    url: createPageUrl("GuiaMetricas"),
+    icon: BookOpen,
   },
 ];
 
