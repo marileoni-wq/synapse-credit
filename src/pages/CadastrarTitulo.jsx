@@ -1,0 +1,243 @@
+import React, { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, Save, FileText } from "lucide-react";
+import { toast } from "sonner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+export default function CadastrarTitulo() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const [numeroTitulo, setNumeroTitulo] = useState('');
+  const [cedenteId, setCedenteId] = useState('');
+  const [sacadoId, setSacadoId] = useState('');
+  const [valorNominal, setValorNominal] = useState('');
+  const [dataEmissao, setDataEmissao] = useState('');
+  const [dataVencimento, setDataVencimento] = useState('');
+
+  const { data: cedentes = [] } = useQuery({
+    queryKey: ['cedentes'],
+    queryFn: () => base44.entities.Cedente.list(),
+  });
+
+  const { data: sacados = [] } = useQuery({
+    queryKey: ['sacados', cedenteId],
+    queryFn: () => base44.entities.Sacado.filter({ cedente_id: cedenteId }),
+    enabled: !!cedenteId,
+  });
+
+  const criarTituloMutation = useMutation({
+    mutationFn: (data) => base44.entities.Titulo.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      toast.success('Título cadastrado com sucesso!');
+      navigate(createPageUrl('Titulos'));
+    },
+    onError: () => {
+      toast.error('Erro ao cadastrar título');
+    },
+  });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    if (!numeroTitulo || !cedenteId || !sacadoId || !valorNominal || !dataVencimento) {
+      toast.error('Preencha todos os campos obrigatórios');
+      return;
+    }
+
+    const cedente = cedentes.find(c => c.id === cedenteId);
+    const sacado = sacados.find(s => s.id === sacadoId);
+
+    criarTituloMutation.mutate({
+      numero_titulo: numeroTitulo,
+      cedente_id: cedenteId,
+      sacado_id: sacadoId,
+      valor_nominal: parseFloat(valorNominal),
+      data_emissao: dataEmissao || new Date().toISOString().split('T')[0],
+      data_vencimento: dataVencimento,
+      status: 'Aberto',
+      atraso_dias: 0,
+      flag_duvida_cobranca: false,
+      flag_conflito: false,
+      flag_cobranca_pesada: false,
+      flag_pago_em_dia: false,
+      flag_pago_com_atraso: false,
+      flag_aberto_atrasado: false,
+      interacao_ponderada: 0,
+    });
+  };
+
+  return (
+    <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="flex items-center gap-4">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => navigate(createPageUrl('Titulos'))}
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+              <FileText className="w-6 h-6 text-green-600" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Cadastrar Título</h1>
+              <p className="text-slate-600 mt-1">Registro de nota fiscal / título no sistema</p>
+            </div>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <Card className="bg-white border-slate-200">
+            <CardHeader className="border-b border-slate-100 pb-4">
+              <CardTitle className="text-lg font-bold text-slate-900">
+                Identificação do Título
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-5 space-y-4">
+              <div>
+                <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                  Número do Título / NF
+                  <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
+                </Label>
+                <Input
+                  value={numeroTitulo}
+                  onChange={(e) => setNumeroTitulo(e.target.value)}
+                  placeholder="Ex: NF-2025-001234"
+                />
+              </div>
+
+              <div>
+                <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                  Cedente (Emissor)
+                  <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
+                </Label>
+                <Select value={cedenteId} onValueChange={setCedenteId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione o cedente" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {cedentes.map((cedente) => (
+                      <SelectItem key={cedente.id} value={cedente.id}>
+                        {cedente.nome}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                  Sacado (Pagador)
+                  <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
+                </Label>
+                <Select value={sacadoId} onValueChange={setSacadoId} disabled={!cedenteId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={cedenteId ? "Selecione o sacado" : "Selecione um cedente primeiro"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {sacados.map((sacado) => (
+                      <SelectItem key={sacado.id} value={sacado.id}>
+                        {sacado.nome}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white border-slate-200">
+            <CardHeader className="border-b border-slate-100 pb-4">
+              <CardTitle className="text-lg font-bold text-slate-900">
+                Valores e Prazos
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-5 space-y-4">
+              <div>
+                <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                  Valor Nominal (R$)
+                  <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
+                </Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={valorNominal}
+                  onChange={(e) => setValorNominal(e.target.value)}
+                  placeholder="0.00"
+                />
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">
+                    Data de Emissão
+                  </Label>
+                  <Input
+                    type="date"
+                    value={dataEmissao}
+                    onChange={(e) => setDataEmissao(e.target.value)}
+                  />
+                  <p className="text-xs text-slate-500 mt-1">Se vazio, assume data atual</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                    Data de Vencimento
+                    <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
+                  </Label>
+                  <Input
+                    type="date"
+                    value={dataVencimento}
+                    onChange={(e) => setDataVencimento(e.target.value)}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="flex gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate(createPageUrl('Titulos'))}
+              className="flex-1"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              disabled={criarTituloMutation.isPending}
+              className="flex-1 bg-green-600 hover:bg-green-700"
+            >
+              {criarTituloMutation.isPending ? (
+                <>Salvando...</>
+              ) : (
+                <>
+                  <Save className="w-4 h-4 mr-2" />
+                  Cadastrar Título
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

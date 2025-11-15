@@ -9,6 +9,8 @@ import ListaInteracoes from './pages/ListaInteracoes';
 import DashboardRelacionamento from './pages/DashboardRelacionamento';
 import CadastrarCedente from './pages/CadastrarCedente';
 import CadastrarSacado from './pages/CadastrarSacado';
+import CadastrarTitulo from './pages/CadastrarTitulo';
+import Titulos from './pages/Titulos';
 import Layout from './Layout.jsx';
 
 
@@ -24,6 +26,8 @@ export const PAGES = {
     "DashboardRelacionamento": DashboardRelacionamento,
     "CadastrarCedente": CadastrarCedente,
     "CadastrarSacado": CadastrarSacado,
+    "CadastrarTitulo": CadastrarTitulo,
+    "Titulos": Titulos,
 }
 
 export const pagesConfig = {

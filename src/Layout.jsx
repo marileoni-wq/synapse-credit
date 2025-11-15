@@ -12,7 +12,9 @@ import {
   Plus,
   BarChart3,
   UserPlus,
-  UsersRound
+  UsersRound,
+  FileText,
+  FilePlus
 } from "lucide-react";
 import {
   Sidebar,
@@ -52,6 +54,11 @@ const navigationItems = [
     icon: Users,
   },
   {
+    title: "Títulos",
+    url: createPageUrl("Titulos"),
+    icon: FileText,
+  },
+  {
     title: "Alertas",
     url: createPageUrl("Alertas"),
     icon: Bell,
@@ -81,6 +88,12 @@ const acoesRapidas = [
     url: createPageUrl("CadastrarSacado"),
     icon: UsersRound,
     color: "purple",
+  },
+  {
+    title: "Cadastrar Título",
+    url: createPageUrl("CadastrarTitulo"),
+    icon: FilePlus,
+    color: "green",
   },
 ];
 
