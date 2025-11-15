@@ -10,7 +10,9 @@ import {
   TrendingUp,
   MessageSquare,
   Plus,
-  BarChart3
+  BarChart3,
+  UserPlus,
+  UsersRound
 } from "lucide-react";
 import {
   Sidebar,
@@ -30,7 +32,7 @@ import { base44 } from "@/api/base44Client";
 
 const navigationItems = [
   {
-    title: "Dashboard",
+    title: "Dashboard Executivo",
     url: createPageUrl("Dashboard"),
     icon: LayoutDashboard,
   },
@@ -58,6 +60,27 @@ const navigationItems = [
     title: "Interações",
     url: createPageUrl("ListaInteracoes"),
     icon: MessageSquare,
+  },
+];
+
+const acoesRapidas = [
+  {
+    title: "Registrar Interação",
+    url: createPageUrl("NovaInteracao"),
+    icon: Plus,
+    color: "green",
+  },
+  {
+    title: "Cadastrar Cedente",
+    url: createPageUrl("CadastrarCedente"),
+    icon: UserPlus,
+    color: "blue",
+  },
+  {
+    title: "Cadastrar Sacado",
+    url: createPageUrl("CadastrarSacado"),
+    icon: UsersRound,
+    color: "purple",
   },
 ];
 
@@ -122,17 +145,19 @@ export default function Layout({ children, currentPageName }) {
               </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton 
-                      asChild 
-                      className="rounded-lg hover:bg-green-50 text-green-700 transition-all duration-200"
-                    >
-                      <Link to={createPageUrl("NovaInteracao")} className="flex items-center gap-3 px-3 py-2.5">
-                        <Plus className="w-4 h-4" />
-                        <span className="font-medium text-sm">Registrar Interação</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
+                  {acoesRapidas.map((acao) => (
+                    <SidebarMenuItem key={acao.title}>
+                      <SidebarMenuButton 
+                        asChild 
+                        className={`rounded-lg hover:bg-${acao.color}-50 text-${acao.color}-700 transition-all duration-200`}
+                      >
+                        <Link to={acao.url} className="flex items-center gap-3 px-3 py-2.5">
+                          <acao.icon className="w-4 h-4" />
+                          <span className="font-medium text-sm">{acao.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>

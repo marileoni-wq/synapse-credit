@@ -7,6 +7,8 @@ import DetalhesSacado from './pages/DetalhesSacado';
 import NovaInteracao from './pages/NovaInteracao';
 import ListaInteracoes from './pages/ListaInteracoes';
 import DashboardRelacionamento from './pages/DashboardRelacionamento';
+import CadastrarCedente from './pages/CadastrarCedente';
+import CadastrarSacado from './pages/CadastrarSacado';
 import Layout from './Layout.jsx';
 
 
@@ -20,6 +22,8 @@ export const PAGES = {
     "NovaInteracao": NovaInteracao,
     "ListaInteracoes": ListaInteracoes,
     "DashboardRelacionamento": DashboardRelacionamento,
+    "CadastrarCedente": CadastrarCedente,
+    "CadastrarSacado": CadastrarSacado,
 }
 
 export const pagesConfig = {

@@ -7,26 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, CheckCircle2, Save } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import { toast } from "sonner";
 
 import SeletorEntidades from "../components/interacoes/SeletorEntidades";
 import SeletorArea from "../components/interacoes/SeletorArea";
-import CheckboxGroup from "../components/interacoes/CheckboxGroup";
+import CheckboxGroupDinamico from "../components/interacoes/CheckboxGroupDinamico";
 import SeletorClima from "../components/interacoes/SeletorClima";
-
-const tiposInteracao = [
-  "Dúvida de cobrança",
-  "Reclamação / Insatisfação",
-  "Conflito / Discussão tensa",
-  "Pedido de protesto",
-  "Pedido de renegociação",
-  "Reajuste de condição",
-  "Ajuste operacional",
-  "Elogio / Feedback positivo",
-  "Reunião realizada",
-  "Reunião cancelada"
-];
+import CheckboxGroup from "../components/interacoes/CheckboxGroup";
 
 const resultados = [
   "Resolvido no primeiro contato",
@@ -39,10 +27,14 @@ const resultados = [
 ];
 
 const impactos = [
-  "Impacto na confiança do cliente",
-  "Impacto na percepção de justiça da cobrança",
-  "Impacto na percepção de segurança do sistema",
-  "Impacto positivo (cliente se sentiu cuidado)"
+  { valor: "Fortaleceu a confiança do cliente", descricao: "Cliente se sentiu mais seguro e confiante na parceria" },
+  { valor: "Prejudicou a confiança do cliente", descricao: "Cliente demonstrou desconfiança ou insegurança" },
+  { valor: "Cliente sentiu-se tratado com justiça", descricao: "Percepção positiva de equidade no tratamento" },
+  { valor: "Cliente sentiu-se tratado com injustiça", descricao: "Percepção de tratamento desigual ou inadequado" },
+  { valor: "Aumentou sensação de segurança operacional", descricao: "Cliente ficou mais confiante nos processos" },
+  { valor: "Reduziu sensação de segurança operacional", descricao: "Cliente ficou inseguro sobre processos/sistema" },
+  { valor: "Cliente se sentiu cuidado e valorizado", descricao: "Experiência positiva de atendimento personalizado" },
+  { valor: "Cliente se sentiu ignorado ou negligenciado", descricao: "Sensação de falta de atenção ou importância" },
 ];
 
 export default function NovaInteracao() {
@@ -66,9 +58,13 @@ export default function NovaInteracao() {
 
   const cedenteNome = cedentes.find(c => c.id === cedenteId)?.nome || '';
 
+  // Limpar tipos selecionados quando mudar de área
+  React.useEffect(() => {
+    setTiposSelecionados([]);
+  }, [area]);
+
   const criarInteracaoMutation = useMutation({
     mutationFn: async (data) => {
-      // Calcular métricas automaticamente
       const pesoAtrito = calcularPesoAtrito(data);
       const ePositiva = verificarSePositiva(data);
       const eCritica = verificarSeCritica(data);
@@ -93,37 +89,47 @@ export default function NovaInteracao() {
   const calcularPesoAtrito = (data) => {
     let peso = 0;
     
-    // Clima
     if (data.clima === 'Tenso') peso += 3;
     if (data.clima === 'Crítico') peso += 5;
     
-    // Tipos de interação
-    if (data.tipos_interacao.includes('Conflito / Discussão tensa')) peso += 4;
-    if (data.tipos_interacao.includes('Reclamação / Insatisfação')) peso += 2;
-    if (data.tipos_interacao.includes('Pedido de protesto')) peso += 5;
-    if (data.tipos_interacao.includes('Reunião cancelada')) peso += 1;
+    // Palavras-chave que indicam problemas
+    const tiposProblematicos = ['bloqueio', 'protesto', 'cancelada', 'erro', 'falha', 'reclamação', 
+                                'contestou', 'ameaçou', 'problema', 'dificuldade'];
+    data.tipos_interacao.forEach(tipo => {
+      if (tiposProblematicos.some(p => tipo.toLowerCase().includes(p))) peso += 2;
+    });
     
-    // Resultados
     if (data.resultados.includes('Cliente ameaçou encerrar relação')) peso += 5;
     if (data.resultados.includes('Cliente efetivamente encerrou relação')) peso += 10;
     if (data.resultados.includes('Gerou revisão de condição de crédito')) peso += 2;
     
-    // Impactos
-    if (data.impactos.includes('Impacto na confiança do cliente')) peso += 2;
+    // Impactos negativos
+    const impactosNegativos = data.impactos.filter(i => 
+      i.includes('Prejudicou') || i.includes('injustiça') || i.includes('Reduziu') || i.includes('negligenciado')
+    );
+    peso += impactosNegativos.length * 2;
     
-    return Math.min(peso, 10); // Máximo 10
+    return Math.min(peso, 10);
   };
 
   const verificarSePositiva = (data) => {
-    return data.tipos_interacao.includes('Elogio / Feedback positivo') ||
-           data.impactos.includes('Impacto positivo (cliente se sentiu cuidado)') ||
+    const tiposPositivos = ['feedback positivo', 'elogio', 'pagamento confirmado', 'acordo firmado', 
+                           'melhoria', 'interesse em novos', 'treinamento'];
+    const temTipoPositivo = data.tipos_interacao.some(tipo => 
+      tiposPositivos.some(p => tipo.toLowerCase().includes(p))
+    );
+    
+    const impactosPositivos = data.impactos.filter(i => 
+      i.includes('Fortaleceu') || i.includes('justiça') || i.includes('Aumentou') || i.includes('valorizado')
+    );
+    
+    return temTipoPositivo || impactosPositivos.length > 0 || 
            (data.clima === 'Suave' && data.resultados.includes('Resolvido no primeiro contato'));
   };
 
   const verificarSeCritica = (data) => {
     return data.clima === 'Crítico' ||
-           data.tipos_interacao.includes('Conflito / Discussão tensa') ||
-           data.tipos_interacao.includes('Pedido de protesto') ||
+           data.tipos_interacao.some(t => t.includes('Protesto') || t.includes('Bloqueio') || t.includes('ameaçou')) ||
            data.resultados.includes('Cliente ameaçou encerrar relação') ||
            data.resultados.includes('Cliente efetivamente encerrou relação');
   };
@@ -155,7 +161,6 @@ export default function NovaInteracao() {
   return (
     <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
       <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header */}
         <div className="flex items-center gap-4">
           <Button
             variant="outline"
@@ -171,14 +176,11 @@ export default function NovaInteracao() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* 1. Identificação */}
           <Card className="bg-white border-slate-200">
             <CardHeader className="border-b border-slate-100 pb-4">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-bold text-slate-900">
-                  1. Identificação <Badge variant="outline" className="ml-2 text-red-600">Obrigatório</Badge>
-                </CardTitle>
-              </div>
+              <CardTitle className="text-lg font-bold text-slate-900">
+                1. Identificação <Badge variant="outline" className="ml-2 text-red-600">Obrigatório</Badge>
+              </CardTitle>
             </CardHeader>
             <CardContent className="pt-5">
               <SeletorEntidades
@@ -193,35 +195,38 @@ export default function NovaInteracao() {
             </CardContent>
           </Card>
 
-          {/* 2. Área Responsável */}
           <Card className="bg-white border-slate-200">
             <CardHeader className="border-b border-slate-100 pb-4">
               <CardTitle className="text-lg font-bold text-slate-900">
                 2. Área que está registrando <Badge variant="outline" className="ml-2 text-red-600">Obrigatório</Badge>
               </CardTitle>
+              <p className="text-sm text-slate-600 mt-2">
+                Os tipos de interação mudarão conforme a área selecionada
+              </p>
             </CardHeader>
             <CardContent className="pt-5">
               <SeletorArea area={area} setArea={setArea} />
             </CardContent>
           </Card>
 
-          {/* 3. Tipo de Interação */}
           <Card className="bg-white border-slate-200">
             <CardHeader className="border-b border-slate-100 pb-4">
               <CardTitle className="text-lg font-bold text-slate-900">
                 3. Tipo de interação <Badge variant="outline" className="ml-2 text-red-600">Múltipla escolha</Badge>
               </CardTitle>
+              <p className="text-sm text-slate-600 mt-2">
+                Tipos específicos para a área <strong>{area || '(selecione uma área)'}</strong>
+              </p>
             </CardHeader>
             <CardContent className="pt-5">
-              <CheckboxGroup
-                options={tiposInteracao}
+              <CheckboxGroupDinamico
+                area={area}
                 selected={tiposSelecionados}
                 onChange={setTiposSelecionados}
               />
             </CardContent>
           </Card>
 
-          {/* 4. Clima */}
           <Card className="bg-white border-slate-200">
             <CardHeader className="border-b border-slate-100 pb-4">
               <CardTitle className="text-lg font-bold text-slate-900">
@@ -233,7 +238,6 @@ export default function NovaInteracao() {
             </CardContent>
           </Card>
 
-          {/* 5. Resultado */}
           <Card className="bg-white border-slate-200">
             <CardHeader className="border-b border-slate-100 pb-4">
               <CardTitle className="text-lg font-bold text-slate-900">
@@ -249,23 +253,55 @@ export default function NovaInteracao() {
             </CardContent>
           </Card>
 
-          {/* 6. Impacto */}
           <Card className="bg-white border-slate-200">
             <CardHeader className="border-b border-slate-100 pb-4">
               <CardTitle className="text-lg font-bold text-slate-900">
-                6. Impacto na relação <Badge variant="outline" className="ml-2">Múltipla escolha</Badge>
+                6. Impacto percebido na relação <Badge variant="outline" className="ml-2">Múltipla escolha</Badge>
               </CardTitle>
+              <p className="text-sm text-slate-600 mt-2">
+                Como o cliente reagiu ou se sentiu durante/após esta interação?
+              </p>
             </CardHeader>
             <CardContent className="pt-5">
-              <CheckboxGroup
-                options={impactos}
-                selected={impactosSelecionados}
-                onChange={setImpactosSelecionados}
-              />
+              <div className="grid gap-3">
+                {impactos.map((impacto) => {
+                  const isSelected = impactosSelecionados.includes(impacto.valor);
+                  return (
+                    <label
+                      key={impacto.valor}
+                      className={`
+                        flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all duration-200
+                        ${isSelected 
+                          ? 'border-blue-500 bg-blue-50' 
+                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                        }
+                      `}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => {
+                          if (isSelected) {
+                            setImpactosSelecionados(impactosSelecionados.filter(i => i !== impacto.valor));
+                          } else {
+                            setImpactosSelecionados([...impactosSelecionados, impacto.valor]);
+                          }
+                        }}
+                        className="mt-1"
+                      />
+                      <div className="flex-1">
+                        <p className={`text-sm font-semibold leading-relaxed ${isSelected ? 'text-blue-900' : 'text-slate-900'}`}>
+                          {impacto.valor}
+                        </p>
+                        <p className="text-xs text-slate-600 mt-1">{impacto.descricao}</p>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
             </CardContent>
           </Card>
 
-          {/* 7. Observação */}
           <Card className="bg-white border-slate-200">
             <CardHeader className="border-b border-slate-100 pb-4">
               <CardTitle className="text-lg font-bold text-slate-900">
@@ -286,7 +322,6 @@ export default function NovaInteracao() {
             </CardContent>
           </Card>
 
-          {/* Botões */}
           <div className="flex gap-3">
             <Button
               type="button"
