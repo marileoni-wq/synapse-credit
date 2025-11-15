@@ -15,7 +15,9 @@ import {
   UsersRound,
   FileText,
   FilePlus,
-  BookOpen
+  BookOpen,
+  Shield,
+  Settings
 } from "lucide-react";
 import {
   Sidebar,
@@ -31,6 +33,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { Badge } from "@/components/ui/badge";
 import { base44 } from "@/api/base44Client";
 
 const navigationItems = [
@@ -103,6 +106,14 @@ const acoesRapidas = [
   },
 ];
 
+const setorColors = {
+  'CS': 'bg-blue-100 text-blue-800',
+  'Cobrança': 'bg-amber-100 text-amber-800',
+  'Operacional': 'bg-purple-100 text-purple-800',
+  'Crédito': 'bg-green-100 text-green-800',
+  'Gestão': 'bg-slate-100 text-slate-800',
+};
+
 export default function Layout({ children, currentPageName }) {
   const location = useLocation();
   const [user, setUser] = React.useState(null);
@@ -122,7 +133,7 @@ export default function Layout({ children, currentPageName }) {
               </div>
               <div>
                 <h2 className="font-semibold text-slate-900 text-lg tracking-tight">Synapse Credit</h2>
-                <p className="text-xs text-slate-500">Inteligência de Carteira</p>
+                <p className="text-xs text-slate-500">Prime Securitizadora</p>
               </div>
             </div>
           </SidebarHeader>
@@ -180,10 +191,33 @@ export default function Layout({ children, currentPageName }) {
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
+
+            {user?.is_admin && (
+              <SidebarGroup>
+                <SidebarGroupLabel className="text-xs font-medium text-slate-500 uppercase tracking-wider px-3 py-2 mb-1">
+                  Administração
+                </SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton 
+                        asChild 
+                        className="rounded-lg hover:bg-slate-100 text-slate-700 transition-all duration-200"
+                      >
+                        <Link to={createPageUrl("AdministracaoUsuarios")} className="flex items-center gap-3 px-3 py-2.5">
+                          <Shield className="w-4 h-4" />
+                          <span className="font-medium text-sm">Usuários</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            )}
           </SidebarContent>
 
           <SidebarFooter className="border-t border-slate-100 p-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-9 h-9 bg-slate-200 rounded-full flex items-center justify-center flex-shrink-0">
                   <span className="text-slate-700 font-semibold text-sm">
@@ -205,6 +239,19 @@ export default function Layout({ children, currentPageName }) {
                 <LogOut className="w-4 h-4 text-slate-600" />
               </button>
             </div>
+            {user?.setor && (
+              <div className="flex items-center gap-2">
+                <Badge className={`${setorColors[user.setor]} text-xs px-2 py-0.5`}>
+                  {user.setor}
+                </Badge>
+                {user.is_admin && (
+                  <Badge variant="outline" className="border-blue-300 text-blue-700 text-xs px-2 py-0.5">
+                    <Shield className="w-3 h-3 mr-1" />
+                    Admin
+                  </Badge>
+                )}
+              </div>
+            )}
           </SidebarFooter>
         </Sidebar>
 
