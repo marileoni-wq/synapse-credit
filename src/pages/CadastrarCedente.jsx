@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Save, Building2, Shield } from "lucide-react";
 import { toast } from "sonner";
@@ -21,41 +21,11 @@ import InputValor from "@/components/ui/InputValor";
 import InputCNPJ from "@/components/ui/InputCNPJ";
 import { formatarTelefone } from "@/components/utils/formatters";
 
-type User = {
-  setor?: string;
-  is_admin?: boolean;
-};
-
-type NovoCedentePayload = {
-  nome: string;
-  documento: string;
-  limite_credito: number;
-  email_contato: string | null;
-  telefone_contato: string | null;
-  gestor_responsavel: string | null;
-  status_atividade: string;
-  arquetipo_sugerido: string;
-  health_cedente: string;
-  quantidade_sacados: number;
-  sacados_criticos: number;
-  sacados_atencao: number;
-  sacados_saudaveis: number;
-  percentual_sacados_criticos: number;
-  percentual_sacados_atencao: number;
-  percentual_sacados_saudaveis: number;
-  media_indice_atrito: number;
-  media_percentual_problematicos: number;
-  valor_em_aberto: number;
-  percentual_limite_utilizado: number;
-  conflitos_totais: number;
-  interacoes_totais: number;
-};
-
 export default function CadastrarCedente() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const { data: user, isLoading: isUserLoading } = useQuery<User>({
+  const { data: user, isLoading: isUserLoading } = useQuery({
     queryKey: ["currentUser"],
     queryFn: () => base44.auth.me(),
   });
@@ -70,8 +40,7 @@ export default function CadastrarCedente() {
   const [arquetipo, setArquetipo] = useState("Conservador Consistente");
 
   const criarCedenteMutation = useMutation({
-    mutationFn: (data: NovoCedentePayload) =>
-      base44.entities.Cedente.create(data),
+    mutationFn: (data) => base44.entities.Cedente.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["cedentes"] });
       toast.success("Cedente cadastrado com sucesso!");
@@ -82,7 +51,7 @@ export default function CadastrarCedente() {
     },
   });
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
 
     if (!nome.trim()) {
@@ -92,7 +61,7 @@ export default function CadastrarCedente() {
 
     const telefoneLimpo = telefoneContato.replace(/\D/g, "") || null;
 
-    const payload: NovoCedentePayload = {
+    const payload = {
       nome: nome.trim(),
       documento,
       limite_credito: limiteCredito || 0,
@@ -162,7 +131,7 @@ export default function CadastrarCedente() {
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+            <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
               <Building2 className="w-6 h-6 text-blue-600" />
             </div>
             <div>

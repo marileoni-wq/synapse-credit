@@ -55,7 +55,7 @@ export default function DashboardRelacionamento() {
   const periodoMs = parseInt(periodoFilter) * 24 * 60 * 60 * 1000;
   const dataInicio = new Date(hoje.getTime() - periodoMs);
 
-  const interacoesFiltradas = interacoes.filter((i: any) => {
+  const interacoesFiltradas = interacoes.filter((i) => {
     const dataInteracao = new Date(i.created_date);
     const matchPeriodo = dataInteracao >= dataInicio;
     const matchSetor =
@@ -63,17 +63,17 @@ export default function DashboardRelacionamento() {
     return matchPeriodo && matchSetor;
   });
 
-  const cedentesFiltrados = cedentes.filter((c: any) => {
+  const cedentesFiltrados = cedentes.filter((c) => {
     return (
       arquetipoFilter === "todos" || c.arquetipo_sugerido === arquetipoFilter
     );
   });
 
   const interacoesCriticasPeriodo = interacoesFiltradas.filter(
-    (i: any) => i.e_critica
+    (i) => i.e_critica
   ).length;
   const interacoesPositivasPeriodo = interacoesFiltradas.filter(
-    (i: any) => i.e_positiva
+    (i) => i.e_positiva
   ).length;
   const taxaPositividade =
     interacoesFiltradas.length > 0
@@ -82,10 +82,10 @@ export default function DashboardRelacionamento() {
 
   const cedentesComAlertasAtivos = alertas
     .filter(
-      (a: any) => a.status === "Novo" || a.status === "Em Andamento"
+      (a) => a.status === "Novo" || a.status === "Em Andamento"
     )
-    .map((a: any) => a.cedente_id)
-    .filter((v: any, i: number, a: any[]) => a.indexOf(v) === i).length;
+    .map((a) => a.cedente_id)
+    .filter((v, i, a) => a.indexOf(v) === i).length;
 
   const metricasEficiencia = useMemo(
     () => calcularMetricasEficiencia(interacoesFiltradas),
@@ -105,14 +105,14 @@ export default function DashboardRelacionamento() {
                 Dashboard de Relacionamento
               </h1>
               <p className="text-slate-600 mt-1">
-                Análise 360° de crédito, relacionamento e comportamento
+                Análise preditiva e insights de carteira
               </p>
             </div>
           </div>
 
           <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
             <CardContent className="p-5">
-              <div className="grid md:grid-cols-4 gap-4">
+              <div className="grid md:grid-cols-3 gap-4">
                 <div>
                   <label className="text-xs font-semibold text-slate-600 mb-2 block">
                     Período
@@ -127,9 +127,9 @@ export default function DashboardRelacionamento() {
                     <SelectContent>
                       <SelectItem value="7">Últimos 7 dias</SelectItem>
                       <SelectItem value="30">Últimos 30 dias</SelectItem>
+                      <SelectItem value="60">Últimos 60 dias</SelectItem>
                       <SelectItem value="90">Últimos 90 dias</SelectItem>
-                      <SelectItem value="180">Últimos 6 meses</SelectItem>
-                      <SelectItem value="365">Último ano</SelectItem>
+                      <SelectItem value="180">Últimos 180 dias</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -182,14 +182,6 @@ export default function DashboardRelacionamento() {
                       <SelectItem value="Crédito">Crédito</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
-
-                <div className="flex items-end">
-                  <div className="bg-gradient-to-r from-purple-50 to-blue-50 border-2 border-purple-200 rounded-xl p-3 w-full shadow-sm">
-                    <p className="text-xs text-purple-700 font-medium">
-                      {interacoesFiltradas.length} interações no período
-                    </p>
-                  </div>
                 </div>
               </div>
             </CardContent>
@@ -252,7 +244,7 @@ export default function DashboardRelacionamento() {
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
               <CardContent className="p-6 relative z-10">
                 <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justifycenter">
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
                     <Target className="w-6 h-6 text-white" />
                   </div>
                 </div>
@@ -265,107 +257,104 @@ export default function DashboardRelacionamento() {
             </Card>
           </div>
 
-          {metricasEficiencia && (
-            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
-              <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-indigo-50 to-transparent">
-                <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-3">
-                  <Target className="w-6 h-6 text-indigo-600" />
-                  Eficiência por Resultados de Interação
-                </CardTitle>
-                <p className="text-sm text-slate-600 mt-2">
-                  Métricas calculadas em tempo real com base nos resultados
-                  registrados
-                </p>
-              </CardHeader>
-              <CardContent className="pt-6">
-                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                  <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-xl p-4 border border-emerald-200">
-                    <div className="flex items-center gap-2 mb-2">
-                      <CheckCircle className="w-4 h-4 text-emerald-600" />
-                      <span className="text-xs text-emerald-700 font-medium">
-                        1º Contato
-                      </span>
-                    </div>
-                    <p className="text-2xl font-bold text-emerald-900">
-                      {metricasEficiencia.percResolvidoPrimeiroContato}%
-                    </p>
-                    <p className="text-xs text-emerald-700 mt-1">
-                      {metricasEficiencia.resolvidoPrimeiroContato} casos
-                    </p>
+          <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+            <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-purple-50 to-transparent">
+              <CardTitle className="text-xl font-bold text-slate-900">
+                Eficiência por Resultados de Interação
+              </CardTitle>
+              <p className="text-sm text-slate-600 mt-2">
+                Métricas calculadas em tempo real com base nos resultados
+                registrados
+              </p>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-xl p-4 border border-emerald-200">
+                  <div className="flex items-center gap-2 mb-2">
+                    <CheckCircle className="w-4 h-4 text-emerald-600" />
+                    <span className="text-xs text-emerald-700 font-medium">
+                      1º Contato
+                    </span>
                   </div>
-
-                  <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-xl p-4 border border-blue-200">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Target className="w-4 h-4 text-blue-600" />
-                      <span className="text-xs text-blue-700 font-medium">
-                        Acompanhamento
-                      </span>
-                    </div>
-                    <p className="text-2xl font-bold text-blue-900">
-                      {metricasEficiencia.percEmAcompanhamento}%
-                    </p>
-                    <p className="text-xs text-blue-700 mt-1">
-                      {metricasEficiencia.emAcompanhamento} casos
-                    </p>
-                  </div>
-
-                  <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-xl p-4 border border-amber-200">
-                    <div className="flex items-center gap-2 mb-2">
-                      <TrendingUp className="w-4 h-4 text-amber-600" />
-                      <span className="text-xs text-amber-700 font-medium">
-                        Escalados
-                      </span>
-                    </div>
-                    <p className="text-2xl font-bold text-amber-900">
-                      {metricasEficiencia.percEscalado}%
-                    </p>
-                    <p className="text-xs text-amber-700 mt-1">
-                      {metricasEficiencia.escalado} casos
-                    </p>
-                  </div>
-
-                  <div className="bg-gradient-to-br from-purple-50 to-purple-100/50 rounded-xl p-4 border border-purple-200">
-                    <div className="flex items-center gap-2 mb-2">
-                      <BarChart className="w-4 h-4 text-purple-600" />
-                      <span className="text-xs text-purple-700 font-medium">
-                        Revisão Crédito
-                      </span>
-                    </div>
-                    <p className="text-2xl font-bold text-purple-900">
-                      {metricasEficiencia.gerouRevisaoCredito}
-                    </p>
-                    <p className="text-xs text-purple-700 mt-1">casos</p>
-                  </div>
-
-                  <div className="bg-gradient-to-br from-rose-50 to-rose-100/50 rounded-xl p-4 border border-rose-200">
-                    <div className="flex items-center gap-2 mb-2">
-                      <AlertCircle className="w-4 h-4 text-rose-600" />
-                      <span className="text-xs text-rose-700 font-medium">
-                        Ameaças
-                      </span>
-                    </div>
-                    <p className="text-2xl font-bold text-rose-900">
-                      {metricasEficiencia.ameacaEncerramento}
-                    </p>
-                    <p className="text-xs text-rose-700 mt-1">ameaças</p>
-                  </div>
-
-                  <div className="bg-gradient-to-br from-red-50 to-red-100/50 rounded-xl p-4 border border-red-200">
-                    <div className="flex items-center gap-2 mb-2">
-                      <XCircle className="w-4 h-4 text-red-600" />
-                      <span className="text-xs text-red-700 font-medium">
-                        Encerramentos
-                      </span>
-                    </div>
-                    <p className="text-2xl font-bold text-red-900">
-                      {metricasEficiencia.encerramentoEfetivo}
-                    </p>
-                    <p className="text-xs text-red-700 mt-1">perdidos</p>
-                  </div>
+                  <p className="text-2xl font-bold text-emerald-900">
+                    {metricasEficiencia.percResolvidoPrimeiroContato}%
+                  </p>
+                  <p className="text-xs text-emerald-700 mt-1">
+                    {metricasEficiencia.resolvidoPrimeiroContato} casos
+                  </p>
                 </div>
-              </CardContent>
-            </Card>
-          )}
+
+                <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-xl p-4 border border-blue-200">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Target className="w-4 h-4 text-blue-600" />
+                    <span className="text-xs text-blue-700 font-medium">
+                      Acompanhamento
+                    </span>
+                  </div>
+                  <p className="text-2xl font-bold text-blue-900">
+                    {metricasEficiencia.percEmAcompanhamento}%
+                  </p>
+                  <p className="text-xs text-blue-700 mt-1">
+                    {metricasEficiencia.emAcompanhamento} casos
+                  </p>
+                </div>
+
+                <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-xl p-4 border border-amber-200">
+                  <div className="flex items-center gap-2 mb-2">
+                    <TrendingUp className="w-4 h-4 text-amber-600" />
+                    <span className="text-xs text-amber-700 font-medium">
+                      Escalados
+                    </span>
+                  </div>
+                  <p className="text-2xl font-bold text-amber-900">
+                    {metricasEficiencia.percEscalado}%
+                  </p>
+                  <p className="text-xs text-amber-700 mt-1">
+                    {metricasEficiencia.escalado} casos
+                  </p>
+                </div>
+
+                <div className="bg-gradient-to-br from-purple-50 to-purple-100/50 rounded-xl p-4 border border-purple-200">
+                  <div className="flex items-center gap-2 mb-2">
+                    <BarChart className="w-4 h-4 text-purple-600" />
+                    <span className="text-xs text-purple-700 font-medium">
+                      Revisão Crédito
+                    </span>
+                  </div>
+                  <p className="text-2xl font-bold text-purple-900">
+                    {metricasEficiencia.gerouRevisaoCredito}
+                  </p>
+                  <p className="text-xs text-purple-700 mt-1">casos</p>
+                </div>
+
+                <div className="bg-gradient-to-br from-rose-50 to-rose-100/50 rounded-xl p-4 border border-rose-200">
+                  <div className="flex items-center gap-2 mb-2">
+                    <AlertCircle className="w-4 h-4 text-rose-600" />
+                    <span className="text-xs text-rose-700 font-medium">
+                      Ameaças
+                    </span>
+                  </div>
+                  <p className="text-2xl font-bold text-rose-900">
+                    {metricasEficiencia.ameacaEncerramento}
+                  </p>
+                  <p className="text-xs text-rose-700 mt-1">ameaças</p>
+                </div>
+
+                <div className="bg-gradient-to-br from-red-50 to-red-100/50 rounded-xl p-4 border border-red-200">
+                  <div className="flex items-center gap-2 mb-2">
+                    <XCircle className="w-4 h-4 text-red-600" />
+                    <span className="text-xs text-red-700 font-medium">
+                      Encerramentos
+                    </span>
+                  </div>
+                  <p className="text-2xl font-bold text-red-900">
+                    {metricasEficiencia.encerramentoEfetivo}
+                  </p>
+                  <p className="text-xs text-red-700 mt-1">perdidos</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           <Tabs defaultValue="macro" className="space-y-6">
             <TabsList className="bg-white/80 backdrop-blur-sm border-0 shadow-lg h-12">
@@ -399,34 +388,31 @@ export default function DashboardRelacionamento() {
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="macro" className="space-y-6">
+            <TabsContent value="macro">
               <VisaoMacroCarteira
                 cedentes={cedentesFiltrados}
-                sacados={sacados}
                 interacoes={interacoesFiltradas}
-                alertas={alertas}
-                periodo={periodoFilter}
+                sacados={sacados}
               />
             </TabsContent>
 
-            <TabsContent value="cedente" className="space-y-6">
+            <TabsContent value="cedente">
               <VisaoPorCedente
                 cedentes={cedentesFiltrados}
                 interacoes={interacoesFiltradas}
-                sacados={sacados}
               />
             </TabsContent>
 
-            <TabsContent value="sacado" className="space-y-6">
+            <TabsContent value="sacado">
               <VisaoPorSacado
                 sacados={sacados}
                 interacoes={interacoesFiltradas}
               />
             </TabsContent>
 
-            <TabsContent value="evolucao" className="space-y-6">
+            <TabsContent value="evolucao">
               <EvolucaoInteracoes
-                interacoes={interacoes}
+                interacoes={interacoesFiltradas}
                 periodoFilter={periodoFilter}
               />
             </TabsContent>
