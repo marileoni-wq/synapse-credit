@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, Building2 } from "lucide-react";
+import { ArrowLeft, Save, Building2, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import InputValor from "@/components/ui/InputValor";
@@ -18,6 +18,12 @@ import { formatarTelefone } from "@/components/utils/formatters";
 export default function CadastrarCedente() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  // Verificar permissão
+  const { data: user } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: () => base44.auth.me(),
+  });
 
   const [nome, setNome] = useState('');
   const [documento, setDocumento] = useState('');
@@ -73,6 +79,26 @@ export default function CadastrarCedente() {
       interacoes_totais: 0,
     });
   };
+
+  // Verificar se usuário tem permissão
+  const podeEditar = user?.setor === 'CS' || user?.setor === 'Operacional' || user?.is_admin;
+
+  if (!podeEditar) {
+    return (
+      <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
+        <div className="max-w-4xl mx-auto text-center py-12">
+          <Shield className="w-16 h-16 text-slate-400 mx-auto mb-4" />
+          <h1 className="text-2xl font-bold text-slate-900 mb-2">Acesso Restrito</h1>
+          <p className="text-slate-600 mb-4">
+            Cadastro de cedentes disponível apenas para CS e Operacional.
+          </p>
+          <Button onClick={() => navigate(createPageUrl('Cedentes'))}>
+            Voltar para Cedentes
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 md:p-8 bg-slate-50 min-h-screen">

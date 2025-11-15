@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Save, Shield } from "lucide-react";
 import { toast } from "sonner";
 
 import SeletorEntidades from "../components/interacoes/SeletorEntidades";
@@ -15,7 +15,6 @@ import SeletorArea from "../components/interacoes/SeletorArea";
 import CheckboxGroupDinamico from "../components/interacoes/CheckboxGroupDinamico";
 import SeletorClimaDinamico from "../components/interacoes/SeletorClimaDinamico";
 import ResultadosDinamicos from "../components/interacoes/ResultadosDinamicos";
-import CheckboxGroup from "../components/interacoes/CheckboxGroup";
 
 const impactos = [
   { valor: "Fortaleceu a confiança do cliente", descricao: "Cliente se sentiu mais seguro e confiante na parceria" },
@@ -31,6 +30,12 @@ const impactos = [
 export default function NovaInteracao() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  // Verificar permissão
+  const { data: user } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: () => base44.auth.me(),
+  });
 
   const [cedenteId, setCedenteId] = useState('');
   const [sacadoId, setSacadoId] = useState('');
@@ -148,6 +153,18 @@ export default function NovaInteracao() {
 
   const podeSubmeter = cedenteId && area && tiposSelecionados.length > 0 && clima;
 
+  // Todos podem registrar interações do seu setor
+  const setorUsuario = user?.setor;
+  if (!setorUsuario) {
+    return (
+      <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
+        <div className="max-w-4xl mx-auto text-center py-12">
+          <p className="text-slate-400">Carregando...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -161,7 +178,7 @@ export default function NovaInteracao() {
           </Button>
           <div>
             <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Nova Interação</h1>
-            <p className="text-slate-600 mt-1">Registro contextual por área</p>
+            <p className="text-slate-600 mt-1">Registro contextual por área - {setorUsuario}</p>
           </div>
         </div>
 
