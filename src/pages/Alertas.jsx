@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, TrendingUp, Search, Filter } from "lucide-react";
+import { AlertTriangle, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -60,121 +61,136 @@ export default function Alertas() {
   };
 
   return (
-    <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Central de Alertas</h1>
-            <p className="text-slate-600 mt-1">Inteligência acionável para gestão de carteira</p>
-          </div>
-          <GerarAlertas cedentes={cedentes} onGenerated={refetch} />
-        </div>
-
-        {/* Contadores */}
-        <div className="grid grid-cols-3 gap-4">
-          <div className="bg-white rounded-lg border border-slate-200 p-4">
-            <p className="text-sm text-slate-600 mb-1">Novos</p>
-            <p className="text-2xl font-bold text-slate-900">{contadores.novos}</p>
-          </div>
-          <div className="bg-white rounded-lg border border-slate-200 p-4">
-            <p className="text-sm text-slate-600 mb-1">Em Andamento</p>
-            <p className="text-2xl font-bold text-blue-600">{contadores.emAndamento}</p>
-          </div>
-          <div className="bg-white rounded-lg border border-slate-200 p-4">
-            <p className="text-sm text-slate-600 mb-1">Resolvidos</p>
-            <p className="text-2xl font-bold text-green-600">{contadores.resolvidos}</p>
-          </div>
-        </div>
-
-        {/* Filtros */}
-        <div className="bg-white rounded-lg border border-slate-200 p-4">
-          <div className="grid md:grid-cols-4 gap-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <Input
-                placeholder="Buscar alerta..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-red-50/20 to-slate-50">
+      <div className="p-6 md:p-8">
+        <div className="max-w-7xl mx-auto space-y-8">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-600 to-rose-700 flex items-center justify-center shadow-xl shadow-red-500/20">
+                <AlertTriangle className="w-7 h-7 text-white" />
+              </div>
+              <div>
+                <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Central de Alertas</h1>
+                <p className="text-slate-600 mt-1">Inteligência acionável • Atualização em tempo real</p>
+              </div>
             </div>
-            <Select value={tipoFilter} onValueChange={setTipoFilter}>
-              <SelectTrigger>
-                <SelectValue placeholder="Tipo de alerta" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos os tipos</SelectItem>
-                <SelectItem value="Risco de Churn">Risco de Churn</SelectItem>
-                <SelectItem value="Oportunidade de Expansão">Oportunidade</SelectItem>
-                <SelectItem value="Atenção Operacional">Atenção Operacional</SelectItem>
-                <SelectItem value="Crítico Crédito">Crítico Crédito</SelectItem>
-                <SelectItem value="Reativação">Reativação</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={prioridadeFilter} onValueChange={setPrioridadeFilter}>
-              <SelectTrigger>
-                <SelectValue placeholder="Prioridade" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todas</SelectItem>
-                <SelectItem value="Alta">Alta</SelectItem>
-                <SelectItem value="Média">Média</SelectItem>
-                <SelectItem value="Baixa">Baixa</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger>
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Novo">Novos</SelectItem>
-                <SelectItem value="Em Andamento">Em Andamento</SelectItem>
-                <SelectItem value="Resolvido">Resolvidos</SelectItem>
-                <SelectItem value="Arquivado">Arquivados</SelectItem>
-                <SelectItem value="todos">Todos</SelectItem>
-              </SelectContent>
-            </Select>
+            <GerarAlertas cedentes={cedentes} onGenerated={refetch} />
           </div>
-        </div>
 
-        {/* Lista de alertas por prioridade */}
-        <Tabs defaultValue="Alta" className="space-y-4">
-          <TabsList className="bg-white border border-slate-200">
-            <TabsTrigger value="Alta" className="data-[state=active]:bg-red-50 data-[state=active]:text-red-700">
-              Alta ({alertasPorPrioridade['Alta'].length})
-            </TabsTrigger>
-            <TabsTrigger value="Média" className="data-[state=active]:bg-amber-50 data-[state=active]:text-amber-700">
-              Média ({alertasPorPrioridade['Média'].length})
-            </TabsTrigger>
-            <TabsTrigger value="Baixa" className="data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700">
-              Baixa ({alertasPorPrioridade['Baixa'].length})
-            </TabsTrigger>
-          </TabsList>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <CardContent className="p-6 relative z-10">
+                <p className="text-blue-100 text-sm font-medium mb-2">Novos</p>
+                <p className="text-4xl font-bold">{contadores.novos}</p>
+              </CardContent>
+            </Card>
+            <Card className="border-0 shadow-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <CardContent className="p-6 relative z-10">
+                <p className="text-orange-100 text-sm font-medium mb-2">Em Andamento</p>
+                <p className="text-4xl font-bold">{contadores.emAndamento}</p>
+              </CardContent>
+            </Card>
+            <Card className="border-0 shadow-xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-white overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <CardContent className="p-6 relative z-10">
+                <p className="text-emerald-100 text-sm font-medium mb-2">Resolvidos</p>
+                <p className="text-4xl font-bold">{contadores.resolvidos}</p>
+              </CardContent>
+            </Card>
+          </div>
 
-          {['Alta', 'Média', 'Baixa'].map(prioridade => (
-            <TabsContent key={prioridade} value={prioridade} className="space-y-3">
-              {isLoading ? (
-                <div className="text-center py-12 text-slate-400">Carregando alertas...</div>
-              ) : alertasPorPrioridade[prioridade].length > 0 ? (
-                alertasPorPrioridade[prioridade].map((alerta) => (
-                  <AlertCard
-                    key={alerta.id}
-                    alerta={alerta}
-                    onClick={() => setAlertaSelecionado(alerta)}
+          <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+            <CardContent className="p-5">
+              <div className="grid md:grid-cols-4 gap-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                  <Input
+                    placeholder="Buscar alerta..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-11 h-12 border-slate-200 focus:border-red-500 focus:ring-red-500"
                   />
-                ))
-              ) : (
-                <div className="bg-white rounded-lg border border-slate-200 p-12 text-center">
-                  <p className="text-slate-400">Nenhum alerta de prioridade {prioridade.toLowerCase()}</p>
                 </div>
-              )}
-            </TabsContent>
-          ))}
-        </Tabs>
+                <Select value={tipoFilter} onValueChange={setTipoFilter}>
+                  <SelectTrigger className="h-12 border-slate-200">
+                    <SelectValue placeholder="Tipo de alerta" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Todos os tipos</SelectItem>
+                    <SelectItem value="Risco de Churn">Risco de Churn</SelectItem>
+                    <SelectItem value="Oportunidade de Expansão">Oportunidade</SelectItem>
+                    <SelectItem value="Atenção Operacional">Atenção Operacional</SelectItem>
+                    <SelectItem value="Crítico Crédito">Crítico Crédito</SelectItem>
+                    <SelectItem value="Reativação">Reativação</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={prioridadeFilter} onValueChange={setPrioridadeFilter}>
+                  <SelectTrigger className="h-12 border-slate-200">
+                    <SelectValue placeholder="Prioridade" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Todas</SelectItem>
+                    <SelectItem value="Alta">Alta</SelectItem>
+                    <SelectItem value="Média">Média</SelectItem>
+                    <SelectItem value="Baixa">Baixa</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="h-12 border-slate-200">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Novo">Novos</SelectItem>
+                    <SelectItem value="Em Andamento">Em Andamento</SelectItem>
+                    <SelectItem value="Resolvido">Resolvidos</SelectItem>
+                    <SelectItem value="Arquivado">Arquivados</SelectItem>
+                    <SelectItem value="todos">Todos</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Tabs defaultValue="Alta" className="space-y-4">
+            <TabsList className="bg-white/80 backdrop-blur-sm border-0 shadow-lg h-12">
+              <TabsTrigger value="Alta" className="data-[state=active]:bg-red-600 data-[state=active]:text-white">
+                Alta ({alertasPorPrioridade['Alta'].length})
+              </TabsTrigger>
+              <TabsTrigger value="Média" className="data-[state=active]:bg-amber-500 data-[state=active]:text-white">
+                Média ({alertasPorPrioridade['Média'].length})
+              </TabsTrigger>
+              <TabsTrigger value="Baixa" className="data-[state=active]:bg-blue-500 data-[state=active]:text-white">
+                Baixa ({alertasPorPrioridade['Baixa'].length})
+              </TabsTrigger>
+            </TabsList>
+
+            {['Alta', 'Média', 'Baixa'].map(prioridade => (
+              <TabsContent key={prioridade} value={prioridade} className="space-y-4">
+                {isLoading ? (
+                  <div className="text-center py-20 text-slate-400">Carregando alertas...</div>
+                ) : alertasPorPrioridade[prioridade].length > 0 ? (
+                  alertasPorPrioridade[prioridade].map((alerta) => (
+                    <AlertCard
+                      key={alerta.id}
+                      alerta={alerta}
+                      onClick={() => setAlertaSelecionado(alerta)}
+                    />
+                  ))
+                ) : (
+                  <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+                    <CardContent className="py-16 text-center">
+                      <p className="text-slate-400 text-lg">Nenhum alerta de prioridade {prioridade.toLowerCase()}</p>
+                    </CardContent>
+                  </Card>
+                )}
+              </TabsContent>
+            ))}
+          </Tabs>
+        </div>
       </div>
 
-      {/* Modal de detalhes */}
       {alertaSelecionado && (
         <DetalhesAlerta
           alerta={alertaSelecionado}

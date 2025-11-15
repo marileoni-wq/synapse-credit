@@ -3,10 +3,10 @@ import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { FileText, Search, Plus, Building2, Users, Calendar, Trash2 } from "lucide-react";
+import { FileText, Search, Plus, Trash2, AlertCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -25,15 +25,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { format, differenceInDays } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { formatarValor, formatarDataBR } from "@/components/utils/formatters";
 import { toast } from "sonner";
 
 const statusColors = {
-  'Pago': 'bg-green-100 text-green-800 border-green-200',
-  'Aberto': 'bg-blue-100 text-blue-800 border-blue-200',
-  'Em Atraso': 'bg-red-100 text-red-800 border-red-200',
-  'Cancelado': 'bg-slate-100 text-slate-800 border-slate-200',
+  'Pago': 'bg-emerald-500 text-white shadow-emerald-500/20',
+  'Aberto': 'bg-blue-500 text-white shadow-blue-500/20',
+  'Em Atraso': 'bg-rose-500 text-white shadow-rose-500/20',
+  'Cancelado': 'bg-slate-400 text-white shadow-slate-400/20',
 };
 
 export default function Titulos() {
@@ -59,33 +58,31 @@ export default function Titulos() {
 
   const excluirTituloMutation = useMutation({
     mutationFn: async (titulo) => {
-      const valorEmAberto = titulo.valor_em_aberto || 0;
-      
-      await base44.entities.Titulo.delete(titulo.id);
-      
-      if (valorEmAberto > 0) {
-        const cedente = cedentes.find(c => c.id === titulo.cedente_id);
-        if (cedente) {
-          const novoValorAberto = Math.max(0, (cedente.valor_em_aberto || 0) - valorEmAberto);
-          const novoPercUtilizado = cedente.limite_credito > 0 
-            ? (novoValorAberto / cedente.limite_credito) * 100 
-            : 0;
-          
-          await base44.entities.Cedente.update(cedente.id, {
-            valor_em_aberto: novoValorAberto,
-            percentual_limite_utilizado: novoPercUtilizado,
-          });
-        }
+      const valorEmAberto = ['Aberto', 'Em Atraso'].includes(titulo.status) ? (titulo.valor_nominal || 0) : 0;
 
-        const sacado = sacados.find(s => s.id === titulo.sacado_id);
-        if (sacado) {
-          const novoValorAbertoSacado = Math.max(0, (sacado.valor_em_aberto || 0) - valorEmAberto);
-          await base44.entities.Sacado.update(sacado.id, {
-            valor_em_aberto: novoValorAbertoSacado,
-            quantidade_titulos_total: Math.max(0, (sacado.quantidade_titulos_total || 0) - 1)
-          });
-        }
+      const cedente = cedentes.find(c => c.id === titulo.cedente_id);
+      if (cedente && valorEmAberto > 0) {
+        const novoValorAberto = Math.max(0, (cedente.valor_em_aberto || 0) - valorEmAberto);
+        const novoPercUtilizado = cedente.limite_credito > 0 
+          ? (novoValorAberto / cedente.limite_credito) * 100 
+          : 0;
+        
+        await base44.entities.Cedente.update(cedente.id, {
+          valor_em_aberto: novoValorAberto,
+          percentual_limite_utilizado: novoPercUtilizado,
+        });
       }
+
+      const sacado = sacados.find(s => s.id === titulo.sacado_id);
+      if (sacado) {
+        const novoValorAbertoSacado = Math.max(0, (sacado.valor_em_aberto || 0) - valorEmAberto);
+        await base44.entities.Sacado.update(sacado.id, {
+          valor_em_aberto: novoValorAbertoSacado,
+          quantidade_titulos_total: Math.max(0, (sacado.quantidade_titulos_total || 0) - 1),
+        });
+      }
+
+      await base44.entities.Titulo.delete(titulo.id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
@@ -100,15 +97,15 @@ export default function Titulos() {
     },
   });
 
-  const titulosEnriquecidos = titulos.map(titulo => {
-    const cedente = cedentes.find(c => c.id === titulo.cedente_id);
-    const sacado = sacados.find(s => s.id === titulo.sacado_id);
+  const titulosEnriquecidos = titulos.map(t => {
+    const cedente = cedentes.find(c => c.id === t.cedente_id);
+    const sacado = sacados.find(s => s.id === t.sacado_id);
     const hoje = new Date();
-    const vencimento = new Date(titulo.data_vencimento);
-    const diasParaVencer = differenceInDays(vencimento, hoje);
-    
+    const dataVenc = new Date(t.data_vencimento);
+    const diasParaVencer = Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24));
+
     return {
-      ...titulo,
+      ...t,
       cedente_nome: cedente?.nome || 'N/A',
       sacado_nome: sacado?.nome || 'N/A',
       diasParaVencer,
@@ -123,137 +120,155 @@ export default function Titulos() {
     return matchSearch && matchStatus;
   });
 
+  const valorTotalAberto = titulosFiltrados
+    .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
+    .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+
   return (
-    <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Títulos</h1>
-            <p className="text-slate-600 mt-1">Gestão de notas fiscais e recebíveis</p>
-          </div>
-          <Link to={createPageUrl('CadastrarTitulo')}>
-            <Button className="bg-green-600 hover:bg-green-700">
-              <Plus className="w-4 h-4 mr-2" />
-              Cadastrar Título
-            </Button>
-          </Link>
-        </div>
-
-        <Card className="p-4 bg-white border-slate-200">
-          <div className="grid md:grid-cols-2 gap-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <Input
-                placeholder="Buscar por número, cedente ou sacado..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-emerald-50/30 to-slate-50">
+      <div className="p-6 md:p-8">
+        <div className="max-w-7xl mx-auto space-y-8">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-700 flex items-center justify-center shadow-xl shadow-emerald-500/20">
+                <FileText className="w-7 h-7 text-white" />
+              </div>
+              <div>
+                <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Títulos</h1>
+                <p className="text-slate-600 mt-1">Gestão completa de recebíveis e cobrança</p>
+              </div>
             </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger>
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos os status</SelectItem>
-                <SelectItem value="Aberto">Aberto</SelectItem>
-                <SelectItem value="Em Atraso">Em Atraso</SelectItem>
-                <SelectItem value="Pago">Pago</SelectItem>
-                <SelectItem value="Cancelado">Cancelado</SelectItem>
-              </SelectContent>
-            </Select>
+            <Link to={createPageUrl('CadastrarTitulo')}>
+              <Button className="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 shadow-lg shadow-emerald-500/30">
+                <Plus className="w-4 h-4 mr-2" />
+                Novo Título
+              </Button>
+            </Link>
           </div>
-        </Card>
 
-        <div className="grid gap-3">
-          {isLoading ? (
-            <div className="text-center py-12 text-slate-400">Carregando títulos...</div>
-          ) : titulosFiltrados.length > 0 ? (
-            titulosFiltrados.map((titulo) => (
-              <Card key={titulo.id} className="p-5 bg-white border-slate-200 hover:shadow-md transition-all duration-200">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-slate-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <FileText className="w-6 h-6 text-slate-600" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-3 mb-3">
-                      <div className="flex-1 min-w-0">
-                        <p className="font-bold text-slate-900 text-lg">{titulo.numero_titulo}</p>
-                        <div className="flex items-center gap-2 mt-1 flex-wrap">
-                          <Badge className={`${statusColors[titulo.status]} border`}>
-                            {titulo.status}
-                          </Badge>
-                          {titulo.diasParaVencer <= 5 && titulo.status === 'Aberto' && titulo.diasParaVencer >= 0 && (
-                            <Badge className="bg-amber-100 text-amber-800 border-amber-200">
-                              Vence em {titulo.diasParaVencer} dias
-                            </Badge>
-                          )}
-                          {titulo.diasParaVencer < 0 && titulo.status === 'Aberto' && (
-                            <Badge className="bg-red-100 text-red-800 border-red-200">
-                              {Math.abs(titulo.diasParaVencer)} dias de atraso
-                            </Badge>
-                          )}
-                        </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm overflow-hidden relative group hover:shadow-2xl transition-all duration-300">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-slate-100 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform"></div>
+              <CardContent className="p-6 relative z-10">
+                <p className="text-sm text-slate-600 font-medium mb-2">Total de Títulos</p>
+                <p className="text-4xl font-bold text-slate-900">{titulosFiltrados.length}</p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <CardContent className="p-6 relative z-10">
+                <p className="text-blue-100 text-sm font-medium mb-2">Valor em Aberto</p>
+                <p className="text-3xl font-bold">{formatarValor(valorTotalAberto)}</p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-xl bg-gradient-to-br from-rose-500 to-red-600 text-white overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <CardContent className="p-6 relative z-10">
+                <p className="text-red-100 text-sm font-medium mb-2">Em Atraso</p>
+                <p className="text-4xl font-bold">
+                  {titulosFiltrados.filter(t => t.status === 'Em Atraso').length}
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card className="p-5 bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <Input
+                  placeholder="Buscar por número, cedente ou sacado..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-11 h-12 border-slate-200 focus:border-emerald-500 focus:ring-emerald-500"
+                />
+              </div>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="h-12 border-slate-200">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos</SelectItem>
+                  <SelectItem value="Aberto">Aberto</SelectItem>
+                  <SelectItem value="Em Atraso">Em Atraso</SelectItem>
+                  <SelectItem value="Pago">Pago</SelectItem>
+                  <SelectItem value="Cancelado">Cancelado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </Card>
+
+          <div className="space-y-4">
+            {isLoading ? (
+              <div className="text-center py-20 text-slate-400">Carregando títulos...</div>
+            ) : titulosFiltrados.length > 0 ? (
+              titulosFiltrados.map((titulo) => (
+                <Card key={titulo.id} className="group bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-start gap-5">
+                      <div className="w-14 h-14 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                        <FileText className="w-7 h-7 text-emerald-600" />
                       </div>
-                      <div className="text-right flex items-start gap-3">
-                        <div>
-                          <p className="text-sm text-slate-500">Valor Nominal</p>
-                          <p className="text-xl font-bold text-slate-900">
-                            R$ {(titulo.valor_nominal || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </p>
-                          {['Aberto', 'Em Atraso'].includes(titulo.status) && (
-                            <p className="text-xs text-slate-500 mt-1">
-                              Em aberto: R$ {(titulo.valor_em_aberto || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </p>
-                          )}
-                        </div>
-                        {titulo.status === 'Aberto' && (
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-4 mb-3">
+                          <div className="flex-1 min-w-0">
+                            <h3 className="font-bold text-slate-900 text-xl mb-2 truncate">{titulo.numero_titulo}</h3>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Badge className={`${statusColors[titulo.status]} border-0 shadow-lg px-4 py-1.5 text-sm font-semibold`}>
+                                {titulo.status}
+                              </Badge>
+                              {titulo.status === 'Em Atraso' && titulo.atraso_dias > 0 && (
+                                <Badge className="bg-red-100 text-red-800 px-3 py-1">
+                                  {titulo.atraso_dias} dias de atraso
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
                           <Button
                             variant="outline"
                             size="icon"
                             onClick={() => setTituloExcluindo(titulo)}
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="grid md:grid-cols-3 gap-4 text-sm">
-                      <div className="flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-slate-400" />
-                        <div>
-                          <p className="text-slate-500 text-xs">Cedente</p>
-                          <p className="font-medium text-slate-900">{titulo.cedente_nome}</p>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Users className="w-4 h-4 text-slate-400" />
-                        <div>
-                          <p className="text-slate-500 text-xs">Sacado</p>
-                          <p className="font-medium text-slate-900">{titulo.sacado_nome}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-slate-400" />
-                        <div>
-                          <p className="text-slate-500 text-xs">Vencimento</p>
-                          <p className="font-medium text-slate-900">
-                            {format(new Date(titulo.data_vencimento), 'dd/MM/yyyy', { locale: ptBR })}
-                          </p>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                          <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-xl p-4">
+                            <p className="text-xs text-blue-700 font-medium">Cedente</p>
+                            <p className="font-bold text-blue-900 text-sm mt-1 truncate">{titulo.cedente_nome}</p>
+                          </div>
+                          <div className="bg-gradient-to-br from-purple-50 to-purple-100/50 rounded-xl p-4">
+                            <p className="text-xs text-purple-700 font-medium">Sacado</p>
+                            <p className="font-bold text-purple-900 text-sm mt-1 truncate">{titulo.sacado_nome}</p>
+                          </div>
+                          <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-xl p-4">
+                            <p className="text-xs text-emerald-700 font-medium">Valor</p>
+                            <p className="font-bold text-emerald-900 text-sm mt-1">{formatarValor(titulo.valor_nominal)}</p>
+                          </div>
+                          <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl p-4">
+                            <p className="text-xs text-slate-700 font-medium">Vencimento</p>
+                            <p className="font-bold text-slate-900 text-sm mt-1">{formatarDataBR(titulo.data_vencimento)}</p>
+                          </div>
                         </div>
                       </div>
                     </div>
+                  </CardContent>
+                </Card>
+              ))
+            ) : (
+              <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+                <CardContent className="py-20">
+                  <div className="text-center">
+                    <AlertCircle className="w-20 h-20 text-slate-300 mx-auto mb-4" />
+                    <p className="text-slate-400 text-lg">Nenhum título encontrado</p>
                   </div>
-                </div>
+                </CardContent>
               </Card>
-            ))
-          ) : (
-            <div className="text-center py-12 text-slate-400">
-              Nenhum título encontrado
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
 
@@ -264,14 +279,8 @@ export default function Titulos() {
             <AlertDialogDescription>
               Tem certeza que deseja excluir o título <strong>{tituloExcluindo?.numero_titulo}</strong>?
               <br /><br />
-              <strong>Atenção:</strong> Esta ação irá:
-              <ul className="list-disc list-inside mt-2 space-y-1">
-                <li>Remover o título permanentemente</li>
-                <li>Atualizar o valor em aberto do cedente e do sacado</li>
-                <li>Recalcular os indicadores do dashboard</li>
-              </ul>
-              <br />
-              Esta ação não pode ser desfeita.
+              Esta ação irá atualizar os valores em aberto do cedente e sacado.
+              Não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
