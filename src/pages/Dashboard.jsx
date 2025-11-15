@@ -40,15 +40,12 @@ export default function Dashboard() {
     queryFn: () => base44.entities.Titulo.list('-data_vencimento'),
   });
 
-  // KPIs reais do sistema
-  const valorTotalAbertoTitulos = titulos
+  // KPIs reais do sistema - soma apenas títulos em aberto
+  const valorTotalAberto = titulos
     .filter(t => t.status === 'Aberto')
     .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
   
-  const valorTotalAbertoSacados = sacados
-    .reduce((sum, s) => sum + (s.valor_em_aberto || 0), 0);
-  
-  const valorTotalAberto = valorTotalAbertoTitulos + valorTotalAbertoSacados;
+  const titulosAbertos = titulos.filter(t => t.status === 'Aberto').length;
   
   const cedentesAtivos = cedentes.filter(c => c.status_atividade === 'Ativo').length;
   
@@ -111,7 +108,7 @@ export default function Dashboard() {
             title="Valor em Aberto"
             value={`R$ ${(valorTotalAberto / 1000000).toFixed(2)}M`}
             icon={DollarSign}
-            subtitle={`${titulos.filter(t => t.status === 'Aberto').length} títulos + ${sacados.length} sacados`}
+            subtitle={`${titulosAbertos} títulos abertos`}
             color="blue"
           />
           <KPICard
