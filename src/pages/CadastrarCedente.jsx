@@ -31,6 +31,22 @@ export default function CadastrarCedente() {
   const [statusAtividade, setStatusAtividade] = useState('Ativo');
   const [arquetipo, setArquetipo] = useState('Conservador Consistente');
 
+  const formatarCNPJ = (valor) => {
+    const numeros = valor.replace(/\D/g, '');
+    if (numeros.length <= 11) {
+      return numeros.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+    }
+    return numeros.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+  };
+
+  const formatarTelefone = (valor) => {
+    const numeros = valor.replace(/\D/g, '');
+    if (numeros.length <= 10) {
+      return numeros.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3');
+    }
+    return numeros.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
+  };
+
   const criarCedenteMutation = useMutation({
     mutationFn: (data) => base44.entities.Cedente.create(data),
     onSuccess: () => {
@@ -53,10 +69,10 @@ export default function CadastrarCedente() {
 
     criarCedenteMutation.mutate({
       nome,
-      documento: documento || null,
+      documento: documento.replace(/\D/g, ''),
       limite_credito: limiteCredito ? parseFloat(limiteCredito) : 0,
       email_contato: emailContato || null,
-      telefone_contato: telefoneContato || null,
+      telefone_contato: telefoneContato.replace(/\D/g, ''),
       gestor_responsavel: gestorResponsavel || null,
       status_atividade: statusAtividade,
       arquetipo_sugerido: arquetipo,
@@ -126,8 +142,9 @@ export default function CadastrarCedente() {
                   </Label>
                   <Input
                     value={documento}
-                    onChange={(e) => setDocumento(e.target.value)}
+                    onChange={(e) => setDocumento(formatarCNPJ(e.target.value))}
                     placeholder="00.000.000/0000-00"
+                    maxLength={18}
                   />
                 </div>
                 <div>
@@ -136,11 +153,13 @@ export default function CadastrarCedente() {
                     <Badge variant="outline" className="text-blue-600 text-xs">Importante</Badge>
                   </Label>
                   <Input
-                    type="number"
-                    step="0.01"
+                    type="text"
                     value={limiteCredito}
-                    onChange={(e) => setLimiteCredito(e.target.value)}
-                    placeholder="0.00"
+                    onChange={(e) => {
+                      const valor = e.target.value.replace(/\D/g, '');
+                      setLimiteCredito(valor ? (parseFloat(valor) / 100).toFixed(2) : '');
+                    }}
+                    placeholder="0,00"
                   />
                 </div>
               </div>
@@ -163,8 +182,9 @@ export default function CadastrarCedente() {
                   </Label>
                   <Input
                     value={telefoneContato}
-                    onChange={(e) => setTelefoneContato(e.target.value)}
+                    onChange={(e) => setTelefoneContato(formatarTelefone(e.target.value))}
                     placeholder="(00) 00000-0000"
+                    maxLength={15}
                   />
                 </div>
               </div>

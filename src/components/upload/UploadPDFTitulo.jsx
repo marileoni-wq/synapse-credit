@@ -40,15 +40,14 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
     queryFn: () => base44.entities.Sacado.list(),
   });
 
-  // Calcular valor e data automaticamente quando parcelas são selecionadas
   useEffect(() => {
     if (dadosExtraidos?.parcelas && parcelasSelecionadas.length > 0) {
       const parcelas = dadosExtraidos.parcelas.filter((_, idx) => parcelasSelecionadas.includes(idx));
       const valorTotal = parcelas.reduce((sum, p) => sum + (p.valor || 0), 0);
-      const primeiraData = parcelas.sort((a, b) => new Date(a.data_vencimento) - new Date(b.data_vencimento))[0]?.data_vencimento;
+      const ultimaData = parcelas.sort((a, b) => new Date(b.data_vencimento) - new Date(a.data_vencimento))[0]?.data_vencimento;
       
       setValorNominal(valorTotal.toFixed(2));
-      if (primeiraData) setDataVencimento(primeiraData);
+      if (ultimaData) setDataVencimento(ultimaData);
     } else if (dadosExtraidos && !dadosExtraidos.parcelas) {
       setValorNominal(dadosExtraidos.valor_total?.toString() || '');
       setDataVencimento(dadosExtraidos.data_vencimento || '');
@@ -70,9 +69,9 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
         Analise este documento financeiro e extraia as seguintes informações:
         - Número da nota fiscal ou título
         - Nome completo do cedente/emissor
-        - CNPJ ou CPF do cedente
+        - CNPJ ou CPF do cedente (apenas números)
         - Nome completo do sacado/pagador
-        - CNPJ ou CPF do sacado
+        - CNPJ ou CPF do sacado (apenas números)
         - Valor total (apenas números)
         - Data de emissão (formato YYYY-MM-DD)
         - Data de vencimento (formato YYYY-MM-DD)
@@ -115,7 +114,6 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
       setNumeroTitulo(dados.numero_nota_fiscal || '');
       setDataEmissao(dados.data_emissao || '');
 
-      // Se tem parcelas, selecionar todas por padrão
       if (dados.parcelas && dados.parcelas.length > 0) {
         setParcelasSelecionadas(dados.parcelas.map((_, idx) => idx));
       } else {
@@ -123,9 +121,10 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
         setDataVencimento(dados.data_vencimento || '');
       }
 
+      // Verificar duplicação - buscar por documento primeiro, depois nome
       let cedenteEncontrado = cedentes.find(c => 
-        c.nome?.toLowerCase().includes(dados.nome_cedente?.toLowerCase()) ||
-        c.documento === dados.documento_cedente
+        (dados.documento_cedente && c.documento === dados.documento_cedente) ||
+        (dados.nome_cedente && c.nome?.toLowerCase() === dados.nome_cedente?.toLowerCase())
       );
 
       if (!cedenteEncontrado && dados.nome_cedente) {
@@ -153,11 +152,13 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
         cedenteEncontrado = novoCedente;
         await refetchCedentes();
         toast.success(`Cedente "${dados.nome_cedente}" criado!`);
+      } else if (cedenteEncontrado) {
+        toast.info(`Cedente "${cedenteEncontrado.nome}" já existe`);
       }
 
       let sacadoEncontrado = sacados.find(s => 
-        s.nome?.toLowerCase().includes(dados.nome_sacado?.toLowerCase()) ||
-        s.documento === dados.documento_sacado
+        (dados.documento_sacado && s.documento === dados.documento_sacado) ||
+        (dados.nome_sacado && s.nome?.toLowerCase() === dados.nome_sacado?.toLowerCase())
       );
 
       if (!sacadoEncontrado && dados.nome_sacado && cedenteEncontrado) {
@@ -194,6 +195,8 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
         sacadoEncontrado = novoSacado;
         await refetchSacados();
         toast.success(`Sacado "${dados.nome_sacado}" criado!`);
+      } else if (sacadoEncontrado) {
+        toast.info(`Sacado "${sacadoEncontrado.nome}" já existe`);
       }
 
       if (cedenteEncontrado) setCedenteId(cedenteEncontrado.id);
@@ -275,6 +278,21 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
           status: 'Novo',
         });
       }
+    }
+
+    // Alertas por vencimento
+    const diasAteVencimento = Math.ceil((new Date(dataVencimento) - new Date()) / (1000 * 60 * 60 * 24));
+    if (diasAteVencimento <= 5 && diasAteVencimento > 0) {
+      await base44.entities.Alerta.create({
+        tipo: 'Atenção Operacional',
+        prioridade: 'Alta',
+        cedente_id: cedenteId,
+        cedente_nome: cedente.nome,
+        descricao: `Título ${numeroTitulo} vence em ${diasAteVencimento} dias (${new Date(dataVencimento).toLocaleDateString('pt-BR')})`,
+        acao_sugerida: 'Ação de cobrança preventiva',
+        tipo_contato_sugerido: 'Follow-up',
+        status: 'Novo',
+      });
     }
   };
 
@@ -387,7 +405,7 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
                     Total selecionado: R$ {valorNominal}
                   </p>
                   <p className="text-xs text-blue-800 mt-1">
-                    Vencimento: {dataVencimento ? new Date(dataVencimento).toLocaleDateString('pt-BR') : '-'}
+                    Vencimento (última parcela): {dataVencimento ? new Date(dataVencimento).toLocaleDateString('pt-BR') : '-'}
                   </p>
                 </div>
               </CardContent>
@@ -466,7 +484,7 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
                   />
                   {dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0 && (
                     <p className="text-xs text-slate-500 mt-1">
-                      Data da primeira parcela selecionada
+                      Data da última parcela selecionada
                     </p>
                   )}
                 </div>
