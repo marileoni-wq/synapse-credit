@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { formatarValor, formatarDataBR } from '@/components/utils/formatters';
 import InputValor from '@/components/ui/InputValor';
 
-export default function UploadPDFTitulo({ onSave, onCancel }) {
+export default function UploadPDFTitulo({ onCancel }) {
+  const queryClient = useQueryClient();
   const [uploading, setUploading] = useState(false);
   const [dadosExtraidos, setDadosExtraidos] = useState(null);
   const [historico, setHistorico] = useState([]);
@@ -35,6 +36,90 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
   const { data: sacados = [], refetch: refetchSacados } = useQuery({
     queryKey: ['sacados'],
     queryFn: () => base44.entities.Sacado.list(),
+  });
+
+  const criarTituloMutation = useMutation({
+    mutationFn: async (data) => {
+      const valorEmAberto = ['Aberto', 'Em Atraso'].includes(data.status) ? data.valor_nominal : 0;
+      
+      const titulo = await base44.entities.Titulo.create({
+        ...data,
+        valor_em_aberto: valorEmAberto
+      });
+      
+      const cedente = cedentes.find(c => c.id === data.cedente_id);
+      if (cedente) {
+        const novoValorAberto = (cedente.valor_em_aberto || 0) + valorEmAberto;
+        const novoPercUtilizado = cedente.limite_credito > 0 
+          ? (novoValorAberto / cedente.limite_credito) * 100 
+          : 0;
+        
+        await base44.entities.Cedente.update(cedente.id, {
+          valor_em_aberto: novoValorAberto,
+          percentual_limite_utilizado: novoPercUtilizado,
+          data_ultima_operacao: new Date().toISOString().split('T')[0]
+        });
+
+        if (novoPercUtilizado <= 20) {
+          await base44.entities.Alerta.create({
+            tipo: 'Oportunidade de Expansão',
+            prioridade: 'Média',
+            cedente_id: data.cedente_id,
+            cedente_nome: cedente.nome,
+            descricao: `Cedente ${cedente.nome} está utilizando apenas ${novoPercUtilizado.toFixed(1)}% do limite. Oportunidade de aumentar operação.`,
+            acao_sugerida: 'Contatar para oferecer aumento de limite ou incentivar mais operações',
+            tipo_contato_sugerido: 'Reunião Executiva',
+            status: 'Novo',
+          });
+        } else if (novoPercUtilizado >= 90) {
+          await base44.entities.Alerta.create({
+            tipo: 'Atenção Operacional',
+            prioridade: 'Alta',
+            cedente_id: data.cedente_id,
+            cedente_nome: cedente.nome,
+            descricao: `Cedente ${cedente.nome} está utilizando ${novoPercUtilizado.toFixed(1)}% do limite. Próximo ao esgotamento.`,
+            acao_sugerida: 'Avaliar aumento de limite ou monitorar operações',
+            tipo_contato_sugerido: 'Reunião Operacional',
+            status: 'Novo',
+          });
+        }
+      }
+
+      const sacado = sacados.find(s => s.id === data.sacado_id);
+      if (sacado) {
+        const novoValorAbertoSacado = (sacado.valor_em_aberto || 0) + valorEmAberto;
+        await base44.entities.Sacado.update(sacado.id, {
+          valor_em_aberto: novoValorAbertoSacado,
+          quantidade_titulos_total: (sacado.quantidade_titulos_total || 0) + 1
+        });
+      }
+
+      const diasAteVencimento = Math.ceil((new Date(data.data_vencimento) - new Date()) / (1000 * 60 * 60 * 24));
+      if (diasAteVencimento <= 5 && diasAteVencimento > 0) {
+        await base44.entities.Alerta.create({
+          tipo: 'Atenção Operacional',
+          prioridade: 'Alta',
+          cedente_id: data.cedente_id,
+          cedente_nome: cedente.nome,
+          descricao: `Título ${data.numero_titulo} vence em ${diasAteVencimento} dias (${formatarDataBR(data.data_vencimento)})`,
+          acao_sugerida: 'Ação de cobrança preventiva',
+          tipo_contato_sugerido: 'Follow-up',
+          status: 'Novo',
+        });
+      }
+
+      return titulo;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+      queryClient.invalidateQueries({ queryKey: ['sacados'] });
+      toast.success('Título cadastrado com sucesso!');
+      onCancel();
+    },
+    onError: () => {
+      toast.error('Erro ao cadastrar título');
+    },
   });
 
   useEffect(() => {
@@ -233,65 +318,23 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
       return;
     }
 
-    const tituloData = {
+    criarTituloMutation.mutate({
       numero_titulo: numeroTitulo,
       cedente_id: cedenteId,
       sacado_id: sacadoId,
       valor_nominal: valorNominal,
       data_emissao: dataEmissao || new Date().toISOString().split('T')[0],
       data_vencimento: dataVencimento,
-    };
-
-    await onSave(tituloData);
-
-    const cedente = cedentes.find(c => c.id === cedenteId);
-    if (cedente && cedente.limite_credito) {
-      const novoValorAberto = (cedente.valor_em_aberto || 0) + valorNominal;
-      const percentualUtilizado = (novoValorAberto / cedente.limite_credito) * 100;
-
-      await base44.entities.Cedente.update(cedenteId, {
-        valor_em_aberto: novoValorAberto,
-        percentual_limite_utilizado: percentualUtilizado,
-      });
-
-      if (percentualUtilizado <= 20) {
-        await base44.entities.Alerta.create({
-          tipo: 'Oportunidade de Expansão',
-          prioridade: 'Média',
-          cedente_id: cedenteId,
-          cedente_nome: cedente.nome,
-          descricao: `Cedente ${cedente.nome} está utilizando apenas ${percentualUtilizado.toFixed(1)}% do limite. Oportunidade de aumentar operação.`,
-          acao_sugerida: 'Contatar para oferecer aumento de limite ou incentivar mais operações',
-          tipo_contato_sugerido: 'Reunião Executiva',
-          status: 'Novo',
-        });
-      } else if (percentualUtilizado >= 90) {
-        await base44.entities.Alerta.create({
-          tipo: 'Atenção Operacional',
-          prioridade: 'Alta',
-          cedente_id: cedenteId,
-          cedente_nome: cedente.nome,
-          descricao: `Cedente ${cedente.nome} está utilizando ${percentualUtilizado.toFixed(1)}% do limite. Próximo ao esgotamento.`,
-          acao_sugerida: 'Avaliar aumento de limite ou monitorar operações',
-          tipo_contato_sugerido: 'Reunião Operacional',
-          status: 'Novo',
-        });
-      }
-    }
-
-    const diasAteVencimento = Math.ceil((new Date(dataVencimento) - new Date()) / (1000 * 60 * 60 * 24));
-    if (diasAteVencimento <= 5 && diasAteVencimento > 0) {
-      await base44.entities.Alerta.create({
-        tipo: 'Atenção Operacional',
-        prioridade: 'Alta',
-        cedente_id: cedenteId,
-        cedente_nome: cedente.nome,
-        descricao: `Título ${numeroTitulo} vence em ${diasAteVencimento} dias (${formatarDataBR(dataVencimento)})`,
-        acao_sugerida: 'Ação de cobrança preventiva',
-        tipo_contato_sugerido: 'Follow-up',
-        status: 'Novo',
-      });
-    }
+      status: 'Aberto',
+      atraso_dias: 0,
+      flag_duvida_cobranca: false,
+      flag_conflito: false,
+      flag_cobranca_pesada: false,
+      flag_pago_em_dia: false,
+      flag_pago_com_atraso: false,
+      flag_aberto_atrasado: false,
+      interacao_ponderada: 0,
+    });
   };
 
   return (
@@ -444,8 +487,9 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
 
           <div className="flex gap-3">
             <Button type="button" variant="outline" onClick={onCancel} className="flex-1">Cancelar</Button>
-            <Button onClick={handleSalvar} className="flex-1 bg-green-600 hover:bg-green-700">
-              <CheckCircle className="w-4 h-4 mr-2" />Salvar Título
+            <Button onClick={handleSalvar} disabled={criarTituloMutation.isPending} className="flex-1 bg-green-600 hover:bg-green-700">
+              <CheckCircle className="w-4 h-4 mr-2" />
+              {criarTituloMutation.isPending ? 'Salvando...' : 'Salvar Título'}
             </Button>
           </div>
         </>
