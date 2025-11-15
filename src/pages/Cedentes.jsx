@@ -3,10 +3,11 @@ import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { Building2, Search, Filter } from "lucide-react";
+import { Building2, Search, Filter, Plus, Upload, TrendingUp, AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -14,17 +15,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import UploadCedentes from "../components/upload/UploadCedentes";
 
 const healthColors = {
-  'Saudável': 'bg-green-100 text-green-800 border-green-200',
-  'Atenção': 'bg-amber-100 text-amber-800 border-amber-200',
-  'Crítico': 'bg-red-100 text-red-800 border-red-200',
+  'Saudável': 'bg-emerald-100 text-emerald-800 border-emerald-300',
+  'Atenção': 'bg-amber-100 text-amber-800 border-amber-300',
+  'Crítico': 'bg-rose-100 text-rose-800 border-rose-300',
 };
 
 export default function Cedentes() {
   const [searchTerm, setSearchTerm] = useState('');
   const [healthFilter, setHealthFilter] = useState('todos');
   const [arquetipoFilter, setArquetipoFilter] = useState('todos');
+  const [showUpload, setShowUpload] = useState(false);
 
   const { data: cedentes = [], isLoading } = useQuery({
     queryKey: ['cedentes'],
@@ -39,54 +48,128 @@ export default function Cedentes() {
   });
 
   return (
-    <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
+    <div className="p-6 md:p-8 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Cedentes</h1>
-          <p className="text-slate-600 mt-1">Gestão de carteira de cedentes</p>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h1 className="text-4xl font-bold text-slate-900">Cedentes</h1>
+            <p className="text-slate-600 mt-2 text-lg">Gestão inteligente da carteira de cedentes</p>
+          </div>
+          <div className="flex gap-3">
+            <Button
+              onClick={() => setShowUpload(true)}
+              variant="outline"
+              className="border-blue-300 hover:bg-blue-50"
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              Upload em Massa
+            </Button>
+            <Link to={createPageUrl('CadastrarCedente')}>
+              <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-md">
+                <Plus className="w-4 h-4 mr-2" />
+                Novo Cedente
+              </Button>
+            </Link>
+          </div>
+        </div>
+
+        {/* Estatísticas rápidas */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <Card className="border-0 shadow-md bg-gradient-to-br from-white to-slate-50">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-slate-600 font-medium">Total</p>
+                  <p className="text-3xl font-bold text-slate-900 mt-1">{cedentes.length}</p>
+                </div>
+                <Building2 className="w-10 h-10 text-blue-500 opacity-20" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-0 shadow-md bg-gradient-to-br from-emerald-50 to-emerald-100">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-emerald-700 font-medium">Saudáveis</p>
+                  <p className="text-3xl font-bold text-emerald-900 mt-1">
+                    {cedentes.filter(c => c.health_cedente === 'Saudável').length}
+                  </p>
+                </div>
+                <TrendingUp className="w-10 h-10 text-emerald-600 opacity-30" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-0 shadow-md bg-gradient-to-br from-amber-50 to-amber-100">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-amber-700 font-medium">Atenção</p>
+                  <p className="text-3xl font-bold text-amber-900 mt-1">
+                    {cedentes.filter(c => c.health_cedente === 'Atenção').length}
+                  </p>
+                </div>
+                <AlertTriangle className="w-10 h-10 text-amber-600 opacity-30" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-0 shadow-md bg-gradient-to-br from-rose-50 to-rose-100">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-rose-700 font-medium">Críticos</p>
+                  <p className="text-3xl font-bold text-rose-900 mt-1">
+                    {cedentes.filter(c => c.health_cedente === 'Crítico').length}
+                  </p>
+                </div>
+                <AlertTriangle className="w-10 h-10 text-rose-600 opacity-30" />
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Filtros */}
-        <Card className="p-4 bg-white border-slate-200">
-          <div className="grid md:grid-cols-3 gap-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <Input
-                placeholder="Buscar cedente..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+        <Card className="border-0 shadow-md">
+          <CardContent className="p-5">
+            <div className="grid md:grid-cols-3 gap-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <Input
+                  placeholder="Buscar cedente..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-11 h-11 border-slate-300"
+                />
+              </div>
+              <Select value={healthFilter} onValueChange={setHealthFilter}>
+                <SelectTrigger className="h-11 border-slate-300">
+                  <SelectValue placeholder="Health Score" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos</SelectItem>
+                  <SelectItem value="Saudável">Saudável</SelectItem>
+                  <SelectItem value="Atenção">Atenção</SelectItem>
+                  <SelectItem value="Crítico">Crítico</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={arquetipoFilter} onValueChange={setArquetipoFilter}>
+                <SelectTrigger className="h-11 border-slate-300">
+                  <SelectValue placeholder="Arquétipo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos</SelectItem>
+                  <SelectItem value="Expansão Estruturada">Expansão Estruturada</SelectItem>
+                  <SelectItem value="Conservador Consistente">Conservador Consistente</SelectItem>
+                  <SelectItem value="Sensível a Condições">Sensível a Condições</SelectItem>
+                  <SelectItem value="Transacional de Baixo Engajamento">Transacional</SelectItem>
+                  <SelectItem value="Crítico em Ajuste">Crítico em Ajuste</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-            <Select value={healthFilter} onValueChange={setHealthFilter}>
-              <SelectTrigger>
-                <SelectValue placeholder="Health Score" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos</SelectItem>
-                <SelectItem value="Saudável">Saudável</SelectItem>
-                <SelectItem value="Atenção">Atenção</SelectItem>
-                <SelectItem value="Crítico">Crítico</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={arquetipoFilter} onValueChange={setArquetipoFilter}>
-              <SelectTrigger>
-                <SelectValue placeholder="Arquétipo" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos</SelectItem>
-                <SelectItem value="Expansão Estruturada">Expansão Estruturada</SelectItem>
-                <SelectItem value="Conservador Consistente">Conservador Consistente</SelectItem>
-                <SelectItem value="Sensível a Condições">Sensível a Condições</SelectItem>
-                <SelectItem value="Transacional de Baixo Engajamento">Transacional</SelectItem>
-                <SelectItem value="Crítico em Ajuste">Crítico em Ajuste</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          </CardContent>
         </Card>
 
-        {/* Lista de cedentes */}
+        {/* Lista */}
         <div className="grid gap-4">
           {isLoading ? (
             <div className="text-center py-12 text-slate-400">Carregando cedentes...</div>
@@ -96,56 +179,60 @@ export default function Cedentes() {
                 key={cedente.id}
                 to={`${createPageUrl('DetalhesCedente')}?id=${cedente.id}`}
               >
-                <Card className="p-5 bg-white border-slate-200 hover:shadow-lg hover:border-slate-300 transition-all duration-200">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-4 flex-1 min-w-0">
-                      <div className="w-12 h-12 bg-slate-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <Building2 className="w-6 h-6 text-slate-600" />
+                <Card className="border-0 shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+                  <CardContent className="p-6">
+                    <div className="flex items-start gap-5">
+                      <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center shadow-lg flex-shrink-0">
+                        <Building2 className="w-8 h-8 text-white" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-slate-900 text-lg truncate">{cedente.nome}</h3>
-                        <div className="flex items-center gap-2 mt-2 flex-wrap">
-                          <Badge className={`${healthColors[cedente.health_cedente]} border`}>
-                            {cedente.health_cedente}
-                          </Badge>
-                          <Badge variant="outline" className="text-slate-700">
-                            {cedente.arquetipo_sugerido}
-                          </Badge>
-                          {cedente.status_atividade !== 'Ativo' && (
-                            <Badge variant="outline" className="text-amber-700 border-amber-200">
-                              {cedente.status_atividade}
-                            </Badge>
-                          )}
+                        <div className="flex items-start justify-between gap-4 mb-3">
+                          <div className="flex-1 min-w-0">
+                            <h3 className="font-bold text-slate-900 text-xl mb-2 truncate">{cedente.nome}</h3>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Badge className={`${healthColors[cedente.health_cedente]} border-2 px-3 py-1`}>
+                                {cedente.health_cedente}
+                              </Badge>
+                              <Badge variant="outline" className="border-2 border-slate-300 text-slate-700 px-3 py-1">
+                                {cedente.arquetipo_sugerido}
+                              </Badge>
+                              {cedente.status_atividade !== 'Ativo' && (
+                                <Badge variant="outline" className="border-2 border-amber-300 text-amber-700 px-3 py-1">
+                                  {cedente.status_atividade}
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
                         </div>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 text-sm">
-                          <div>
-                            <span className="text-slate-500">Valor em aberto:</span>
-                            <p className="font-semibold text-slate-900">
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                          <div className="bg-slate-50 rounded-lg p-3">
+                            <p className="text-xs text-slate-600 font-medium">Valor em Aberto</p>
+                            <p className="font-bold text-slate-900 text-lg mt-1">
                               R$ {((cedente.valor_em_aberto || 0) / 1000).toFixed(0)}k
                             </p>
                           </div>
-                          <div>
-                            <span className="text-slate-500">Sacados:</span>
-                            <p className="font-semibold text-slate-900">
+                          <div className="bg-slate-50 rounded-lg p-3">
+                            <p className="text-xs text-slate-600 font-medium">Sacados</p>
+                            <p className="font-bold text-slate-900 text-lg mt-1">
                               {cedente.quantidade_sacados || 0}
                             </p>
                           </div>
-                          <div>
-                            <span className="text-slate-500">Atrito médio:</span>
-                            <p className="font-semibold text-slate-900">
+                          <div className="bg-slate-50 rounded-lg p-3">
+                            <p className="text-xs text-slate-600 font-medium">Atrito Médio</p>
+                            <p className="font-bold text-slate-900 text-lg mt-1">
                               {(cedente.media_indice_atrito || 0).toFixed(0)}
                             </p>
                           </div>
-                          <div>
-                            <span className="text-slate-500">Críticos:</span>
-                            <p className="font-semibold text-slate-900">
+                          <div className="bg-slate-50 rounded-lg p-3">
+                            <p className="text-xs text-slate-600 font-medium">Críticos</p>
+                            <p className="font-bold text-slate-900 text-lg mt-1">
                               {(cedente.percentual_sacados_criticos || 0).toFixed(0)}%
                             </p>
                           </div>
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </CardContent>
                 </Card>
               </Link>
             ))
@@ -156,6 +243,16 @@ export default function Cedentes() {
           )}
         </div>
       </div>
+
+      {/* Dialog Upload */}
+      <Dialog open={showUpload} onOpenChange={setShowUpload}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Upload em Massa de Cedentes</DialogTitle>
+          </DialogHeader>
+          <UploadCedentes onClose={() => setShowUpload(false)} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

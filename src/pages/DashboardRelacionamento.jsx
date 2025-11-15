@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { BarChart, LineChart, TrendingUp, Users, AlertCircle } from "lucide-react";
+import { BarChart, LineChart, TrendingUp, Users, AlertCircle, Target, Zap } from "lucide-react";
 
 import VisaoMacroCarteira from "../components/relacionamento/VisaoMacroCarteira";
 import VisaoPorCedente from "../components/relacionamento/VisaoPorCedente";
@@ -59,16 +59,27 @@ export default function DashboardRelacionamento() {
     return arquetipoFilter === 'todos' || c.arquetipo_sugerido === arquetipoFilter;
   });
 
+  // Métricas expandidas
+  const interacoesCriticasPeriodo = interacoesFiltradas.filter(i => i.e_critica).length;
+  const interacoesPositivasPeriodo = interacoesFiltradas.filter(i => i.e_positiva).length;
+  const taxaPositividade = interacoesFiltradas.length > 0 
+    ? ((interacoesPositivasPeriodo / interacoesFiltradas.length) * 100).toFixed(1)
+    : 0;
+
+  const cedentesComAlertasAtivos = alertas
+    .filter(a => a.status === 'Novo' || a.status === 'Em Andamento')
+    .map(a => a.cedente_id)
+    .filter((v, i, a) => a.indexOf(v) === i).length;
+
   return (
     <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
         <div>
           <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
             Dashboard de Relacionamento
           </h1>
           <p className="text-slate-600 mt-1">
-            Análise integrada de crédito, relacionamento e comportamento
+            Análise 360° de crédito, relacionamento e comportamento
           </p>
         </div>
 
@@ -142,7 +153,54 @@ export default function DashboardRelacionamento() {
           </CardContent>
         </Card>
 
-        {/* Tabs de visualização */}
+        {/* KPIs expandidos */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-sm font-semibold text-blue-900">Interações Totais</p>
+                <BarChart className="w-5 h-5 text-blue-600" />
+              </div>
+              <p className="text-3xl font-bold text-blue-900">{interacoesFiltradas.length}</p>
+              <p className="text-xs text-blue-700 mt-1">No período selecionado</p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-sm font-semibold text-green-900">Taxa Positividade</p>
+                <TrendingUp className="w-5 h-5 text-green-600" />
+              </div>
+              <p className="text-3xl font-bold text-green-900">{taxaPositividade}%</p>
+              <p className="text-xs text-green-700 mt-1">{interacoesPositivasPeriodo} positivas</p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-red-50 to-red-100 border-red-200">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-sm font-semibold text-red-900">Críticas</p>
+                <AlertCircle className="w-5 h-5 text-red-600" />
+              </div>
+              <p className="text-3xl font-bold text-red-900">{interacoesCriticasPeriodo}</p>
+              <p className="text-xs text-red-700 mt-1">Requerem atenção</p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-amber-50 to-amber-100 border-amber-200">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-sm font-semibold text-amber-900">C/ Alertas Ativos</p>
+                <Target className="w-5 h-5 text-amber-600" />
+              </div>
+              <p className="text-3xl font-bold text-amber-900">{cedentesComAlertasAtivos}</p>
+              <p className="text-xs text-amber-700 mt-1">Cedentes em foco</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Tabs */}
         <Tabs defaultValue="macro" className="space-y-6">
           <TabsList className="bg-white border border-slate-200">
             <TabsTrigger value="macro" className="flex items-center gap-2">
