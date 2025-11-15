@@ -40,7 +40,7 @@ import {
 } from "@/components/utils/consistenciaDados";
 import { toast } from "sonner";
 
-const healthColors: Record<string, string> = {
+const healthColors = {
   Saudável: "bg-emerald-500 text-white shadow-emerald-500/20",
   Atenção: "bg-amber-500 text-white shadow-amber-500/20",
   Crítico: "bg-rose-500 text-white shadow-rose-500/20",
@@ -50,7 +50,7 @@ export default function Sacados() {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [flagFilter, setFlagFilter] = useState("todos");
-  const [sacadoExcluindo, setSacadoExcluindo] = useState<any | null>(null);
+  const [sacadoExcluindo, setSacadoExcluindo] = useState(null);
 
   const { data: sacadosRaw = [], isLoading } = useQuery({
     queryKey: ["sacados"],
@@ -73,7 +73,7 @@ export default function Sacados() {
   );
 
   const excluirSacadoMutation = useMutation({
-    mutationFn: async (sacado: any) => {
+    mutationFn: async (sacado) => {
       await excluirSacadoComConsistencia(sacado, titulos, cedentes);
 
       if (sacado.cedente_id) {
@@ -87,7 +87,7 @@ export default function Sacados() {
       toast.success("Sacado excluído e métricas atualizadas!");
       setSacadoExcluindo(null);
     },
-    onError: (error: any) => {
+    onError: (error) => {
       toast.error(error?.message || "Erro ao excluir sacado");
       setSacadoExcluindo(null);
     },
@@ -95,7 +95,7 @@ export default function Sacados() {
 
   const sacadosFiltrados = useMemo(
     () =>
-      sacados.filter((s: any) => {
+      sacados.filter((s) => {
         const matchSearch =
           s.nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
           s.cedente_nome?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -112,26 +112,22 @@ export default function Sacados() {
   );
 
   const valorTotalAberto = useMemo(
-    () =>
-      sacados.reduce(
-        (sum: number, s: any) => sum + (s.valor_em_aberto || 0),
-        0
-      ),
+    () => sacados.reduce((sum, s) => sum + (s.valor_em_aberto || 0), 0),
     [sacados]
   );
 
   const sacadosCriticos = useMemo(
-    () => sacados.filter((s: any) => s.flag_critico).length,
+    () => sacados.filter((s) => s.flag_critico).length,
     [sacados]
   );
 
   const sacadosAtencao = useMemo(
-    () => sacados.filter((s: any) => s.flag_atencao).length,
+    () => sacados.filter((s) => s.flag_atencao).length,
     [sacados]
   );
 
   const sacadosSaudaveis = useMemo(
-    () => sacados.filter((s: any) => s.flag_saudavel).length,
+    () => sacados.filter((s) => s.flag_saudavel).length,
     [sacados]
   );
 
@@ -139,7 +135,6 @@ export default function Sacados() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50">
       <div className="p-6 md:p-8">
         <div className="max-w-7xl mx-auto space-y-8">
-          {/* Header */}
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-purple-700 flex items-center justify-center shadow-xl shadow-purple-500/20">
               <Users className="w-7 h-7 text-white" />
@@ -154,7 +149,6 @@ export default function Sacados() {
             </div>
           </div>
 
-          {/* KPIs */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm overflow-hidden relative group hover:shadow-2xl transition-all duration-300">
               <div className="absolute top-0 right-0 w-24 h-24 bg-slate-100 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform" />
@@ -201,9 +195,7 @@ export default function Sacados() {
                 <p className="text-emerald-100 text-sm font-medium mb-1">
                   Saudáveis
                 </p>
-                <p className="text-4xl font-bold">
-                  {sacadosSaudaveis}
-                </p>
+                <p className="text-4xl font-bold">{sacadosSaudaveis}</p>
               </CardContent>
             </Card>
 
@@ -218,14 +210,11 @@ export default function Sacados() {
                 <p className="text-red-100 text-sm font-medium mb-1">
                   Críticos
                 </p>
-                <p className="text-4xl font-bold">
-                  {sacadosCriticos}
-                </p>
+                <p className="text-4xl font-bold">{sacadosCriticos}</p>
               </CardContent>
             </Card>
           </div>
 
-          {/* Filtros */}
           <Card className="p-5 bg-white/80 backdrop-blur-sm border-0 shadow-xl">
             <div className="grid md:grid-cols-2 gap-4">
               <div className="relative">
@@ -251,14 +240,13 @@ export default function Sacados() {
             </div>
           </Card>
 
-          {/* Lista de sacados */}
           <div className="grid gap-5">
             {isLoading ? (
               <div className="text-center py-20 text-slate-400">
                 Carregando sacados...
               </div>
             ) : sacadosFiltrados.length > 0 ? (
-              sacadosFiltrados.map((sacado: any) => {
+              sacadosFiltrados.map((sacado) => {
                 const health = sacado.flag_critico
                   ? "Crítico"
                   : sacado.flag_atencao
@@ -288,9 +276,7 @@ export default function Sacados() {
                               </div>
                               <div className="flex items-center gap-3 flex-shrink-0">
                                 <Badge
-                                  className={`${
-                                    healthColors[health]
-                                  } border-0 shadow-lg px-4 py-1.5 text-sm font-semibold`}
+                                  className={`${healthColors[health]} border-0 shadow-lg px-4 py-1.5 text-sm font-semibold`}
                                 >
                                   {health}
                                 </Badge>
@@ -314,9 +300,7 @@ export default function Sacados() {
                                   Valor em aberto
                                 </span>
                                 <p className="font-bold text-blue-900 text-lg mt-1">
-                                  {formatarValor(
-                                    sacado.valor_em_aberto || 0
-                                  )}
+                                  {formatarValor(sacado.valor_em_aberto || 0)}
                                 </p>
                               </div>
                               <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-xl p-4">
@@ -332,10 +316,7 @@ export default function Sacados() {
                                   % Problemáticos
                                 </span>
                                 <p className="font-bold text-rose-900 text-lg mt-1">
-                                  {(
-                                    sacado.percentual_problematicos || 0
-                                  ).toFixed(0)}
-                                  %
+                                  {(sacado.percentual_problematicos || 0).toFixed(0)}%
                                 </p>
                               </div>
                               <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl p-4">

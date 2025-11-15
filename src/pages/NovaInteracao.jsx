@@ -30,7 +30,7 @@ import { ptBR } from "date-fns/locale";
 import { calcularHealthSacado } from "@/components/utils/healthCalculator";
 import { toast } from "sonner";
 
-const healthColors: Record<string, string> = {
+const healthColors = {
   Saudável: "bg-emerald-500 text-white shadow-emerald-500/30",
   Atenção: "bg-amber-500 text-white shadow-amber-500/30",
   Crítico: "bg-rose-500 text-white shadow-rose-500/30",
@@ -45,7 +45,7 @@ export default function NovaInteracao() {
     queryKey: ["sacado", sacadoId],
     queryFn: async () => {
       const sacados = await base44.entities.Sacado.list();
-      return sacados.find((s: any) => s.id === sacadoId);
+      return sacados.find((s) => s.id === sacadoId);
     },
     enabled: !!sacadoId,
   });
@@ -66,8 +66,8 @@ export default function NovaInteracao() {
   }, [sacado, interacoes]);
 
   const [assunto, setAssunto] = useState("");
-  const [canal, setCanal] = useState<string | undefined>();
-  const [tipo, setTipo] = useState<string | undefined>();
+  const [canal, setCanal] = useState();
+  const [tipo, setTipo] = useState();
   const [responsavel, setResponsavel] = useState("");
   const [dataInteracao, setDataInteracao] = useState(
     format(new Date(), "yyyy-MM-dd")
@@ -101,14 +101,14 @@ export default function NovaInteracao() {
       toast.success("Interação registrada com sucesso!");
       navigate(`${createPageUrl("DetalhesSacado")}?id=${sacadoId}`);
     },
-    onError: (error: any) => {
+    onError: (error) => {
       toast.error(
         error?.message || "Erro ao registrar interação. Tente novamente."
       );
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     if (!assunto.trim() || !descricao.trim()) {
       toast.error("Preencha pelo menos o assunto e a descrição da interação.");

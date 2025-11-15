@@ -24,13 +24,13 @@ import { recalcularValoresAberto } from "@/components/utils/recalcularValorAbert
 import { calcularHealthSacado } from "@/components/utils/healthCalculator";
 import { formatarValor } from "@/components/utils/formatters";
 
-const healthColors: Record<string, string> = {
+const healthColors = {
   Saudável: "bg-emerald-500 text-white shadow-emerald-500/30",
   Atenção: "bg-amber-500 text-white shadow-amber-500/30",
   Crítico: "bg-rose-500 text-white shadow-rose-500/30",
 };
 
-const statusColors: Record<string, string> = {
+const statusColors = {
   Pago: "bg-green-100 text-green-800 border-green-200",
   Aberto: "bg-blue-100 text-blue-800 border-blue-200",
   "Em Atraso": "bg-red-100 text-red-800 border-red-200",
@@ -44,7 +44,7 @@ export default function DetalhesSacado() {
     queryKey: ["sacado", sacadoId],
     queryFn: async () => {
       const sacados = await base44.entities.Sacado.list();
-      return sacados.find((s: any) => s.id === sacadoId);
+      return sacados.find((s) => s.id === sacadoId);
     },
     enabled: !!sacadoId,
   });
@@ -77,13 +77,13 @@ export default function DetalhesSacado() {
   }, [sacadoRaw, titulos]);
 
   const interacoesSacado = React.useMemo(
-    () => interacoes.filter((i: any) => i.sacado_id === sacadoId),
+    () => interacoes.filter((i) => i.sacado_id === sacadoId),
     [interacoes, sacadoId]
   );
 
   const interacoesRecentes = React.useMemo(
     () =>
-      interacoesSacado.filter((i: any) => {
+      interacoesSacado.filter((i) => {
         const dias =
           (new Date().getTime() - new Date(i.created_date).getTime()) /
           (1000 * 60 * 60 * 24);
@@ -96,9 +96,8 @@ export default function DetalhesSacado() {
     const total = interacoesSacado.length;
     const recentes = interacoesRecentes.length;
 
-    const criticas = interacoesRecentes.filter((i: any) => i.e_critica).length;
-    const positivas = interacoesRecentes.filter((i: any) => i.e_positiva)
-      .length;
+    const criticas = interacoesRecentes.filter((i) => i.e_critica).length;
+    const positivas = interacoesRecentes.filter((i) => i.e_positiva).length;
 
     const percCriticas =
       recentes > 0 ? Math.round((criticas / recentes) * 100) : 0;
@@ -136,14 +135,13 @@ export default function DetalhesSacado() {
     );
   }
 
-  const titulosEmAberto = titulos.filter((t: any) =>
+  const titulosEmAberto = titulos.filter((t) =>
     ["Aberto", "Em Atraso"].includes(t.status)
   );
 
   return (
     <div className="p-6 md:p-8 bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50 min-h-screen">
       <div className="max-w-7xl mx-auto space-y-8">
-        {/* Header */}
         <div className="flex items-center gap-4">
           <Link to={createPageUrl("Sacados")}>
             <Button
@@ -170,7 +168,6 @@ export default function DetalhesSacado() {
           </Badge>
         </div>
 
-        {/* Cedente vinculado */}
         <Link to={`${createPageUrl("DetalhesCedente")}?id=${sacado.cedente_id}`}>
           <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
             <CardContent className="p-5">
@@ -191,7 +188,6 @@ export default function DetalhesSacado() {
           </Card>
         </Link>
 
-        {/* KPIs principais */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
@@ -272,7 +268,6 @@ export default function DetalhesSacado() {
           </Card>
         </div>
 
-        {/* Análise de interações */}
         <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
           <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-purple-50 to-transparent">
             <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-3">
@@ -343,7 +338,6 @@ export default function DetalhesSacado() {
           </CardContent>
         </Card>
 
-        {/* Títulos em aberto */}
         <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
           <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
             <div className="flex items-center justify-between">
@@ -360,10 +354,8 @@ export default function DetalhesSacado() {
           <CardContent className="pt-5">
             {titulosEmAberto.length > 0 ? (
               <div className="space-y-3">
-                {titulosEmAberto.map((titulo: any) => {
-                  const cedente = cedentes.find(
-                    (c: any) => c.id === titulo.cedente_id
-                  );
+                {titulosEmAberto.map((titulo) => {
+                  const cedente = cedentes.find((c) => c.id === titulo.cedente_id);
                   return (
                     <Card
                       key={titulo.id}
@@ -432,7 +424,6 @@ export default function DetalhesSacado() {
           </CardContent>
         </Card>
 
-        {/* Blocos adicionais */}
         <div className="grid md:grid-cols-2 gap-6">
           <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
             <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
