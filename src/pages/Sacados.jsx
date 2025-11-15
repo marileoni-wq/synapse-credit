@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { recalcularValoresAberto } from "@/components/utils/recalcularValorAberto";
 import { formatarValor } from "@/components/utils/formatters";
+import { excluirSacadoComConsistencia, recalcularSacadosCriticos } from "@/components/utils/consistenciaDados";
 import { toast } from "sonner";
 
 const healthColors = {
@@ -51,6 +52,11 @@ export default function Sacados() {
     queryFn: () => base44.entities.Titulo.list(),
   });
 
+  const { data: cedentes = [] } = useQuery({
+    queryKey: ['cedentes'],
+    queryFn: () => base44.entities.Cedente.list(),
+  });
+
   const sacados = React.useMemo(() => 
     recalcularValoresAberto(sacadosRaw, titulos, 'sacado'),
     [sacadosRaw, titulos]
@@ -58,17 +64,17 @@ export default function Sacados() {
 
   const excluirSacadoMutation = useMutation({
     mutationFn: async (sacado) => {
-      const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id);
+      await excluirSacadoComConsistencia(sacado, titulos, cedentes);
       
-      if (titulosSacado.length > 0) {
-        throw new Error('Não é possível excluir um sacado que possui títulos vinculados');
+      // Recalcular sacados críticos do cedente
+      if (sacado.cedente_id) {
+        await recalcularSacadosCriticos(sacado.cedente_id);
       }
-
-      await base44.entities.Sacado.delete(sacado.id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
-      toast.success('Sacado excluído com sucesso!');
+      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+      toast.success('Sacado excluído e métricas atualizadas!');
       setSacadoExcluindo(null);
     },
     onError: (error) => {
@@ -281,6 +287,14 @@ export default function Sacados() {
               Tem certeza que deseja excluir o sacado <strong>{sacadoExcluindo?.nome}</strong>?
               <br /><br />
               <strong>Atenção:</strong> Só é possível excluir sacados que não possuem títulos vinculados.
+              <br /><br />
+              Esta ação irá atualizar automaticamente:
+              <ul className="list-disc list-inside mt-2 text-sm space-y-1">
+                <li>Contadores de sacados do cedente</li>
+                <li>Percentuais de sacados críticos, atenção e saudáveis</li>
+                <li>Métricas de health do cedente</li>
+              </ul>
+              <br />
               Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -289,8 +303,9 @@ export default function Sacados() {
             <AlertDialogAction
               onClick={() => excluirSacadoMutation.mutate(sacadoExcluindo)}
               className="bg-red-600 hover:bg-red-700"
+              disabled={excluirSacadoMutation.isPending}
             >
-              Excluir Sacado
+              {excluirSacadoMutation.isPending ? 'Excluindo...' : 'Excluir Sacado'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

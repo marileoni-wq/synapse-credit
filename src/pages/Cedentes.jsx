@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -35,6 +36,7 @@ import UploadCedentes from "../components/upload/UploadCedentes";
 import EditarCedenteModal from "../components/cedentes/EditarCedenteModal";
 import { toast } from "sonner";
 import { recalcularHealthCedentes } from "@/components/utils/healthCalculator";
+import { excluirCedenteComConsistencia } from "@/components/utils/consistenciaDados";
 
 const healthColors = {
   'Saudável': 'bg-emerald-500 text-white shadow-emerald-500/20',
@@ -59,14 +61,21 @@ export default function Cedentes() {
   const cedentes = React.useMemo(() => recalcularHealthCedentes(cedentesRaw), [cedentesRaw]);
 
   const excluirMutation = useMutation({
-    mutationFn: (id) => base44.entities.Cedente.delete(id),
+    mutationFn: async (id) => {
+      await excluirCedenteComConsistencia(id);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
-      toast.success('Cedente excluído com sucesso!');
+      queryClient.invalidateQueries({ queryKey: ['sacados'] });
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      queryClient.invalidateQueries({ queryKey: ['interacoes'] });
+      queryClient.invalidateQueries({ queryKey: ['alertas'] });
+      toast.success('Cedente e dados relacionados excluídos com sucesso!');
       setCedenteExcluindo(null);
     },
-    onError: () => {
-      toast.error('Erro ao excluir cedente');
+    onError: (error) => {
+      toast.error(error.message || 'Erro ao excluir cedente');
+      setCedenteExcluindo(null);
     },
   });
 
@@ -336,9 +345,19 @@ export default function Cedentes() {
       <AlertDialog open={!!cedenteExcluindo} onOpenChange={() => setCedenteExcluindo(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+            <AlertDialogTitle>Confirmar exclusão de cedente</AlertDialogTitle>
             <AlertDialogDescription>
               Tem certeza que deseja excluir o cedente <strong>{cedenteExcluindo?.nome}</strong>?
+              <br /><br />
+              <strong>Atenção:</strong> Esta operação só pode ser realizada se não houver títulos ou sacados vinculados.
+              <br /><br />
+              Ao excluir, serão removidos automaticamente:
+              <ul className="list-disc list-inside mt-2 text-sm space-y-1">
+                <li>Todas as interações registradas para este cedente</li>
+                <li>Todos os alertas gerados para este cedente</li>
+                <li>Registros históricos relacionados</li>
+              </ul>
+              <br />
               Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -347,8 +366,9 @@ export default function Cedentes() {
             <AlertDialogAction
               onClick={() => excluirMutation.mutate(cedenteExcluindo.id)}
               className="bg-red-600 hover:bg-red-700"
+              disabled={excluirMutation.isPending}
             >
-              Excluir
+              {excluirMutation.isPending ? 'Excluindo...' : 'Excluir Cedente'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
