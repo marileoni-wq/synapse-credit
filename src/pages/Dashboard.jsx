@@ -44,8 +44,8 @@ export default function Dashboard() {
 
   const titulosEmAberto = React.useMemo(
     () =>
-      titulos.filter((t) =>
-        ["Aberto", "Em Atraso"].includes(t.status)
+      titulos.filter((t: any) =>
+        ["Aberto", "Em Atraso"].includes(t.status as string)
       ),
     [titulos]
   );
@@ -53,7 +53,7 @@ export default function Dashboard() {
   const valorTotalAberto = React.useMemo(
     () =>
       titulosEmAberto.reduce(
-        (sum, t) =>
+        (sum: number, t: any) =>
           sum + (t.valor_em_aberto ?? t.valor_nominal ?? 0),
         0
       ),
@@ -64,14 +64,12 @@ export default function Dashboard() {
 
   const cedentesAtivos = React.useMemo(
     () =>
-      cedentes.filter(
-        (c) => c.status_atividade === "Ativo"
-      ).length,
+      cedentes.filter((c: any) => c.status_atividade === "Ativo").length,
     [cedentes]
   );
 
   const sacadosCriticos = React.useMemo(
-    () => sacados.filter((s) => s.flag_critico).length,
+    () => sacados.filter((s: any) => s.flag_critico).length,
     [sacados]
   );
 
@@ -79,16 +77,16 @@ export default function Dashboard() {
     sacados.length > 0 ? (sacadosCriticos / sacados.length) * 100 : 0;
 
   const atritoTotal = cedentes.reduce(
-    (sum, c) => sum + (c.media_indice_atrito ?? 0),
+    (sum: number, c: any) => sum + (c.media_indice_atrito ?? 0),
     0
   );
   const atritoMedio =
     cedentes.length > 0 ? atritoTotal / cedentes.length : 0;
 
   const interacoesPorCedente = React.useMemo(() => {
-    const mapa = new Map();
+    const mapa = new Map<string | number, any[]>();
 
-    interacoes.forEach((i) => {
+    interacoes.forEach((i: any) => {
       if (!i.cedente_id) return;
       const existentes = mapa.get(i.cedente_id) ?? [];
       existentes.push(i);
@@ -102,12 +100,12 @@ export default function Dashboard() {
     () =>
       cedentes
         .filter(
-          (c) =>
+          (c: any) =>
             c.health_cedente === "Crítico" ||
             c.health_cedente === "Atenção"
         )
         .sort(
-          (a, b) =>
+          (a: any, b: any) =>
             (b.media_indice_atrito ?? 0) - (a.media_indice_atrito ?? 0)
         )
         .slice(0, 5),
@@ -117,7 +115,7 @@ export default function Dashboard() {
   const cedentesExpansao = React.useMemo(
     () =>
       cedentes
-        .filter((c) => {
+        .filter((c: any) => {
           const atrito = c.media_indice_atrito ?? 0;
           const valorAberto = c.valor_em_aberto ?? 0;
           const percSacadosCriticos = c.percentual_sacados_criticos ?? 0;
@@ -130,7 +128,7 @@ export default function Dashboard() {
           );
         })
         .sort(
-          (a, b) =>
+          (a: any, b: any) =>
             (b.valor_em_aberto ?? 0) - (a.valor_em_aberto ?? 0)
         )
         .slice(0, 5),
@@ -140,22 +138,19 @@ export default function Dashboard() {
   const cedentesPuxarOperacao = React.useMemo(
     () =>
       cedentes
-        .filter((c) => {
+        .filter((c: any) => {
           const valorAberto = c.valor_em_aberto ?? 0;
           const atrito = c.media_indice_atrito ?? 0;
 
-          const interacoesCedente =
-            interacoesPorCedente.get(c.id) ?? [];
+          const interacoesCedente = interacoesPorCedente.get(c.id) ?? [];
 
-          const interacoesRecentes = interacoesCedente.filter(
-            (i) => {
-              const dias =
-                (new Date().getTime() -
-                  new Date(i.created_date).getTime()) /
-                (1000 * 60 * 60 * 24);
-              return dias <= 60;
-            }
-          );
+          const interacoesRecentes = interacoesCedente.filter((i: any) => {
+            const dias =
+              (new Date().getTime() -
+                new Date(i.created_date).getTime()) /
+              (1000 * 60 * 60 * 24);
+            return dias <= 60;
+          });
 
           return (
             c.status_atividade === "Ativo" &&
@@ -166,7 +161,7 @@ export default function Dashboard() {
             atrito < 50
           );
         })
-        .sort((a, b) => {
+        .sort((a: any, b: any) => {
           const interacoesA =
             (interacoesPorCedente.get(a.id) ?? []).length;
           const interacoesB =
