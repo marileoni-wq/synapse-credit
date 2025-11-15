@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import InputCNPJ from "@/components/ui/InputCNPJ";
 import { formatarTelefone } from "@/components/utils/formatters";
 
-export default function CadastrarSacadoModal({ open, onClose, cedenteId, cedente Nome, onSacadoCreated }) {
+export default function CadastrarSacadoModal({ open, onClose, cedenteId, cedenteNome, onSacadoCreated }) {
   const queryClient = useQueryClient();
   const [nome, setNome] = useState('');
   const [documento, setDocumento] = useState('');
@@ -20,11 +20,11 @@ export default function CadastrarSacadoModal({ open, onClose, cedenteId, cedente
 
   const criarSacadoMutation = useMutation({
     mutationFn: (data) => base44.entities.Sacado.create(data),
-    onSuccess: (novosacado) => {
+    onSuccess: (novoSacado) => {
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
       toast.success('Sacado cadastrado com sucesso!');
       if (onSacadoCreated) {
-        onSacadoCreated(novosacado);
+        onSacadoCreated(novoSacado);
       }
       handleClose();
     },
