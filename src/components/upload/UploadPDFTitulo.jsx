@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Upload, FileText, CheckCircle, Loader2, Plus, History } from 'lucide-react';
+import { Upload, FileText, CheckCircle, Loader2, History } from 'lucide-react';
 import { toast } from "sonner";
 import {
   Select,
@@ -15,11 +15,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export default function UploadPDFTitulo({ onSave, onCancel }) {
   const [uploading, setUploading] = useState(false);
   const [dadosExtraidos, setDadosExtraidos] = useState(null);
   const [historico, setHistorico] = useState([]);
+  const [parcelasSelecionadas, setParcelasSelecionadas] = useState([]);
   
   const [numeroTitulo, setNumeroTitulo] = useState('');
   const [cedenteId, setCedenteId] = useState('');
@@ -38,12 +40,28 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
     queryFn: () => base44.entities.Sacado.list(),
   });
 
+  // Calcular valor e data automaticamente quando parcelas são selecionadas
+  useEffect(() => {
+    if (dadosExtraidos?.parcelas && parcelasSelecionadas.length > 0) {
+      const parcelas = dadosExtraidos.parcelas.filter((_, idx) => parcelasSelecionadas.includes(idx));
+      const valorTotal = parcelas.reduce((sum, p) => sum + (p.valor || 0), 0);
+      const primeiraData = parcelas.sort((a, b) => new Date(a.data_vencimento) - new Date(b.data_vencimento))[0]?.data_vencimento;
+      
+      setValorNominal(valorTotal.toFixed(2));
+      if (primeiraData) setDataVencimento(primeiraData);
+    } else if (dadosExtraidos && !dadosExtraidos.parcelas) {
+      setValorNominal(dadosExtraidos.valor_total?.toString() || '');
+      setDataVencimento(dadosExtraidos.data_vencimento || '');
+    }
+  }, [parcelasSelecionadas, dadosExtraidos]);
+
   const handleUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
     setUploading(true);
     setDadosExtraidos(null);
+    setParcelasSelecionadas([]);
 
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
@@ -95,9 +113,15 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
       const dados = response;
       
       setNumeroTitulo(dados.numero_nota_fiscal || '');
-      setValorNominal(dados.valor_total?.toString() || '');
       setDataEmissao(dados.data_emissao || '');
-      setDataVencimento(dados.data_vencimento || '');
+
+      // Se tem parcelas, selecionar todas por padrão
+      if (dados.parcelas && dados.parcelas.length > 0) {
+        setParcelasSelecionadas(dados.parcelas.map((_, idx) => idx));
+      } else {
+        setValorNominal(dados.valor_total?.toString() || '');
+        setDataVencimento(dados.data_vencimento || '');
+      }
 
       let cedenteEncontrado = cedentes.find(c => 
         c.nome?.toLowerCase().includes(dados.nome_cedente?.toLowerCase()) ||
@@ -181,7 +205,6 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
         sacadoEncontrado: !!sacadoEncontrado,
       });
 
-      // Adicionar ao histórico
       setHistorico(prev => [{
         nome_arquivo: file.name,
         data: new Date().toLocaleString('pt-BR'),
@@ -194,6 +217,12 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
     } finally {
       setUploading(false);
     }
+  };
+
+  const handleToggleParcela = (idx) => {
+    setParcelasSelecionadas(prev => 
+      prev.includes(idx) ? prev.filter(i => i !== idx) : [...prev, idx]
+    );
   };
 
   const handleSalvar = async () => {
@@ -213,7 +242,6 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
 
     await onSave(tituloData);
 
-    // Atualizar limite do cedente
     const cedente = cedentes.find(c => c.id === cedenteId);
     if (cedente && cedente.limite_credito) {
       const novoValorAberto = (cedente.valor_em_aberto || 0) + parseFloat(valorNominal);
@@ -224,7 +252,6 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
         percentual_limite_utilizado: percentualUtilizado,
       });
 
-      // Gerar alertas se necessário
       if (percentualUtilizado <= 20) {
         await base44.entities.Alerta.create({
           tipo: 'Oportunidade de Expansão',
@@ -321,11 +348,57 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
 
       {dadosExtraidos && (
         <>
+          {dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0 && (
+            <Card className="bg-blue-50 border-blue-200">
+              <CardContent className="p-5 space-y-3">
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="w-5 h-5 text-blue-600" />
+                  <h3 className="font-semibold text-blue-900">Parcelas Detectadas</h3>
+                </div>
+                <p className="text-sm text-blue-800">
+                  Selecione as parcelas que deseja incluir neste título
+                </p>
+                <div className="space-y-2">
+                  {dadosExtraidos.parcelas.map((p, idx) => (
+                    <label
+                      key={idx}
+                      className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
+                        parcelasSelecionadas.includes(idx)
+                          ? 'bg-blue-100 border-blue-400'
+                          : 'bg-white border-blue-200 hover:border-blue-300'
+                      }`}
+                    >
+                      <Checkbox
+                        checked={parcelasSelecionadas.includes(idx)}
+                        onCheckedChange={() => handleToggleParcela(idx)}
+                      />
+                      <div className="flex-1">
+                        <p className="font-semibold text-sm text-slate-900">{p.numero_parcela}</p>
+                        <div className="flex items-center gap-4 mt-1 text-xs text-slate-600">
+                          <span>Valor: R$ {p.valor?.toFixed(2)}</span>
+                          <span>Vencimento: {new Date(p.data_vencimento).toLocaleDateString('pt-BR')}</span>
+                        </div>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+                <div className="bg-blue-100 border border-blue-300 rounded-lg p-3 mt-3">
+                  <p className="text-sm font-semibold text-blue-900">
+                    Total selecionado: R$ {valorNominal}
+                  </p>
+                  <p className="text-xs text-blue-800 mt-1">
+                    Vencimento: {dataVencimento ? new Date(dataVencimento).toLocaleDateString('pt-BR') : '-'}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           <Card className="bg-white border-slate-200">
             <CardContent className="p-5 space-y-4">
               <div className="flex items-center gap-2 pb-3 border-b border-slate-200">
                 <CheckCircle className="w-5 h-5 text-green-600" />
-                <h3 className="font-semibold text-slate-900">Dados Extraídos</h3>
+                <h3 className="font-semibold text-slate-900">Dados do Título</h3>
               </div>
 
               <div>
@@ -363,8 +436,19 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
               </div>
 
               <div>
-                <Label>Valor (R$)</Label>
-                <Input type="number" step="0.01" value={valorNominal} onChange={(e) => setValorNominal(e.target.value)} />
+                <Label>Valor Total (R$)</Label>
+                <Input 
+                  type="number" 
+                  step="0.01" 
+                  value={valorNominal} 
+                  onChange={(e) => setValorNominal(e.target.value)}
+                  disabled={dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0}
+                />
+                {dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0 && (
+                  <p className="text-xs text-slate-500 mt-1">
+                    Valor calculado automaticamente pelas parcelas selecionadas
+                  </p>
+                )}
               </div>
 
               <div className="grid md:grid-cols-2 gap-4">
@@ -374,22 +458,19 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
                 </div>
                 <div>
                   <Label>Data Vencimento</Label>
-                  <Input type="date" value={dataVencimento} onChange={(e) => setDataVencimento(e.target.value)} />
+                  <Input 
+                    type="date" 
+                    value={dataVencimento} 
+                    onChange={(e) => setDataVencimento(e.target.value)}
+                    disabled={dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0}
+                  />
+                  {dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0 && (
+                    <p className="text-xs text-slate-500 mt-1">
+                      Data da primeira parcela selecionada
+                    </p>
+                  )}
                 </div>
               </div>
-
-              {dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0 && (
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                  <p className="text-sm font-semibold text-blue-900 mb-2">Parcelas Detectadas:</p>
-                  <div className="space-y-1">
-                    {dadosExtraidos.parcelas.map((p, idx) => (
-                      <p key={idx} className="text-xs text-blue-800">
-                        {p.numero_parcela}: R$ {p.valor} - Venc: {p.data_vencimento}
-                      </p>
-                    ))}
-                  </div>
-                </div>
-              )}
             </CardContent>
           </Card>
 
