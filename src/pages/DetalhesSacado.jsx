@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { recalcularValoresAberto } from "@/components/utils/recalcularValorAberto";
 
 const healthColors = {
   'Saudável': 'bg-emerald-100 text-emerald-800 border-emerald-300',
@@ -26,7 +27,7 @@ export default function DetalhesSacado() {
   const urlParams = new URLSearchParams(window.location.search);
   const sacadoId = urlParams.get('id');
 
-  const { data: sacado, isLoading } = useQuery({
+  const { data: sacadoRaw, isLoading } = useQuery({
     queryKey: ['sacado', sacadoId],
     queryFn: async () => {
       const sacados = await base44.entities.Sacado.list();
@@ -45,6 +46,12 @@ export default function DetalhesSacado() {
     queryKey: ['cedentes'],
     queryFn: () => base44.entities.Cedente.list(),
   });
+
+  const sacado = React.useMemo(() => {
+    if (!sacadoRaw) return null;
+    const recalculado = recalcularValoresAberto([sacadoRaw], titulos, 'sacado');
+    return recalculado[0];
+  }, [sacadoRaw, titulos]);
 
   if (isLoading) {
     return (
@@ -66,7 +73,7 @@ export default function DetalhesSacado() {
                 sacado.flag_atencao ? 'Atenção' : 'Saudável';
 
   const titulosEmAberto = titulos.filter(t => ['Aberto', 'Em Atraso'].includes(t.status));
-  const valorTotalEmAberto = titulosEmAberto.reduce((sum, t) => sum + (t.valor_em_aberto || 0), 0);
+  const valorTotalEmAberto = titulosEmAberto.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
 
   const kpis = [
     {
@@ -187,6 +194,7 @@ export default function DetalhesSacado() {
                 <div className="space-y-3">
                   {titulosEmAberto.map((titulo) => {
                     const cedente = cedentes.find(c => c.id === titulo.cedente_id);
+                    const valorEmAberto = titulo.valor_nominal || 0;
                     return (
                       <Card key={titulo.id} className="p-4 bg-slate-50 border-slate-200 hover:bg-white hover:shadow-md transition-all">
                         <div className="flex items-start justify-between gap-4">
@@ -217,7 +225,7 @@ export default function DetalhesSacado() {
                               <div>
                                 <p className="text-slate-500 text-xs">Valor em Aberto</p>
                                 <p className="font-bold text-lg text-slate-900">
-                                  R$ {(titulo.valor_em_aberto || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  R$ {valorEmAberto.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </p>
                               </div>
                             </div>

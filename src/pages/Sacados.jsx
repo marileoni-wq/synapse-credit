@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { recalcularValoresAberto } from "@/components/utils/recalcularValorAberto";
 
 const healthColors = {
   'Saudável': 'bg-green-100 text-green-800 border-green-200',
@@ -25,10 +26,20 @@ export default function Sacados() {
   const [searchTerm, setSearchTerm] = useState('');
   const [flagFilter, setFlagFilter] = useState('todos');
 
-  const { data: sacados = [], isLoading } = useQuery({
+  const { data: sacadosRaw = [], isLoading } = useQuery({
     queryKey: ['sacados'],
     queryFn: () => base44.entities.Sacado.list('-valor_em_aberto'),
   });
+
+  const { data: titulos = [] } = useQuery({
+    queryKey: ['titulos'],
+    queryFn: () => base44.entities.Titulo.list(),
+  });
+
+  const sacados = React.useMemo(() => 
+    recalcularValoresAberto(sacadosRaw, titulos, 'sacado'),
+    [sacadosRaw, titulos]
+  );
 
   const sacadosFiltrados = sacados.filter(s => {
     const matchSearch = s.nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -40,7 +51,6 @@ export default function Sacados() {
     return matchSearch && matchFlag;
   });
 
-  // Estatísticas rápidas
   const valorTotalAberto = sacados.reduce((sum, s) => sum + (s.valor_em_aberto || 0), 0);
   const sacadosCriticos = sacados.filter(s => s.flag_critico).length;
   const sacadosAtencao = sacados.filter(s => s.flag_atencao).length;
@@ -49,13 +59,11 @@ export default function Sacados() {
   return (
     <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
         <div>
           <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Sacados</h1>
           <p className="text-slate-600 mt-1">Monitoramento de devedores da carteira</p>
         </div>
 
-        {/* Estatísticas rápidas */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <Card className="border-0 shadow-md bg-gradient-to-br from-white to-slate-50">
             <CardContent className="p-5">
@@ -105,7 +113,6 @@ export default function Sacados() {
           </Card>
         </div>
 
-        {/* Filtros */}
         <Card className="p-4 bg-white border-slate-200 shadow-md">
           <div className="grid md:grid-cols-2 gap-4">
             <div className="relative">
@@ -131,7 +138,6 @@ export default function Sacados() {
           </div>
         </Card>
 
-        {/* Lista de sacados */}
         <div className="grid gap-4">
           {isLoading ? (
             <div className="text-center py-12 text-slate-400">Carregando sacados...</div>
