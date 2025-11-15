@@ -9,7 +9,8 @@ import {
   LogOut,
   TrendingUp,
   MessageSquare,
-  Plus
+  Plus,
+  BarChart3
 } from "lucide-react";
 import {
   Sidebar,
@@ -32,6 +33,11 @@ const navigationItems = [
     title: "Dashboard",
     url: createPageUrl("Dashboard"),
     icon: LayoutDashboard,
+  },
+  {
+    title: "Análise de Relacionamento",
+    url: createPageUrl("DashboardRelacionamento"),
+    icon: BarChart3,
   },
   {
     title: "Cedentes",
