@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -18,9 +19,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import InputCNPJ from "@/components/ui/InputCNPJ";
+import { formatarTelefone } from "@/components/utils/formatters";
 
 export default function EditarCedenteModal({ cedente, open, onClose }) {
   const queryClient = useQueryClient();
+  const [nome, setNome] = useState(cedente?.nome || '');
+  const [documento, setDocumento] = useState(cedente?.documento || '');
+  const [emailContato, setEmailContato] = useState(cedente?.email_contato || '');
+  const [telefoneContato, setTelefoneContato] = useState(cedente?.telefone_contato || '');
+  const [telefoneContato2, setTelefoneContato2] = useState(cedente?.telefone_contato_2 || '');
+  const [gestorResponsavel, setGestorResponsavel] = useState(cedente?.gestor_responsavel || '');
   const [arquetipo, setArquetipo] = useState(cedente?.arquetipo_sugerido || '');
   const [status, setStatus] = useState(cedente?.status_atividade || '');
 
@@ -37,7 +46,18 @@ export default function EditarCedenteModal({ cedente, open, onClose }) {
   });
 
   const handleSalvar = () => {
+    if (!nome) {
+      toast.error('Nome é obrigatório');
+      return;
+    }
+
     atualizarMutation.mutate({
+      nome,
+      documento,
+      email_contato: emailContato || null,
+      telefone_contato: telefoneContato.replace(/\D/g, '') || null,
+      telefone_contato_2: telefoneContato2.replace(/\D/g, '') || null,
+      gestor_responsavel: gestorResponsavel || null,
       arquetipo_sugerido: arquetipo,
       status_atividade: status,
     });
@@ -45,12 +65,74 @@ export default function EditarCedenteModal({ cedente, open, onClose }) {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Editar {cedente?.nome}</DialogTitle>
+          <DialogTitle>Editar Cedente: {cedente?.nome}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
+          <div>
+            <Label className="text-sm font-semibold text-slate-700 mb-2">
+              Nome
+            </Label>
+            <Input value={nome} onChange={(e) => setNome(e.target.value)} />
+          </div>
+
+          <div>
+            <Label className="text-sm font-semibold text-slate-700 mb-2">
+              CNPJ / CPF
+            </Label>
+            <InputCNPJ value={documento} onChange={setDocumento} />
+          </div>
+
+          <div>
+            <Label className="text-sm font-semibold text-slate-700 mb-2">
+              E-mail de Contato
+            </Label>
+            <Input 
+              type="email" 
+              value={emailContato} 
+              onChange={(e) => setEmailContato(e.target.value)} 
+              placeholder="contato@empresa.com"
+            />
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <Label className="text-sm font-semibold text-slate-700 mb-2">
+                Telefone Principal
+              </Label>
+              <Input 
+                value={telefoneContato} 
+                onChange={(e) => setTelefoneContato(formatarTelefone(e.target.value))} 
+                placeholder="(00) 00000-0000"
+                maxLength={15}
+              />
+            </div>
+            <div>
+              <Label className="text-sm font-semibold text-slate-700 mb-2">
+                Telefone Alternativo
+              </Label>
+              <Input 
+                value={telefoneContato2} 
+                onChange={(e) => setTelefoneContato2(formatarTelefone(e.target.value))} 
+                placeholder="(00) 00000-0000"
+                maxLength={15}
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label className="text-sm font-semibold text-slate-700 mb-2">
+              Gestor Responsável
+            </Label>
+            <Input 
+              value={gestorResponsavel} 
+              onChange={(e) => setGestorResponsavel(e.target.value)} 
+              placeholder="Nome do gerente comercial"
+            />
+          </div>
+
           <div>
             <Label className="text-sm font-semibold text-slate-700 mb-2">
               Arquétipo de Relacionamento

@@ -44,9 +44,41 @@ export default function CadastrarTitulo() {
   });
 
   const criarTituloMutation = useMutation({
-    mutationFn: (data) => base44.entities.Titulo.create(data),
+    mutationFn: async (data) => {
+      // Criar título
+      const titulo = await base44.entities.Titulo.create(data);
+      
+      // Atualizar valor em aberto do cedente
+      const cedente = cedentes.find(c => c.id === data.cedente_id);
+      if (cedente) {
+        const novoValorAberto = (cedente.valor_em_aberto || 0) + data.valor_nominal;
+        const novoPercUtilizado = cedente.limite_credito > 0 
+          ? (novoValorAberto / cedente.limite_credito) * 100 
+          : 0;
+        
+        await base44.entities.Cedente.update(cedente.id, {
+          valor_em_aberto: novoValorAberto,
+          percentual_limite_utilizado: novoPercUtilizado,
+          data_ultima_operacao: new Date().toISOString().split('T')[0]
+        });
+      }
+
+      // Atualizar valor em aberto do sacado
+      const sacado = sacados.find(s => s.id === data.sacado_id);
+      if (sacado) {
+        const novoValorAbertoSacado = (sacado.valor_em_aberto || 0) + data.valor_nominal;
+        await base44.entities.Sacado.update(sacado.id, {
+          valor_em_aberto: novoValorAbertoSacado,
+          quantidade_titulos_total: (sacado.quantidade_titulos_total || 0) + 1
+        });
+      }
+
+      return titulo;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+      queryClient.invalidateQueries({ queryKey: ['sacados'] });
       toast.success('Título cadastrado com sucesso!');
       navigate(createPageUrl('Titulos'));
     },
