@@ -16,7 +16,8 @@ import {
   FileText,
   FilePlus,
   BookOpen,
-  Shield
+  Shield,
+  FileBarChart
 } from "lucide-react";
 import {
   Sidebar,
@@ -45,6 +46,11 @@ const navigationItems = [
     title: "Análise de Relacionamento",
     url: createPageUrl("DashboardRelacionamento"),
     icon: BarChart3,
+  },
+  {
+    title: "Relatórios Financeiros",
+    url: createPageUrl("RelatoriosFinanceiros"),
+    icon: FileBarChart,
   },
   {
     title: "Cedentes",
@@ -127,14 +133,12 @@ export default function Layout({ children, currentPageName }) {
       })
       .catch(() => {
         setLoading(false);
-        // Redirecionar para Cadastro se não estiver autenticado
         if (currentPageName !== 'Cadastro' && currentPageName !== 'RecuperarSenha') {
           navigate(createPageUrl('Cadastro'));
         }
       });
   }, [currentPageName, navigate]);
 
-  // Páginas públicas (não requerem autenticação)
   const paginasPublicas = ['Cadastro', 'RecuperarSenha'];
   
   if (loading) {
@@ -150,12 +154,10 @@ export default function Layout({ children, currentPageName }) {
     );
   }
 
-  // Se não está autenticado e está em página pública, mostrar sem sidebar
   if (!user && paginasPublicas.includes(currentPageName)) {
     return <div>{children}</div>;
   }
 
-  // Se não está autenticado e não está em página pública, já foi redirecionado
   if (!user) {
     return null;
   }

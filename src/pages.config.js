@@ -15,6 +15,7 @@ import GuiaMetricas from './pages/GuiaMetricas';
 import Cadastro from './pages/Cadastro';
 import AdministracaoUsuarios from './pages/AdministracaoUsuarios';
 import RecuperarSenha from './pages/RecuperarSenha';
+import RelatoriosFinanceiros from './pages/RelatoriosFinanceiros';
 import Layout from './Layout.jsx';
 
 
@@ -36,6 +37,7 @@ export const PAGES = {
     "Cadastro": Cadastro,
     "AdministracaoUsuarios": AdministracaoUsuarios,
     "RecuperarSenha": RecuperarSenha,
+    "RelatoriosFinanceiros": RelatoriosFinanceiros,
 }
 
 export const pagesConfig = {
