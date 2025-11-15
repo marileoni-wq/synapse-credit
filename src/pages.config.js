@@ -4,6 +4,8 @@ import DetalhesCedente from './pages/DetalhesCedente';
 import Alertas from './pages/Alertas';
 import Sacados from './pages/Sacados';
 import DetalhesSacado from './pages/DetalhesSacado';
+import NovaInteracao from './pages/NovaInteracao';
+import ListaInteracoes from './pages/ListaInteracoes';
 import Layout from './Layout.jsx';
 
 
@@ -14,6 +16,8 @@ export const PAGES = {
     "Alertas": Alertas,
     "Sacados": Sacados,
     "DetalhesSacado": DetalhesSacado,
+    "NovaInteracao": NovaInteracao,
+    "ListaInteracoes": ListaInteracoes,
 }
 
 export const pagesConfig = {

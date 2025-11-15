@@ -7,7 +7,9 @@ import {
   Users, 
   Bell, 
   LogOut,
-  TrendingUp
+  TrendingUp,
+  MessageSquare,
+  Plus
 } from "lucide-react";
 import {
   Sidebar,
@@ -45,6 +47,11 @@ const navigationItems = [
     title: "Alertas",
     url: createPageUrl("Alertas"),
     icon: Bell,
+  },
+  {
+    title: "Interações",
+    url: createPageUrl("ListaInteracoes"),
+    icon: MessageSquare,
   },
 ];
 
@@ -99,6 +106,27 @@ export default function Layout({ children, currentPageName }) {
                       </SidebarMenuItem>
                     );
                   })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+
+            <SidebarGroup>
+              <SidebarGroupLabel className="text-xs font-medium text-slate-500 uppercase tracking-wider px-3 py-2 mb-1">
+                Ações Rápidas
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton 
+                      asChild 
+                      className="rounded-lg hover:bg-green-50 text-green-700 transition-all duration-200"
+                    >
+                      <Link to={createPageUrl("NovaInteracao")} className="flex items-center gap-3 px-3 py-2.5">
+                        <Plus className="w-4 h-4" />
+                        <span className="font-medium text-sm">Registrar Interação</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
