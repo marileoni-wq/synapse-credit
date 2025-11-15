@@ -1,4 +1,6 @@
 import React from 'react';
+import { useQuery } from "@tanstack/react-query";
+import { base44 } from "@/api/base44Client";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Users, AlertCircle } from 'lucide-react';
@@ -11,10 +13,28 @@ const healthColors = {
   'Crítico': 'bg-red-100 text-red-800 border-red-200',
 };
 
-export default function SacadosCedente({ sacados, cedente }) {
-  const sacadosCriticos = sacados.filter(s => s.flag_critico);
-  const sacadosAtencao = sacados.filter(s => s.flag_atencao);
-  const sacadosSaudaveis = sacados.filter(s => s.flag_saudavel);
+export default function SacadosCedente({ cedente }) {
+  // Buscar sacados em tempo real filtrando pelo cedente_id
+  const { data: sacadosAtivos = [] } = useQuery({
+    queryKey: ['sacados-cedente', cedente.id],
+    queryFn: async () => {
+      const allSacados = await base44.entities.Sacado.filter({ cedente_id: cedente.id });
+      
+      // Buscar títulos ativos para cada sacado
+      const allTitulos = await base44.entities.Titulo.list();
+      
+      // Filtrar apenas sacados que têm títulos ativos (não excluídos)
+      return allSacados.filter(sacado => {
+        const titulosSacado = allTitulos.filter(t => t.sacado_id === sacado.id);
+        return titulosSacado.length > 0;
+      });
+    },
+    enabled: !!cedente.id,
+  });
+
+  const sacadosCriticos = sacadosAtivos.filter(s => s.flag_critico);
+  const sacadosAtencao = sacadosAtivos.filter(s => s.flag_atencao);
+  const sacadosSaudaveis = sacadosAtivos.filter(s => s.flag_saudavel);
 
   return (
     <Card className="bg-white border-slate-200">
@@ -23,7 +43,7 @@ export default function SacadosCedente({ sacados, cedente }) {
           <div className="flex items-center gap-2">
             <Users className="w-5 h-5 text-slate-600" />
             <CardTitle className="text-lg font-bold text-slate-900">
-              Sacados ({sacados.length})
+              Sacados com Operações Ativas ({sacadosAtivos.length})
             </CardTitle>
           </div>
           <div className="flex items-center gap-2 text-sm">
@@ -37,7 +57,7 @@ export default function SacadosCedente({ sacados, cedente }) {
         </div>
       </CardHeader>
       <CardContent className="pt-5">
-        {sacados.length > 0 ? (
+        {sacadosAtivos.length > 0 ? (
           <div className="space-y-3">
             {[...sacadosCriticos, ...sacadosAtencao, ...sacadosSaudaveis].map((sacado) => {
               const health = sacado.flag_critico ? 'Crítico' : sacado.flag_atencao ? 'Atenção' : 'Saudável';
@@ -88,8 +108,14 @@ export default function SacadosCedente({ sacados, cedente }) {
             })}
           </div>
         ) : (
-          <div className="py-12 text-center text-slate-400">
-            Nenhum sacado vinculado a este cedente
+          <div className="py-12 text-center">
+            <AlertCircle className="w-16 h-16 text-slate-300 mx-auto mb-3" />
+            <p className="text-slate-400">
+              Nenhum sacado com operações ativas neste cedente
+            </p>
+            <p className="text-xs text-slate-400 mt-1">
+              Sacados aparecem aqui apenas quando possuem títulos vinculados
+            </p>
           </div>
         )}
       </CardContent>
