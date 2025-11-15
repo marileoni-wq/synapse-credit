@@ -1,0 +1,62 @@
+import React from 'react';
+import { Card } from "@/components/ui/card";
+import { DollarSign, Users, AlertTriangle, TrendingUp } from 'lucide-react';
+
+export default function KPIsCedente({ cedente }) {
+  const kpis = [
+    {
+      label: 'Valor em Aberto',
+      value: `R$ ${((cedente.valor_em_aberto || 0) / 1000).toFixed(0)}k`,
+      icon: DollarSign,
+      color: 'blue',
+    },
+    {
+      label: 'Total de Sacados',
+      value: cedente.quantidade_sacados || 0,
+      icon: Users,
+      color: 'slate',
+    },
+    {
+      label: 'Sacados Críticos',
+      value: `${(cedente.percentual_sacados_criticos || 0).toFixed(0)}%`,
+      subtitle: `${cedente.sacados_criticos || 0} de ${cedente.quantidade_sacados || 0}`,
+      icon: AlertTriangle,
+      color: 'red',
+    },
+    {
+      label: 'Atrito Médio',
+      value: (cedente.media_indice_atrito || 0).toFixed(0),
+      subtitle: 'Índice 0-100',
+      icon: TrendingUp,
+      color: 'amber',
+    },
+  ];
+
+  const colorClasses = {
+    blue: 'bg-blue-500',
+    slate: 'bg-slate-700',
+    red: 'bg-red-500',
+    amber: 'bg-amber-500',
+  };
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {kpis.map((kpi, idx) => (
+        <Card key={idx} className="p-5 bg-white border-slate-200">
+          <div className="flex justify-between items-start">
+            <div className="space-y-1 flex-1">
+              <p className="text-sm font-medium text-slate-600">{kpi.label}</p>
+              <p className="text-2xl font-bold text-slate-900">{kpi.value}</p>
+              {kpi.subtitle && (
+                <p className="text-xs text-slate-500">{kpi.subtitle}</p>
+              )}
+            </div>
+            <div className={`p-2.5 rounded-lg ${colorClasses[kpi.color]} bg-opacity-10`}>
+              <kpi.icon className={`w-5 h-5 ${colorClasses[kpi.color].replace('bg-', 'text-')}`} />
+            </div>
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
