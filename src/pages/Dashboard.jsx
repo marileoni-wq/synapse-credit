@@ -3,6 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { TrendingUp, Building2, Users, AlertTriangle, DollarSign } from "lucide-react";
 import { recalcularHealthCedentes } from "@/components/utils/healthCalculator";
+import { formatarValor } from "@/components/utils/formatters";
 
 import KPICard from "../components/dashboard/KPICard";
 import EvolucaoTemporal from "../components/dashboard/EvolucaoTemporal";
@@ -91,88 +92,128 @@ export default function Dashboard() {
     .slice(0, 5);
 
   return (
-    <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Dashboard Executivo</h1>
-          <p className="text-slate-600 mt-1">Visão consolidada: Crédito, Relacionamento e Risco</p>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-50">
+      <div className="p-6 md:p-8">
+        <div className="max-w-7xl mx-auto space-y-8">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-700 flex items-center justify-center shadow-2xl shadow-indigo-500/30">
+              <TrendingUp className="w-8 h-8 text-white" />
+            </div>
+            <div>
+              <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Dashboard Executivo</h1>
+              <p className="text-slate-600 mt-1">Visão consolidada: Crédito, Relacionamento e Risco</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+            <div className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative rounded-2xl">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <div className="p-6 relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <DollarSign className="w-6 h-6 text-white" />
+                  </div>
+                </div>
+                <p className="text-blue-100 text-sm font-medium mb-2">Valor em Aberto</p>
+                <p className="text-3xl font-bold mb-1">{formatarValor(valorTotalAberto)}</p>
+                <p className="text-blue-100 text-sm">{titulosAbertos} títulos em aberto</p>
+              </div>
+            </div>
+
+            <div className="border-0 shadow-xl bg-gradient-to-br from-slate-700 to-slate-800 text-white overflow-hidden relative rounded-2xl">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <div className="p-6 relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <Building2 className="w-6 h-6 text-white" />
+                  </div>
+                </div>
+                <p className="text-slate-100 text-sm font-medium mb-2">Cedentes Ativos</p>
+                <p className="text-3xl font-bold mb-1">{cedentesAtivos}</p>
+                <p className="text-slate-100 text-sm">{cedentes.length} total</p>
+              </div>
+            </div>
+
+            <div className="border-0 shadow-xl bg-gradient-to-br from-rose-500 to-red-600 text-white overflow-hidden relative rounded-2xl">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <div className="p-6 relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <AlertTriangle className="w-6 h-6 text-white" />
+                  </div>
+                </div>
+                <p className="text-red-100 text-sm font-medium mb-2">Sacados Críticos</p>
+                <p className="text-3xl font-bold mb-1">{percentualCriticos.toFixed(1)}%</p>
+                <p className="text-red-100 text-sm">{sacadosCriticos} de {sacados.length}</p>
+              </div>
+            </div>
+
+            <div className="border-0 shadow-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white overflow-hidden relative rounded-2xl">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <div className="p-6 relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <TrendingUp className="w-6 h-6 text-white" />
+                  </div>
+                </div>
+                <p className="text-orange-100 text-sm font-medium mb-2">Atrito Médio</p>
+                <p className="text-3xl font-bold mb-1">{atritorioMedio}</p>
+                <p className="text-orange-100 text-sm">Escala 0-100</p>
+              </div>
+            </div>
+
+            <div className="border-0 shadow-xl bg-gradient-to-br from-purple-500 to-purple-600 text-white overflow-hidden relative rounded-2xl">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <div className="p-6 relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <AlertTriangle className="w-6 h-6 text-white" />
+                  </div>
+                </div>
+                <p className="text-purple-100 text-sm font-medium mb-2">Alertas Ativos</p>
+                <p className="text-3xl font-bold mb-1">{alertas.length}</p>
+                <p className="text-purple-100 text-sm">Requerem ação</p>
+              </div>
+            </div>
+          </div>
+
+          <TitulosVencer titulos={titulos} cedentes={cedentes} sacados={sacados} />
+
+          <AnalisePreditiva 
+            cedentes={cedentes} 
+            sacados={sacados} 
+            interacoes={interacoes}
+            titulos={titulos}
+          />
+
+          <EvolucaoTemporal data={interacoes} />
+
+          <div className="grid lg:grid-cols-3 gap-6">
+            <TopCedentes
+              title="Cedentes em Risco"
+              subtitle="Prioridade máxima - ação imediata"
+              cedentes={cedentesRisco}
+              tipo="risco"
+              loading={loadingCedentes}
+            />
+            <TopCedentes
+              title="Expansão Estruturada"
+              subtitle="Saudáveis + alto volume + baixo atrito"
+              cedentes={cedentesExpansao}
+              tipo="expansao"
+              loading={loadingCedentes}
+            />
+            <TopCedentes
+              title="Puxar Operação"
+              subtitle="Engajados + limite baixo + espaço"
+              cedentes={cedentesPuxarOperacao}
+              tipo="puxar"
+              loading={loadingCedentes}
+            />
+          </div>
+
+          <DistribuicaoHealth cedentes={cedentes} sacados={sacados} />
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-          <KPICard
-            title="Valor em Aberto"
-            value={`R$ ${(valorTotalAberto / 1000000).toFixed(2)}M`}
-            icon={DollarSign}
-            subtitle={`${titulosAbertos} títulos em aberto`}
-            color="blue"
-            tooltip="Soma dos valores nominais de todos os títulos em aberto/atraso"
-          />
-          <KPICard
-            title="Cedentes Ativos"
-            value={cedentesAtivos}
-            icon={Building2}
-            subtitle={`${cedentes.length} total`}
-            color="slate"
-          />
-          <KPICard
-            title="Sacados Críticos"
-            value={`${percentualCriticos.toFixed(1)}%`}
-            icon={AlertTriangle}
-            subtitle={`${sacadosCriticos} de ${sacados.length}`}
-            color="red"
-          />
-          <KPICard
-            title="Atrito Médio"
-            value={atritorioMedio}
-            icon={TrendingUp}
-            subtitle="Escala 0-100"
-            color="amber"
-          />
-          <KPICard
-            title="Alertas Ativos"
-            value={alertas.length}
-            icon={AlertTriangle}
-            subtitle="Requerem ação"
-            color="red"
-          />
-        </div>
-
-        <TitulosVencer titulos={titulos} cedentes={cedentes} sacados={sacados} />
-
-        <AnalisePreditiva 
-          cedentes={cedentes} 
-          sacados={sacados} 
-          interacoes={interacoes}
-          titulos={titulos}
-        />
-
-        <EvolucaoTemporal data={interacoes} />
-
-        <div className="grid lg:grid-cols-3 gap-6">
-          <TopCedentes
-            title="Cedentes em Risco"
-            subtitle="Prioridade máxima - ação imediata"
-            cedentes={cedentesRisco}
-            tipo="risco"
-            loading={loadingCedentes}
-          />
-          <TopCedentes
-            title="Expansão Estruturada"
-            subtitle="Saudáveis + alto volume + baixo atrito"
-            cedentes={cedentesExpansao}
-            tipo="expansao"
-            loading={loadingCedentes}
-          />
-          <TopCedentes
-            title="Puxar Operação"
-            subtitle="Engajados + limite baixo + espaço"
-            cedentes={cedentesPuxarOperacao}
-            tipo="puxar"
-            loading={loadingCedentes}
-          />
-        </div>
-
-        <DistribuicaoHealth cedentes={cedentes} sacados={sacados} />
       </div>
     </div>
   );
