@@ -1,7 +1,7 @@
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { TrendingUp, TrendingDown, Building2, Users, AlertTriangle, DollarSign } from "lucide-react";
+import { TrendingUp, TrendingDown, Building2, Users, AlertTriangle, DollarSign, Zap } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 
@@ -26,9 +26,9 @@ export default function Dashboard() {
     queryFn: () => base44.entities.Alerta.filter({ status: 'Novo' }),
   });
 
-  const { data: evolucao = [] } = useQuery({
-    queryKey: ['evolucao'],
-    queryFn: () => base44.entities.CamadaTemporal.list('mes_referencia'),
+  const { data: interacoes = [] } = useQuery({
+    queryKey: ['interacoes'],
+    queryFn: () => base44.entities.Interacao.list('-created_date'),
   });
 
   // Cálculos de KPIs
@@ -37,19 +37,45 @@ export default function Dashboard() {
   const sacadosCriticos = sacados.filter(s => s.flag_critico).length;
   const percentualCriticos = sacados.length > 0 ? (sacadosCriticos / sacados.length) * 100 : 0;
 
-  // Cedentes por risco e oportunidade
+  // Cedentes por risco
   const cedentesRisco = cedentes
     .filter(c => c.health_cedente === 'Crítico' || c.health_cedente === 'Atenção')
     .sort((a, b) => (b.valor_em_aberto || 0) - (a.valor_em_aberto || 0))
     .slice(0, 5);
 
-  const cedentesOportunidade = cedentes
+  // Cedentes saudáveis para expansão estruturada
+  const cedentesExpansao = cedentes
     .filter(c => 
       c.health_cedente === 'Saudável' && 
       c.media_indice_atrito < 30 &&
-      (c.valor_em_aberto || 0) > 0
+      (c.valor_em_aberto || 0) > 100000 &&
+      c.percentual_sacados_criticos < 10
     )
     .sort((a, b) => (b.valor_em_aberto || 0) - (a.valor_em_aberto || 0))
+    .slice(0, 5);
+
+  // NOVO: Cedentes ativos para "puxar operação" - engajados mas com volume baixo
+  const cedentesPuxarOperacao = cedentes
+    .filter(c => {
+      const interacoesCedente = interacoes.filter(i => i.cedente_id === c.id);
+      const interacoesRecentes = interacoesCedente.filter(i => {
+        const dias = (new Date() - new Date(i.created_date)) / (1000 * 60 * 60 * 24);
+        return dias <= 60; // últimos 60 dias
+      });
+      
+      return c.status_atividade === 'Ativo' &&
+             c.health_cedente !== 'Crítico' &&
+             (c.valor_em_aberto || 0) > 0 &&
+             (c.valor_em_aberto || 0) < 100000 && // Limite baixo
+             interacoesRecentes.length >= 2 && // Engajado (pelo menos 2 interações recentes)
+             c.media_indice_atrito < 50; // Sem alto atrito
+    })
+    .sort((a, b) => {
+      // Priorizar quem tem mais interações recentes e menor valor em aberto (mais espaço pra crescer)
+      const interacoesA = interacoes.filter(i => i.cedente_id === a.id).length;
+      const interacoesB = interacoes.filter(i => i.cedente_id === b.id).length;
+      return interacoesB - interacoesA;
+    })
     .slice(0, 5);
 
   return (
@@ -58,7 +84,7 @@ export default function Dashboard() {
         {/* Header */}
         <div>
           <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Dashboard Executivo</h1>
-          <p className="text-slate-600 mt-1">Visão consolidada da carteira de crédito estruturado</p>
+          <p className="text-slate-600 mt-1">Visão consolidada: Crédito, Relacionamento e Oportunidades</p>
         </div>
 
         {/* KPIs principais */}
@@ -67,8 +93,7 @@ export default function Dashboard() {
             title="Valor em Aberto"
             value={`R$ ${(valorTotalAberto / 1000000).toFixed(2)}M`}
             icon={DollarSign}
-            trend="+8.2% vs mês anterior"
-            trendUp={true}
+            subtitle="Exposição total"
             color="blue"
           />
           <KPICard
@@ -95,22 +120,29 @@ export default function Dashboard() {
         </div>
 
         {/* Evolução temporal */}
-        <EvolucaoTemporal data={evolucao} />
+        <EvolucaoTemporal data={interacoes} />
 
-        {/* Listas de cedentes */}
-        <div className="grid lg:grid-cols-2 gap-6">
+        {/* Listas de cedentes - 3 categorias */}
+        <div className="grid lg:grid-cols-3 gap-6">
           <TopCedentes
             title="Cedentes em Risco"
-            subtitle="Maior atenção de relacionamento"
+            subtitle="Alta prioridade - atenção imediata"
             cedentes={cedentesRisco}
             tipo="risco"
             loading={loadingCedentes}
           />
           <TopCedentes
-            title="Oportunidades de Expansão"
-            subtitle="Perfil saudável e baixo atrito"
-            cedentes={cedentesOportunidade}
-            tipo="oportunidade"
+            title="Expansão Estruturada"
+            subtitle="Saudáveis + alto volume + baixo atrito"
+            cedentes={cedentesExpansao}
+            tipo="expansao"
+            loading={loadingCedentes}
+          />
+          <TopCedentes
+            title="Ativos para Puxar Operação"
+            subtitle="Engajados + limite baixo + espaço pra crescer"
+            cedentes={cedentesPuxarOperacao}
+            tipo="puxar"
             loading={loadingCedentes}
           />
         </div>

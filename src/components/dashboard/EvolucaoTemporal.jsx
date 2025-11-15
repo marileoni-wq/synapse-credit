@@ -1,22 +1,49 @@
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { format } from 'date-fns';
+import { format, startOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 export default function EvolucaoTemporal({ data }) {
-  const chartData = data.map(d => ({
-    mes: format(new Date(d.mes_referencia), 'MMM/yy', { locale: ptBR }),
-    conflitos: d.percentual_conflito || 0,
-    interacoes: d.interacoes_por_titulo || 0,
-    digitais: d.quantidade_titulos_digitais || 0,
-  }));
+  // Agrupar interações por mês
+  const dadosPorMes = {};
+
+  data.forEach(interacao => {
+    const mes = format(startOfMonth(new Date(interacao.created_date)), 'MMM/yy', { locale: ptBR });
+    
+    if (!dadosPorMes[mes]) {
+      dadosPorMes[mes] = {
+        mes,
+        conflitos: 0,
+        interacoes: 0,
+        positivas: 0,
+        criticas: 0,
+      };
+    }
+
+    dadosPorMes[mes].interacoes++;
+    if (interacao.e_critica) dadosPorMes[mes].criticas++;
+    if (interacao.e_positiva) dadosPorMes[mes].positivas++;
+    if (interacao.clima === 'Tenso' || interacao.clima === 'Crítico') {
+      dadosPorMes[mes].conflitos++;
+    }
+  });
+
+  const chartData = Object.values(dadosPorMes).sort((a, b) => {
+    const [mesA, anoA] = a.mes.split('/');
+    const [mesB, anoB] = b.mes.split('/');
+    return new Date(`20${anoA}-${mesA}-01`) - new Date(`20${anoB}-${mesB}-01`);
+  });
 
   return (
     <Card className="bg-white border-slate-200">
       <CardHeader className="border-b border-slate-100 pb-4">
-        <CardTitle className="text-xl font-bold text-slate-900">Evolução Temporal</CardTitle>
-        <p className="text-sm text-slate-600 mt-1">Tendências de comportamento da carteira</p>
+        <CardTitle className="text-xl font-bold text-slate-900">
+          Evolução de Relacionamento e Conflitos
+        </CardTitle>
+        <p className="text-sm text-slate-600 mt-1">
+          Volume de interações, conflitos e feedback positivo ao longo do tempo
+        </p>
       </CardHeader>
       <CardContent className="pt-6">
         {chartData.length > 0 ? (
@@ -43,33 +70,41 @@ export default function EvolucaoTemporal({ data }) {
               <Legend />
               <Line 
                 type="monotone" 
-                dataKey="conflitos" 
-                stroke="#ef4444" 
-                strokeWidth={2.5}
-                name="% Conflitos"
-                dot={{ fill: '#ef4444', r: 4 }}
-              />
-              <Line 
-                type="monotone" 
                 dataKey="interacoes" 
                 stroke="#3b82f6" 
                 strokeWidth={2.5}
-                name="Interações/Título"
+                name="Total Interações"
                 dot={{ fill: '#3b82f6', r: 4 }}
               />
               <Line 
                 type="monotone" 
-                dataKey="digitais" 
+                dataKey="positivas" 
                 stroke="#10b981" 
                 strokeWidth={2.5}
-                name="Títulos Digitais"
+                name="Positivas"
                 dot={{ fill: '#10b981', r: 4 }}
+              />
+              <Line 
+                type="monotone" 
+                dataKey="conflitos" 
+                stroke="#ef4444" 
+                strokeWidth={2.5}
+                name="Conflitos/Tensas"
+                dot={{ fill: '#ef4444', r: 4 }}
+              />
+              <Line 
+                type="monotone" 
+                dataKey="criticas" 
+                stroke="#f59e0b" 
+                strokeWidth={2.5}
+                name="Críticas"
+                dot={{ fill: '#f59e0b', r: 4 }}
               />
             </LineChart>
           </ResponsiveContainer>
         ) : (
           <div className="h-80 flex items-center justify-center text-slate-400">
-            Sem dados temporais disponíveis
+            Sem dados de interações ainda. Comece registrando interações para ver a evolução.
           </div>
         )}
       </CardContent>

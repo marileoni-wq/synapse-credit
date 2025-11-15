@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Building2, TrendingUp, AlertCircle } from 'lucide-react';
+import { Building2, TrendingUp, AlertCircle, Zap } from 'lucide-react';
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,7 +12,16 @@ const healthColors = {
   'Crítico': 'bg-red-100 text-red-800 border-red-200',
 };
 
+const tipoConfig = {
+  'risco': { icon: AlertCircle, color: 'red' },
+  'expansao': { icon: TrendingUp, color: 'green' },
+  'puxar': { icon: Zap, color: 'blue' },
+};
+
 export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }) {
+  const config = tipoConfig[tipo] || tipoConfig.risco;
+  const Icon = config.icon;
+
   if (loading) {
     return (
       <Card className="bg-white border-slate-200">
@@ -35,11 +44,7 @@ export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }
     <Card className="bg-white border-slate-200">
       <CardHeader className="border-b border-slate-100 pb-4">
         <div className="flex items-start gap-3">
-          {tipo === 'risco' ? (
-            <AlertCircle className="w-5 h-5 text-red-500 mt-0.5" />
-          ) : (
-            <TrendingUp className="w-5 h-5 text-green-500 mt-0.5" />
-          )}
+          <Icon className={`w-5 h-5 text-${config.color}-500 mt-0.5`} />
           <div>
             <CardTitle className="text-lg font-bold text-slate-900">{title}</CardTitle>
             <p className="text-sm text-slate-600 mt-1">{subtitle}</p>
@@ -90,7 +95,7 @@ export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }
           </div>
         ) : (
           <div className="py-8 text-center text-slate-400">
-            Nenhum cedente encontrado nesta categoria
+            Nenhum cedente nesta categoria
           </div>
         )}
       </CardContent>
