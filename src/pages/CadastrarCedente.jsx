@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import InputValor from "@/components/ui/InputValor";
 import InputCNPJ from "@/components/ui/InputCNPJ";
-import { formatarTelefone } from "@/utils/formatters";
+import { formatarTelefone } from "@/functions/formatters";
 
 export default function CadastrarCedente() {
   const navigate = useNavigate();
@@ -127,12 +127,7 @@ export default function CadastrarCedente() {
                 </div>
                 <div>
                   <Label className="text-sm font-semibold text-slate-700 mb-2">Telefone</Label>
-                  <Input
-                    value={telefoneContato}
-                    onChange={(e) => setTelefoneContato(formatarTelefone(e.target.value))}
-                    placeholder="(00) 00000-0000"
-                    maxLength={15}
-                  />
+                  <Input value={telefoneContato} onChange={(e) => setTelefoneContato(formatarTelefone(e.target.value))} placeholder="(00) 00000-0000" maxLength={15} />
                 </div>
               </div>
 
@@ -183,9 +178,7 @@ export default function CadastrarCedente() {
           </Card>
 
           <div className="flex gap-3">
-            <Button type="button" variant="outline" onClick={() => navigate(createPageUrl('Cedentes'))} className="flex-1">
-              Cancelar
-            </Button>
+            <Button type="button" variant="outline" onClick={() => navigate(createPageUrl('Cedentes'))} className="flex-1">Cancelar</Button>
             <Button type="submit" disabled={!nome || criarCedenteMutation.isPending} className="flex-1 bg-blue-600 hover:bg-blue-700">
               {criarCedenteMutation.isPending ? 'Salvando...' : (<><Save className="w-4 h-4 mr-2" />Cadastrar Cedente</>)}
             </Button>

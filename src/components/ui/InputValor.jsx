@@ -1,6 +1,6 @@
 import React from 'react';
 import { Input } from '@/components/ui/input';
-import { aplicarMascaraValor, parseValorBR } from '@/utils/formatters';
+import { aplicarMascaraValor, parseValorBR } from '@/functions/formatters';
 
 export default function InputValor({ value, onChange, placeholder = 'R$ 0,00', ...props }) {
   const [displayValue, setDisplayValue] = React.useState('');

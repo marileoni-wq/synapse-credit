@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +11,7 @@ import { Upload, FileText, CheckCircle, Loader2, History, Image } from 'lucide-r
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { formatarValor, formatarDataBR, parseValorBR } from '@/utils/formatters';
+import { formatarValor, formatarDataBR, parseValorBR } from '@/functions/formatters'; // Changed from '@/utils/formatters'
 import InputValor from '@/components/ui/InputValor';
 
 export default function UploadPDFTitulo({ onSave, onCancel }) {

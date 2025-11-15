@@ -1,6 +1,6 @@
 import React from 'react';
 import { Input } from '@/components/ui/input';
-import { formatarCNPJ, limparCNPJ, validarCNPJ } from '@/utils/formatters';
+import { formatarCNPJ, limparCNPJ, validarCNPJ } from '@/functions/formatters';
 
 export default function InputCNPJ({ value, onChange, ...props }) {
   const [displayValue, setDisplayValue] = React.useState('');

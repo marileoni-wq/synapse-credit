@@ -138,9 +138,7 @@ export default function CadastrarSacado() {
           </Card>
 
           <div className="flex gap-3">
-            <Button type="button" variant="outline" onClick={() => navigate(createPageUrl('Sacados'))} className="flex-1">
-              Cancelar
-            </Button>
+            <Button type="button" variant="outline" onClick={() => navigate(createPageUrl('Sacados'))} className="flex-1">Cancelar</Button>
             <Button type="submit" disabled={!nome || !cedenteId || criarSacadoMutation.isPending} className="flex-1 bg-purple-600 hover:bg-purple-700">
               {criarSacadoMutation.isPending ? 'Salvando...' : (<><Save className="w-4 h-4 mr-2" />Cadastrar Sacado</>)}
             </Button>
