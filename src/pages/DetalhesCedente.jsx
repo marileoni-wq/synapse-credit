@@ -31,7 +31,7 @@ import KPIsCedente from "../components/cedentes/KPIsCedente";
 import AcoesDinamicas from "../components/alertas/AcoesDinamicas";
 import { recalcularHealthCedentes } from "@/components/utils/healthCalculator";
 
-const healthColors: Record<string, string> = {
+const healthColors = {
   Saudável: "bg-green-100 text-green-800 border-green-200",
   Atenção: "bg-amber-100 text-amber-800 border-amber-200",
   Crítico: "bg-red-100 text-red-800 border-red-200",
@@ -44,7 +44,6 @@ export default function DetalhesCedente() {
   const [setorSelecionado, setSetorSelecionado] = useState("CS");
   const [mostrarAcoes, setMostrarAcoes] = useState(false);
 
-  // Traz a lista de cedentes (mesma fonte do restante do app)
   const { data: cedentesRaw = [], isLoading } = useQuery({
     queryKey: ["cedentes"],
     queryFn: () => base44.entities.Cedente.list(),
@@ -56,20 +55,14 @@ export default function DetalhesCedente() {
     [cedentesRaw]
   );
 
-  // Garante match mesmo se id vier como string/number
   const cedente = useMemo(
-    () =>
-      cedentes.find(
-        (c: any) => String(c.id) === String(cedenteId)
-      ),
+    () => cedentes.find((c) => String(c.id) === String(cedenteId)),
     [cedentes, cedenteId]
   );
 
-  // Sacados sempre em tempo real para este cedente
   const { data: sacados = [] } = useQuery({
     queryKey: ["sacados", cedenteId],
-    queryFn: () =>
-      base44.entities.Sacado.filter({ cedente_id: cedenteId }),
+    queryFn: () => base44.entities.Sacado.filter({ cedente_id: cedenteId }),
     enabled: !!cedenteId,
   });
 
@@ -103,7 +96,6 @@ export default function DetalhesCedente() {
   return (
     <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
         <div className="flex items-center gap-4">
           <Link to={createPageUrl("Cedentes")}>
             <Button variant="outline" size="icon">
@@ -114,9 +106,7 @@ export default function DetalhesCedente() {
             <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
               {cedente.nome}
             </h1>
-            <p className="text-slate-600 mt-1">
-              {cedente.documento || "-"}
-            </p>
+            <p className="text-slate-600 mt-1">{cedente.documento || "-"}</p>
           </div>
           <div className="flex items-center gap-3">
             <Button
@@ -137,7 +127,6 @@ export default function DetalhesCedente() {
           </div>
         </div>
 
-        {/* Dados básicos */}
         <Card className="bg-white border-slate-200">
           <CardHeader className="border-b border-slate-100 pb-4">
             <CardTitle className="text-lg font-bold text-slate-900">
@@ -149,9 +138,7 @@ export default function DetalhesCedente() {
               <div className="flex items-center gap-3">
                 <User className="w-5 h-5 text-slate-400" />
                 <div>
-                  <p className="text-sm text-slate-500">
-                    Gestor Responsável
-                  </p>
+                  <p className="text-sm text-slate-500">Gestor Responsável</p>
                   <p className="font-medium text-slate-900">
                     {cedente.gestor_responsavel || "Não atribuído"}
                   </p>
@@ -178,9 +165,7 @@ export default function DetalhesCedente() {
               <div className="flex items-center gap-3">
                 <Calendar className="w-5 h-5 text-slate-400" />
                 <div>
-                  <p className="text-sm text-slate-500">
-                    Última Operação
-                  </p>
+                  <p className="text-sm text-slate-500">Última Operação</p>
                   <p className="font-medium text-slate-900">
                     {cedente.data_ultima_operacao
                       ? format(
@@ -214,10 +199,8 @@ export default function DetalhesCedente() {
           </CardContent>
         </Card>
 
-        {/* KPIs do Cedente (já com health recalculado) */}
         <KPIsCedente cedente={cedente} />
 
-        {/* Ações Dinâmicas por Setor */}
         {mostrarAcoes && (
           <Card className="bg-white border-slate-200">
             <CardHeader className="border-b border-slate-100 pb-4">
@@ -250,10 +233,7 @@ export default function DetalhesCedente() {
           </Card>
         )}
 
-        {/* Insight Relacional / Crédito */}
         <InsightCedente cedente={cedente} />
-
-        {/* Sacados do Cedente – já vindo em tempo real */}
         <SacadosCedente sacados={sacados} cedente={cedente} />
       </div>
     </div>

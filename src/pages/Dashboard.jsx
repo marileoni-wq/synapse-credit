@@ -43,18 +43,14 @@ export default function Dashboard() {
   });
 
   const titulosEmAberto = React.useMemo(
-    () =>
-      titulos.filter((t: any) =>
-        ["Aberto", "Em Atraso"].includes(t.status as string)
-      ),
+    () => titulos.filter((t) => ["Aberto", "Em Atraso"].includes(t.status)),
     [titulos]
   );
 
   const valorTotalAberto = React.useMemo(
     () =>
       titulosEmAberto.reduce(
-        (sum: number, t: any) =>
-          sum + (t.valor_em_aberto ?? t.valor_nominal ?? 0),
+        (sum, t) => sum + (t.valor_em_aberto ?? t.valor_nominal ?? 0),
         0
       ),
     [titulosEmAberto]
@@ -63,13 +59,12 @@ export default function Dashboard() {
   const quantidadeTitulosEmAberto = titulosEmAberto.length;
 
   const cedentesAtivos = React.useMemo(
-    () =>
-      cedentes.filter((c: any) => c.status_atividade === "Ativo").length,
+    () => cedentes.filter((c) => c.status_atividade === "Ativo").length,
     [cedentes]
   );
 
   const sacadosCriticos = React.useMemo(
-    () => sacados.filter((s: any) => s.flag_critico).length,
+    () => sacados.filter((s) => s.flag_critico).length,
     [sacados]
   );
 
@@ -77,16 +72,16 @@ export default function Dashboard() {
     sacados.length > 0 ? (sacadosCriticos / sacados.length) * 100 : 0;
 
   const atritoTotal = cedentes.reduce(
-    (sum: number, c: any) => sum + (c.media_indice_atrito ?? 0),
+    (sum, c) => sum + (c.media_indice_atrito ?? 0),
     0
   );
   const atritoMedio =
     cedentes.length > 0 ? atritoTotal / cedentes.length : 0;
 
   const interacoesPorCedente = React.useMemo(() => {
-    const mapa = new Map<string | number, any[]>();
+    const mapa = new Map();
 
-    interacoes.forEach((i: any) => {
+    interacoes.forEach((i) => {
       if (!i.cedente_id) return;
       const existentes = mapa.get(i.cedente_id) ?? [];
       existentes.push(i);
@@ -100,12 +95,12 @@ export default function Dashboard() {
     () =>
       cedentes
         .filter(
-          (c: any) =>
+          (c) =>
             c.health_cedente === "Crítico" ||
             c.health_cedente === "Atenção"
         )
         .sort(
-          (a: any, b: any) =>
+          (a, b) =>
             (b.media_indice_atrito ?? 0) - (a.media_indice_atrito ?? 0)
         )
         .slice(0, 5),
@@ -115,7 +110,7 @@ export default function Dashboard() {
   const cedentesExpansao = React.useMemo(
     () =>
       cedentes
-        .filter((c: any) => {
+        .filter((c) => {
           const atrito = c.media_indice_atrito ?? 0;
           const valorAberto = c.valor_em_aberto ?? 0;
           const percSacadosCriticos = c.percentual_sacados_criticos ?? 0;
@@ -128,7 +123,7 @@ export default function Dashboard() {
           );
         })
         .sort(
-          (a: any, b: any) =>
+          (a, b) =>
             (b.valor_em_aberto ?? 0) - (a.valor_em_aberto ?? 0)
         )
         .slice(0, 5),
@@ -138,13 +133,13 @@ export default function Dashboard() {
   const cedentesPuxarOperacao = React.useMemo(
     () =>
       cedentes
-        .filter((c: any) => {
+        .filter((c) => {
           const valorAberto = c.valor_em_aberto ?? 0;
           const atrito = c.media_indice_atrito ?? 0;
 
           const interacoesCedente = interacoesPorCedente.get(c.id) ?? [];
 
-          const interacoesRecentes = interacoesCedente.filter((i: any) => {
+          const interacoesRecentes = interacoesCedente.filter((i) => {
             const dias =
               (new Date().getTime() -
                 new Date(i.created_date).getTime()) /
@@ -161,7 +156,7 @@ export default function Dashboard() {
             atrito < 50
           );
         })
-        .sort((a: any, b: any) => {
+        .sort((a, b) => {
           const interacoesA =
             (interacoesPorCedente.get(a.id) ?? []).length;
           const interacoesB =
