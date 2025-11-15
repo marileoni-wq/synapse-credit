@@ -3,10 +3,10 @@ import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { Users, Search } from "lucide-react";
+import { Users, Search, DollarSign, AlertTriangle, TrendingUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -40,6 +40,12 @@ export default function Sacados() {
     return matchSearch && matchFlag;
   });
 
+  // Estatísticas rápidas
+  const valorTotalAberto = sacados.reduce((sum, s) => sum + (s.valor_em_aberto || 0), 0);
+  const sacadosCriticos = sacados.filter(s => s.flag_critico).length;
+  const sacadosAtencao = sacados.filter(s => s.flag_atencao).length;
+  const sacadosSaudaveis = sacados.filter(s => s.flag_saudavel).length;
+
   return (
     <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -49,8 +55,58 @@ export default function Sacados() {
           <p className="text-slate-600 mt-1">Monitoramento de devedores da carteira</p>
         </div>
 
+        {/* Estatísticas rápidas */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <Card className="border-0 shadow-md bg-gradient-to-br from-white to-slate-50">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-slate-600 font-medium">Total Sacados</p>
+                  <p className="text-3xl font-bold text-slate-900 mt-1">{sacados.length}</p>
+                </div>
+                <Users className="w-10 h-10 text-blue-500 opacity-20" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-0 shadow-md bg-gradient-to-br from-blue-50 to-blue-100">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-blue-700 font-medium">Valor em Aberto</p>
+                  <p className="text-3xl font-bold text-blue-900 mt-1">
+                    R$ {(valorTotalAberto / 1000000).toFixed(2)}M
+                  </p>
+                </div>
+                <DollarSign className="w-10 h-10 text-blue-600 opacity-30" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-0 shadow-md bg-gradient-to-br from-emerald-50 to-emerald-100">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-emerald-700 font-medium">Saudáveis</p>
+                  <p className="text-3xl font-bold text-emerald-900 mt-1">{sacadosSaudaveis}</p>
+                </div>
+                <TrendingUp className="w-10 h-10 text-emerald-600 opacity-30" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-0 shadow-md bg-gradient-to-br from-rose-50 to-rose-100">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-rose-700 font-medium">Críticos</p>
+                  <p className="text-3xl font-bold text-rose-900 mt-1">{sacadosCriticos}</p>
+                </div>
+                <AlertTriangle className="w-10 h-10 text-rose-600 opacity-30" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
         {/* Filtros */}
-        <Card className="p-4 bg-white border-slate-200">
+        <Card className="p-4 bg-white border-slate-200 shadow-md">
           <div className="grid md:grid-cols-2 gap-4">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />

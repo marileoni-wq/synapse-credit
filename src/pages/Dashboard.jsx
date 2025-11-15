@@ -2,6 +2,7 @@ import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { TrendingUp, Building2, Users, AlertTriangle, DollarSign, FileText } from "lucide-react";
+import { recalcularHealthCedentes } from "@/components/utils/healthCalculator";
 
 import KPICard from "../components/dashboard/KPICard";
 import EvolucaoTemporal from "../components/dashboard/EvolucaoTemporal";
@@ -11,10 +12,13 @@ import TitulosVencer from "../components/dashboard/TitulosVencer";
 import AnalisePreditiva from "../components/dashboard/AnalisePreditiva";
 
 export default function Dashboard() {
-  const { data: cedentes = [], isLoading: loadingCedentes } = useQuery({
+  const { data: cedentesRaw = [], isLoading: loadingCedentes } = useQuery({
     queryKey: ['cedentes'],
     queryFn: () => base44.entities.Cedente.list(),
   });
+
+  // Recalcular health em tempo real
+  const cedentes = React.useMemo(() => recalcularHealthCedentes(cedentesRaw), [cedentesRaw]);
 
   const { data: sacados = [] } = useQuery({
     queryKey: ['sacados'],
@@ -37,9 +41,14 @@ export default function Dashboard() {
   });
 
   // KPIs reais do sistema
-  const valorTotalAberto = titulos
+  const valorTotalAbertoTitulos = titulos
     .filter(t => t.status === 'Aberto')
     .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+  
+  const valorTotalAbertoSacados = sacados
+    .reduce((sum, s) => sum + (s.valor_em_aberto || 0), 0);
+  
+  const valorTotalAberto = valorTotalAbertoTitulos + valorTotalAbertoSacados;
   
   const cedentesAtivos = cedentes.filter(c => c.status_atividade === 'Ativo').length;
   
@@ -102,7 +111,7 @@ export default function Dashboard() {
             title="Valor em Aberto"
             value={`R$ ${(valorTotalAberto / 1000000).toFixed(2)}M`}
             icon={DollarSign}
-            subtitle={`${titulos.filter(t => t.status === 'Aberto').length} títulos`}
+            subtitle={`${titulos.filter(t => t.status === 'Aberto').length} títulos + ${sacados.length} sacados`}
             color="blue"
           />
           <KPICard
