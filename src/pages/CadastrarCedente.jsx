@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import InputValor from "@/components/ui/InputValor";
 import InputCNPJ from "@/components/ui/InputCNPJ";
-import { formatarTelefone } from "@/functions/formatters";
+import { formatarTelefone } from "@/components/utils/formatters";
 
 export default function CadastrarCedente() {
   const navigate = useNavigate();

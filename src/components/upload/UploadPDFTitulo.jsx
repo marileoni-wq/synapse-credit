@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -11,7 +10,7 @@ import { Upload, FileText, CheckCircle, Loader2, History, Image } from 'lucide-r
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { formatarValor, formatarDataBR, parseValorBR } from '@/functions/formatters'; // Changed from '@/utils/formatters'
+import { formatarValor, formatarDataBR } from '@/components/utils/formatters';
 import InputValor from '@/components/ui/InputValor';
 
 export default function UploadPDFTitulo({ onSave, onCancel }) {
@@ -24,7 +23,7 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
   const [numeroTitulo, setNumeroTitulo] = useState('');
   const [cedenteId, setCedenteId] = useState('');
   const [sacadoId, setSacadoId] = useState('');
-  const [valorNominal, setValorNominal] = useState('');
+  const [valorNominal, setValorNominal] = useState(0);
   const [dataEmissao, setDataEmissao] = useState('');
   const [dataVencimento, setDataVencimento] = useState('');
 
@@ -44,10 +43,10 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
       const valorTotal = parcelas.reduce((sum, p) => sum + (p.valor || 0), 0);
       const ultimaData = parcelas.sort((a, b) => new Date(b.data_vencimento) - new Date(a.data_vencimento))[0]?.data_vencimento;
       
-      setValorNominal(valorTotal.toString());
+      setValorNominal(valorTotal);
       if (ultimaData) setDataVencimento(ultimaData);
     } else if (dadosExtraidos && !dadosExtraidos.parcelas) {
-      setValorNominal(dadosExtraidos.valor_total?.toString() || '');
+      setValorNominal(dadosExtraidos.valor_total || 0);
       setDataVencimento(dadosExtraidos.data_vencimento || '');
     }
   }, [parcelasSelecionadas, dadosExtraidos]);
@@ -118,7 +117,7 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
       if (dados.parcelas && dados.parcelas.length > 0) {
         setParcelasSelecionadas(dados.parcelas.map((_, idx) => idx));
       } else {
-        setValorNominal(dados.valor_total?.toString() || '');
+        setValorNominal(dados.valor_total || 0);
         setDataVencimento(dados.data_vencimento || '');
       }
 
@@ -234,13 +233,11 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
       return;
     }
 
-    const valorNumerico = typeof valorNominal === 'string' ? parseFloat(valorNominal) : valorNominal;
-
     const tituloData = {
       numero_titulo: numeroTitulo,
       cedente_id: cedenteId,
       sacado_id: sacadoId,
-      valor_nominal: valorNumerico,
+      valor_nominal: valorNominal,
       data_emissao: dataEmissao || new Date().toISOString().split('T')[0],
       data_vencimento: dataVencimento,
     };
@@ -249,7 +246,7 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
 
     const cedente = cedentes.find(c => c.id === cedenteId);
     if (cedente && cedente.limite_credito) {
-      const novoValorAberto = (cedente.valor_em_aberto || 0) + valorNumerico;
+      const novoValorAberto = (cedente.valor_em_aberto || 0) + valorNominal;
       const percentualUtilizado = (novoValorAberto / cedente.limite_credito) * 100;
 
       await base44.entities.Cedente.update(cedenteId, {
@@ -307,38 +304,15 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
             </div>
             <div>
               <h3 className="font-semibold text-slate-900 text-lg">Upload com IA</h3>
-              <p className="text-sm text-slate-600 mt-1">
-                Aceita PDF, imagens, Excel, Word e mais
-              </p>
+              <p className="text-sm text-slate-600 mt-1">Aceita PDF, imagens, Excel, Word e mais</p>
             </div>
 
-            <input
-              type="file"
-              id="upload-file"
-              className="hidden"
-              onChange={handleUpload}
-              disabled={uploading}
-            />
+            <input type="file" id="upload-file" className="hidden" onChange={handleUpload} disabled={uploading} />
             
             <label htmlFor="upload-file">
-              <Button
-                type="button"
-                className="bg-purple-600 hover:bg-purple-700 w-full"
-                disabled={uploading}
-                asChild
-              >
+              <Button type="button" className="bg-purple-600 hover:bg-purple-700 w-full" disabled={uploading} asChild>
                 <span>
-                  {uploading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Processando...
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-4 h-4 mr-2" />
-                      Selecionar Arquivo
-                    </>
-                  )}
+                  {uploading ? (<><Loader2 className="w-4 h-4 mr-2 animate-spin" />Processando...</>) : (<><Upload className="w-4 h-4 mr-2" />Selecionar Arquivo</>)}
                 </span>
               </Button>
             </label>
@@ -388,23 +362,11 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
                   <CheckCircle className="w-5 h-5 text-blue-600" />
                   <h3 className="font-semibold text-blue-900">Parcelas Detectadas</h3>
                 </div>
-                <p className="text-sm text-blue-800">
-                  Selecione as parcelas que deseja incluir neste título
-                </p>
+                <p className="text-sm text-blue-800">Selecione as parcelas que deseja incluir neste título</p>
                 <div className="space-y-2">
                   {dadosExtraidos.parcelas.map((p, idx) => (
-                    <label
-                      key={idx}
-                      className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
-                        parcelasSelecionadas.includes(idx)
-                          ? 'bg-blue-100 border-blue-400'
-                          : 'bg-white border-blue-200 hover:border-blue-300'
-                      }`}
-                    >
-                      <Checkbox
-                        checked={parcelasSelecionadas.includes(idx)}
-                        onCheckedChange={() => handleToggleParcela(idx)}
-                      />
+                    <label key={idx} className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${parcelasSelecionadas.includes(idx) ? 'bg-blue-100 border-blue-400' : 'bg-white border-blue-200 hover:border-blue-300'}`}>
+                      <Checkbox checked={parcelasSelecionadas.includes(idx)} onCheckedChange={() => handleToggleParcela(idx)} />
                       <div className="flex-1">
                         <p className="font-semibold text-sm text-slate-900">{p.numero_parcela}</p>
                         <div className="flex items-center gap-4 mt-1 text-xs text-slate-600">
@@ -416,12 +378,8 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
                   ))}
                 </div>
                 <div className="bg-blue-100 border border-blue-300 rounded-lg p-3 mt-3">
-                  <p className="text-sm font-semibold text-blue-900">
-                    Total selecionado: {formatarValor(valorNominal)}
-                  </p>
-                  <p className="text-xs text-blue-800 mt-1">
-                    Vencimento (última parcela): {formatarDataBR(dataVencimento)}
-                  </p>
+                  <p className="text-sm font-semibold text-blue-900">Total selecionado: {formatarValor(valorNominal)}</p>
+                  <p className="text-xs text-blue-800 mt-1">Vencimento (última parcela): {formatarDataBR(dataVencimento)}</p>
                 </div>
               </CardContent>
             </Card>
@@ -443,26 +401,18 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
                 <div>
                   <Label>Cedente</Label>
                   <Select value={cedenteId} onValueChange={setCedenteId}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {cedentes.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
-                      ))}
+                      {cedentes.map((c) => (<SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
                   <Label>Sacado</Label>
                   <Select value={sacadoId} onValueChange={setSacadoId}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {sacados.map((s) => (
-                        <SelectItem key={s.id} value={s.id}>{s.nome}</SelectItem>
-                      ))}
+                      {sacados.map((s) => (<SelectItem key={s.id} value={s.id}>{s.nome}</SelectItem>))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -470,15 +420,9 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
 
               <div>
                 <Label>Valor Total</Label>
-                <InputValor
-                  value={valorNominal}
-                  onChange={setValorNominal}
-                  disabled={dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0}
-                />
+                <InputValor value={valorNominal} onChange={setValorNominal} disabled={dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0} />
                 {dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0 && (
-                  <p className="text-xs text-slate-500 mt-1">
-                    Valor calculado automaticamente pelas parcelas selecionadas
-                  </p>
+                  <p className="text-xs text-slate-500 mt-1">Valor calculado automaticamente pelas parcelas selecionadas</p>
                 )}
               </div>
 
@@ -489,16 +433,9 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
                 </div>
                 <div>
                   <Label>Data Vencimento</Label>
-                  <Input 
-                    type="date" 
-                    value={dataVencimento} 
-                    onChange={(e) => setDataVencimento(e.target.value)}
-                    disabled={dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0}
-                  />
+                  <Input type="date" value={dataVencimento} onChange={(e) => setDataVencimento(e.target.value)} disabled={dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0} />
                   {dadosExtraidos.parcelas && dadosExtraidos.parcelas.length > 0 && (
-                    <p className="text-xs text-slate-500 mt-1">
-                      Data da última parcela selecionada
-                    </p>
+                    <p className="text-xs text-slate-500 mt-1">Data da última parcela selecionada</p>
                   )}
                 </div>
               </div>
@@ -506,12 +443,9 @@ export default function UploadPDFTitulo({ onSave, onCancel }) {
           </Card>
 
           <div className="flex gap-3">
-            <Button type="button" variant="outline" onClick={onCancel} className="flex-1">
-              Cancelar
-            </Button>
+            <Button type="button" variant="outline" onClick={onCancel} className="flex-1">Cancelar</Button>
             <Button onClick={handleSalvar} className="flex-1 bg-green-600 hover:bg-green-700">
-              <CheckCircle className="w-4 h-4 mr-2" />
-              Salvar Título
+              <CheckCircle className="w-4 h-4 mr-2" />Salvar Título
             </Button>
           </div>
         </>
