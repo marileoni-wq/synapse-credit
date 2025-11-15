@@ -8,7 +8,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, FileText } from "lucide-react";
+import { ArrowLeft, Save, FileText, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import {
   Select,
@@ -18,8 +18,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import InputValor from "@/components/ui/InputValor";
 import UploadTitulos from "../components/upload/UploadTitulos";
 import UploadPDFTitulo from "../components/upload/UploadPDFTitulo";
+import CadastrarSacadoModal from "../components/titulos/CadastrarSacadoModal";
 
 export default function CadastrarTitulo() {
   const navigate = useNavigate();
@@ -28,9 +30,10 @@ export default function CadastrarTitulo() {
   const [numeroTitulo, setNumeroTitulo] = useState('');
   const [cedenteId, setCedenteId] = useState('');
   const [sacadoId, setSacadoId] = useState('');
-  const [valorNominal, setValorNominal] = useState('');
+  const [valorNominal, setValorNominal] = useState(0);
   const [dataEmissao, setDataEmissao] = useState('');
   const [dataVencimento, setDataVencimento] = useState('');
+  const [showCadastroSacado, setShowCadastroSacado] = useState(false);
 
   const { data: cedentes = [] } = useQuery({
     queryKey: ['cedentes'],
@@ -45,13 +48,16 @@ export default function CadastrarTitulo() {
 
   const criarTituloMutation = useMutation({
     mutationFn: async (data) => {
-      // Criar título
-      const titulo = await base44.entities.Titulo.create(data);
+      const valorEmAberto = ['Aberto', 'Em Atraso'].includes(data.status) ? data.valor_nominal : 0;
       
-      // Atualizar valor em aberto do cedente
+      const titulo = await base44.entities.Titulo.create({
+        ...data,
+        valor_em_aberto: valorEmAberto
+      });
+      
       const cedente = cedentes.find(c => c.id === data.cedente_id);
       if (cedente) {
-        const novoValorAberto = (cedente.valor_em_aberto || 0) + data.valor_nominal;
+        const novoValorAberto = (cedente.valor_em_aberto || 0) + valorEmAberto;
         const novoPercUtilizado = cedente.limite_credito > 0 
           ? (novoValorAberto / cedente.limite_credito) * 100 
           : 0;
@@ -63,10 +69,9 @@ export default function CadastrarTitulo() {
         });
       }
 
-      // Atualizar valor em aberto do sacado
       const sacado = sacados.find(s => s.id === data.sacado_id);
       if (sacado) {
-        const novoValorAbertoSacado = (sacado.valor_em_aberto || 0) + data.valor_nominal;
+        const novoValorAbertoSacado = (sacado.valor_em_aberto || 0) + valorEmAberto;
         await base44.entities.Sacado.update(sacado.id, {
           valor_em_aberto: novoValorAbertoSacado,
           quantidade_titulos_total: (sacado.quantidade_titulos_total || 0) + 1
@@ -99,7 +104,7 @@ export default function CadastrarTitulo() {
       numero_titulo: numeroTitulo,
       cedente_id: cedenteId,
       sacado_id: sacadoId,
-      valor_nominal: parseFloat(valorNominal),
+      valor_nominal: valorNominal,
       data_emissao: dataEmissao || new Date().toISOString().split('T')[0],
       data_vencimento: dataVencimento,
       status: 'Aberto',
@@ -114,19 +119,11 @@ export default function CadastrarTitulo() {
     });
   };
 
-  const handleSavePDF = (dados) => {
-    criarTituloMutation.mutate({
-      ...dados,
-      status: 'Aberto',
-      atraso_dias: 0,
-      flag_duvida_cobranca: false,
-      flag_conflito: false,
-      flag_cobranca_pesada: false,
-      flag_pago_em_dia: false,
-      flag_pago_com_atraso: false,
-      flag_aberto_atrasado: false,
-      interacao_ponderada: 0,
-    });
+  const cedenteAtual = cedentes.find(c => c.id === cedenteId);
+
+  const handleSacadoCriado = (novoSacado) => {
+    queryClient.invalidateQueries({ queryKey: ['sacados', cedenteId] });
+    setSacadoId(novoSacado.id);
   };
 
   return (
@@ -151,19 +148,12 @@ export default function CadastrarTitulo() {
           </div>
         </div>
 
-        <Tabs defaultValue="pdf" className="space-y-6">
+        <Tabs defaultValue="manual" className="space-y-6">
           <TabsList className="grid w-full max-w-2xl grid-cols-3">
-            <TabsTrigger value="pdf">Upload PDF (IA)</TabsTrigger>
             <TabsTrigger value="manual">Cadastro Manual</TabsTrigger>
+            <TabsTrigger value="pdf">Upload PDF (IA)</TabsTrigger>
             <TabsTrigger value="massa">Upload em Massa</TabsTrigger>
           </TabsList>
-
-          <TabsContent value="pdf">
-            <UploadPDFTitulo 
-              onSave={handleSavePDF}
-              onCancel={() => navigate(createPageUrl('Titulos'))}
-            />
-          </TabsContent>
 
           <TabsContent value="manual">
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -191,7 +181,10 @@ export default function CadastrarTitulo() {
                       Cedente (Emissor)
                       <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
                     </Label>
-                    <Select value={cedenteId} onValueChange={setCedenteId}>
+                    <Select value={cedenteId} onValueChange={(value) => {
+                      setCedenteId(value);
+                      setSacadoId('');
+                    }}>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione o cedente" />
                       </SelectTrigger>
@@ -206,13 +199,33 @@ export default function CadastrarTitulo() {
                   </div>
 
                   <div>
-                    <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                      Sacado (Pagador)
-                      <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
-                    </Label>
+                    <div className="flex items-center justify-between mb-2">
+                      <Label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                        Sacado (Pagador)
+                        <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
+                      </Label>
+                      {cedenteId && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setShowCadastroSacado(true)}
+                          className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                        >
+                          <UserPlus className="w-4 h-4 mr-2" />
+                          Cadastrar Sacado
+                        </Button>
+                      )}
+                    </div>
                     <Select value={sacadoId} onValueChange={setSacadoId} disabled={!cedenteId}>
                       <SelectTrigger>
-                        <SelectValue placeholder={cedenteId ? "Selecione o sacado" : "Selecione um cedente primeiro"} />
+                        <SelectValue placeholder={
+                          cedenteId 
+                            ? sacados.length > 0 
+                              ? "Selecione o sacado" 
+                              : "Nenhum sacado cadastrado - cadastre um novo"
+                            : "Selecione um cedente primeiro"
+                        } />
                       </SelectTrigger>
                       <SelectContent>
                         {sacados.map((sacado) => (
@@ -238,13 +251,10 @@ export default function CadastrarTitulo() {
                       Valor Nominal (R$)
                       <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
                     </Label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={valorNominal}
-                      onChange={(e) => setValorNominal(e.target.value)}
-                      placeholder="0.00"
-                    />
+                    <InputValor value={valorNominal} onChange={setValorNominal} />
+                    <p className="text-xs text-slate-500 mt-1">
+                      Valor em aberto do título = valor do título ainda não pago
+                    </p>
                   </div>
 
                   <div className="grid md:grid-cols-2 gap-4">
@@ -298,11 +308,27 @@ export default function CadastrarTitulo() {
             </form>
           </TabsContent>
 
+          <TabsContent value="pdf">
+            <UploadPDFTitulo 
+              onCancel={() => navigate(createPageUrl('Titulos'))}
+            />
+          </TabsContent>
+
           <TabsContent value="massa">
             <UploadTitulos onClose={() => navigate(createPageUrl('Titulos'))} />
           </TabsContent>
         </Tabs>
       </div>
+
+      {cedenteAtual && (
+        <CadastrarSacadoModal
+          open={showCadastroSacado}
+          onClose={() => setShowCadastroSacado(false)}
+          cedenteId={cedenteId}
+          cedenteNome={cedenteAtual.nome}
+          onSacadoCreated={handleSacadoCriado}
+        />
+      )}
     </div>
   );
 }

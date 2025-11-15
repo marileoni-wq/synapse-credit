@@ -1,7 +1,7 @@
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { TrendingUp, Building2, Users, AlertTriangle, DollarSign, FileText } from "lucide-react";
+import { TrendingUp, Building2, Users, AlertTriangle, DollarSign } from "lucide-react";
 import { recalcularHealthCedentes } from "@/components/utils/healthCalculator";
 
 import KPICard from "../components/dashboard/KPICard";
@@ -17,7 +17,6 @@ export default function Dashboard() {
     queryFn: () => base44.entities.Cedente.list(),
   });
 
-  // Recalcular health em tempo real
   const cedentes = React.useMemo(() => recalcularHealthCedentes(cedentesRaw), [cedentesRaw]);
 
   const { data: sacados = [] } = useQuery({
@@ -40,23 +39,20 @@ export default function Dashboard() {
     queryFn: () => base44.entities.Titulo.list('-data_vencimento'),
   });
 
-  // KPIs reais do sistema - soma apenas títulos em aberto
   const valorTotalAberto = titulos
-    .filter(t => t.status === 'Aberto')
-    .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
+    .reduce((sum, t) => sum + (t.valor_em_aberto || 0), 0);
   
-  const titulosAbertos = titulos.filter(t => t.status === 'Aberto').length;
+  const titulosAbertos = titulos.filter(t => ['Aberto', 'Em Atraso'].includes(t.status)).length;
   
   const cedentesAtivos = cedentes.filter(c => c.status_atividade === 'Ativo').length;
   
   const sacadosCriticos = sacados.filter(s => s.flag_critico).length;
   const percentualCriticos = sacados.length > 0 ? (sacadosCriticos / sacados.length) * 100 : 0;
 
-  // Índice médio de atrito da carteira
   const atritorioTotal = cedentes.reduce((sum, c) => sum + (c.media_indice_atrito || 0), 0);
   const atritorioMedio = cedentes.length > 0 ? (atritorioTotal / cedentes.length).toFixed(0) : 0;
 
-  // Cedentes por categoria
   const cedentesRisco = cedentes
     .filter(c => c.health_cedente === 'Crítico' || c.health_cedente === 'Atenção')
     .sort((a, b) => (b.media_indice_atrito || 0) - (a.media_indice_atrito || 0))
@@ -102,14 +98,14 @@ export default function Dashboard() {
           <p className="text-slate-600 mt-1">Visão consolidada: Crédito, Relacionamento e Risco</p>
         </div>
 
-        {/* KPIs */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           <KPICard
             title="Valor em Aberto"
             value={`R$ ${(valorTotalAberto / 1000000).toFixed(2)}M`}
             icon={DollarSign}
-            subtitle={`${titulosAbertos} títulos abertos`}
+            subtitle={`${titulosAbertos} títulos em aberto`}
             color="blue"
+            tooltip="Soma dos valores em aberto de todos os títulos em aberto/atraso"
           />
           <KPICard
             title="Cedentes Ativos"
@@ -141,10 +137,8 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* Títulos a vencer */}
         <TitulosVencer titulos={titulos} cedentes={cedentes} sacados={sacados} />
 
-        {/* Análise Preditiva */}
         <AnalisePreditiva 
           cedentes={cedentes} 
           sacados={sacados} 
@@ -152,10 +146,8 @@ export default function Dashboard() {
           titulos={titulos}
         />
 
-        {/* Evolução temporal */}
         <EvolucaoTemporal data={interacoes} />
 
-        {/* Categorias de cedentes */}
         <div className="grid lg:grid-cols-3 gap-6">
           <TopCedentes
             title="Cedentes em Risco"
@@ -180,7 +172,6 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* Distribuição */}
         <DistribuicaoHealth cedentes={cedentes} sacados={sacados} />
       </div>
     </div>
