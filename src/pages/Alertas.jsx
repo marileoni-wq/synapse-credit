@@ -1,4 +1,8 @@
-import React, { useState, useMemo } from "react";
+nao, vamos seguir com o processo
+
+page Alertas:
+
+import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Search, Trash2, RefreshCw } from "lucide-react";
@@ -23,116 +27,95 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
+
 import AlertCard from "../components/alertas/AlertCard";
 import DetalhesAlerta from "../components/alertas/DetalhesAlerta";
 import GerarAlertas from "../components/alertas/GerarAlertas";
 
 export default function Alertas() {
   const queryClient = useQueryClient();
-
-  const [searchTerm, setSearchTerm] = useState("");
-  const [tipoFilter, setTipoFilter] = useState("todos");
-  const [prioridadeFilter, setPrioridadeFilter] = useState("todos");
-  const [statusFilter, setStatusFilter] = useState("Novo");
+  const [searchTerm, setSearchTerm] = useState('');
+  const [tipoFilter, setTipoFilter] = useState('todos');
+  const [prioridadeFilter, setPrioridadeFilter] = useState('todos');
+  const [statusFilter, setStatusFilter] = useState('Novo');
   const [alertaSelecionado, setAlertaSelecionado] = useState(null);
   const [prioridadeExcluir, setPrioridadeExcluir] = useState(null);
   const [atualizando, setAtualizando] = useState(false);
 
   const { data: alertas = [], isLoading, refetch } = useQuery({
-    queryKey: ["alertas", statusFilter],
+    queryKey: ['alertas', statusFilter],
     queryFn: () => {
-      if (statusFilter === "todos") {
-        return base44.entities.Alerta.list("-created_date");
+      if (statusFilter === 'todos') {
+        return base44.entities.Alerta.list('-created_date');
       }
-      return base44.entities.Alerta.filter({ status: statusFilter }, "-created_date");
+      return base44.entities.Alerta.filter({ status: statusFilter }, '-created_date');
     },
   });
 
   const { data: cedentes = [] } = useQuery({
-    queryKey: ["cedentes"],
+    queryKey: ['cedentes'],
     queryFn: () => base44.entities.Cedente.list(),
   });
 
-  const alertasFiltrados = useMemo(
-    () =>
-      alertas.filter((a) => {
-        const matchSearch =
-          a.cedente_nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          a.descricao?.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchTipo = tipoFilter === "todos" || a.tipo === tipoFilter;
-        const matchPrioridade =
-          prioridadeFilter === "todos" || a.prioridade === prioridadeFilter;
-        return matchSearch && matchTipo && matchPrioridade;
-      }),
-    [alertas, searchTerm, tipoFilter, prioridadeFilter]
-  );
-
-  const alertasPorPrioridade = useMemo(
-    () => ({
-      Alta: alertasFiltrados.filter((a) => a.prioridade === "Alta"),
-      Média: alertasFiltrados.filter((a) => a.prioridade === "Média"),
-      Baixa: alertasFiltrados.filter((a) => a.prioridade === "Baixa"),
-    }),
-    [alertasFiltrados]
-  );
-
-  const contadores = useMemo(
-    () => ({
-      novos: alertas.filter((a) => a.status === "Novo").length,
-      emAndamento: alertas.filter((a) => a.status === "Em Andamento").length,
-      resolvidos: alertas.filter((a) => a.status === "Resolvido").length,
-    }),
-    [alertas]
-  );
-
   const excluirEmMassaMutation = useMutation({
     mutationFn: async (prioridade) => {
-      if (!prioridade) return;
-      const alertasParaExcluir = alertasPorPrioridade[prioridade] || [];
+      const alertasParaExcluir = alertasPorPrioridade[prioridade];
       for (const alerta of alertasParaExcluir) {
         await base44.entities.Alerta.delete(alerta.id);
       }
     },
-    onSuccess: (_data, prioridade) => {
-      queryClient.invalidateQueries({ queryKey: ["alertas"] });
+    onSuccess: (_, prioridade) => {
+      queryClient.invalidateQueries({ queryKey: ['alertas'] });
       toast.success(`Alertas de prioridade ${prioridade} excluídos com sucesso!`);
       setPrioridadeExcluir(null);
     },
     onError: () => {
-      toast.error("Erro ao excluir alertas");
+      toast.error('Erro ao excluir alertas');
       setPrioridadeExcluir(null);
     },
   });
 
   const handleAtualizar = async () => {
     setAtualizando(true);
-    try {
-      await refetch();
-      toast.success("Alertas atualizados!");
-    } finally {
-      setAtualizando(false);
-    }
+    await refetch();
+    toast.success('Alertas atualizados!');
+    setAtualizando(false);
+  };
+
+  const alertasFiltrados = alertas.filter(a => {
+    const matchSearch = a.cedente_nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                       a.descricao?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchTipo = tipoFilter === 'todos' || a.tipo === tipoFilter;
+    const matchPrioridade = prioridadeFilter === 'todos' || a.prioridade === prioridadeFilter;
+    return matchSearch && matchTipo && matchPrioridade;
+  });
+
+  const alertasPorPrioridade = {
+    'Alta': alertasFiltrados.filter(a => a.prioridade === 'Alta'),
+    'Média': alertasFiltrados.filter(a => a.prioridade === 'Média'),
+    'Baixa': alertasFiltrados.filter(a => a.prioridade === 'Baixa'),
+  };
+
+  const contadores = {
+    novos: alertas.filter(a => a.status === 'Novo').length,
+    emAndamento: alertas.filter(a => a.status === 'Em Andamento').length,
+    resolvidos: alertas.filter(a => a.status === 'Resolvido').length,
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-red-50/20 to-slate-50">
       <div className="p-6 md:p-8">
         <div className="max-w-7xl mx-auto space-y-8">
-          {/* Header */}
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-600 to-rose-700 flex items-center justify-center shadow-xl shadow-red-500/20">
                 <AlertTriangle className="w-7 h-7 text-white" />
               </div>
               <div>
-                <h1 className="text-4xl font-bold text-slate-900 tracking-tight">
-                  Central de Alertas
-                </h1>
-                <p className="text-slate-600 mt-1">
-                  Inteligência acionável • Atualização em tempo real
-                </p>
+                <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Central de Alertas</h1>
+                <p className="text-slate-600 mt-1">Inteligência acionável • Atualização em tempo real</p>
               </div>
             </div>
             <div className="flex gap-2">
@@ -142,14 +125,13 @@ export default function Alertas() {
                 variant="outline"
                 className="border-slate-300 hover:bg-slate-100"
               >
-                <RefreshCw className={`w-4 h-4 mr-2 ${atualizando ? "animate-spin" : ""}`} />
+                <RefreshCw className={`w-4 h-4 mr-2 ${atualizando ? 'animate-spin' : ''}`} />
                 Atualizar
               </Button>
               <GerarAlertas cedentes={cedentes} onGenerated={refetch} />
             </div>
           </div>
 
-          {/* KPIs de Alertas */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
@@ -174,14 +156,13 @@ export default function Alertas() {
             </Card>
           </div>
 
-          {/* Filtros */}
           <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
             <CardContent className="p-5">
               <div className="grid md:grid-cols-4 gap-4">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                   <Input
-                    placeholder="Buscar alertas..."
+                    placeholder="Buscar alerta..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-11 h-12 border-slate-200 focus:border-red-500 focus:ring-red-500"
@@ -227,21 +208,20 @@ export default function Alertas() {
             </CardContent>
           </Card>
 
-          {/* Lista por Prioridade */}
           <Tabs defaultValue="Alta" className="space-y-4">
             <TabsList className="bg-white/80 backdrop-blur-sm border-0 shadow-lg h-12">
               <TabsTrigger value="Alta" className="data-[state=active]:bg-red-600 data-[state=active]:text-white">
-                Alta ({alertasPorPrioridade.Alta.length})
+                Alta ({alertasPorPrioridade['Alta'].length})
               </TabsTrigger>
               <TabsTrigger value="Média" className="data-[state=active]:bg-amber-500 data-[state=active]:text-white">
-                Média ({alertasPorPrioridade.Média.length})
+                Média ({alertasPorPrioridade['Média'].length})
               </TabsTrigger>
               <TabsTrigger value="Baixa" className="data-[state=active]:bg-blue-500 data-[state=active]:text-white">
-                Baixa ({alertasPorPrioridade.Baixa.length})
+                Baixa ({alertasPorPrioridade['Baixa'].length})
               </TabsTrigger>
             </TabsList>
 
-            {["Alta", "Média", "Baixa"].map((prioridade) => (
+            {['Alta', 'Média', 'Baixa'].map(prioridade => (
               <TabsContent key={prioridade} value={prioridade} className="space-y-4">
                 {alertasPorPrioridade[prioridade].length > 0 && (
                   <div className="flex justify-end">
@@ -255,7 +235,6 @@ export default function Alertas() {
                     </Button>
                   </div>
                 )}
-
                 {isLoading ? (
                   <div className="text-center py-20 text-slate-400">Carregando alertas...</div>
                 ) : alertasPorPrioridade[prioridade].length > 0 ? (
@@ -269,9 +248,7 @@ export default function Alertas() {
                 ) : (
                   <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
                     <CardContent className="py-16 text-center">
-                      <p className="text-slate-400 text-lg">
-                        Nenhum alerta de prioridade {prioridade.toLowerCase()}
-                      </p>
+                      <p className="text-slate-400 text-lg">Nenhum alerta de prioridade {prioridade.toLowerCase()}</p>
                     </CardContent>
                   </Card>
                 )}
@@ -285,6 +262,7 @@ export default function Alertas() {
         <DetalhesAlerta
           alerta={alertaSelecionado}
           onClose={() => setAlertaSelecionado(null)}
+          onUpdate={refetch}
         />
       )}
 
@@ -293,13 +271,8 @@ export default function Alertas() {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmar exclusão em massa</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir todos os{" "}
-              <strong>
-                {prioridadeExcluir ? alertasPorPrioridade[prioridadeExcluir]?.length || 0 : 0} alertas
-              </strong>{" "}
-              de prioridade <strong>{prioridadeExcluir || ""}</strong> exibidos?
-              <br />
-              <br />
+              Tem certeza que deseja excluir todos os <strong>{alertasPorPrioridade[prioridadeExcluir]?.length || 0} alertas</strong> de prioridade <strong>{prioridadeExcluir}</strong> exibidos?
+              <br /><br />
               Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -310,7 +283,7 @@ export default function Alertas() {
               className="bg-red-600 hover:bg-red-700"
               disabled={excluirEmMassaMutation.isPending}
             >
-              {excluirEmMassaMutation.isPending ? "Excluindo..." : "Excluir Todos"}
+              Excluir Todos
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
