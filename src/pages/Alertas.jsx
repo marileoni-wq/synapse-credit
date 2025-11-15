@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Search } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, Search, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -12,7 +13,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { toast } from "sonner";
 
 import AlertCard from "../components/alertas/AlertCard";
 import DetalhesAlerta from "../components/alertas/DetalhesAlerta";
@@ -24,6 +36,10 @@ export default function Alertas() {
   const [prioridadeFilter, setPrioridadeFilter] = useState('todos');
   const [statusFilter, setStatusFilter] = useState('Novo');
   const [alertaSelecionado, setAlertaSelecionado] = useState(null);
+  const [alertasSelecionados, setAlertasSelecionados] = useState([]);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+
+  const queryClient = useQueryClient();
 
   const { data: alertas = [], isLoading, refetch } = useQuery({
     queryKey: ['alertas', statusFilter],
@@ -38,6 +54,24 @@ export default function Alertas() {
   const { data: cedentes = [] } = useQuery({
     queryKey: ['cedentes'],
     queryFn: () => base44.entities.Cedente.list(),
+  });
+
+  const excluirEmMassaMutation = useMutation({
+    mutationFn: async (ids) => {
+      for (const id of ids) {
+        await base44.entities.Alerta.delete(id);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['alertas'] });
+      toast.success(`${alertasSelecionados.length} alerta(s) excluído(s) com sucesso!`);
+      setAlertasSelecionados([]);
+      setShowDeleteDialog(false);
+      refetch();
+    },
+    onError: () => {
+      toast.error('Erro ao excluir alertas');
+    },
   });
 
   const alertasFiltrados = alertas.filter(a => {
@@ -60,6 +94,28 @@ export default function Alertas() {
     resolvidos: alertas.filter(a => a.status === 'Resolvido').length,
   };
 
+  const handleSelectAlerta = (id, checked) => {
+    if (checked) {
+      setAlertasSelecionados([...alertasSelecionados, id]);
+    } else {
+      setAlertasSelecionados(alertasSelecionados.filter(alertaId => alertaId !== id));
+    }
+  };
+
+  const handleSelectAll = (alertas, checked) => {
+    if (checked) {
+      const ids = alertas.map(a => a.id);
+      setAlertasSelecionados([...new Set([...alertasSelecionados, ...ids])]);
+    } else {
+      const ids = alertas.map(a => a.id);
+      setAlertasSelecionados(alertasSelecionados.filter(id => !ids.includes(id)));
+    }
+  };
+
+  const handleExcluirSelecionados = () => {
+    excluirEmMassaMutation.mutate(alertasSelecionados);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-red-50/20 to-slate-50">
       <div className="p-6 md:p-8">
@@ -74,7 +130,19 @@ export default function Alertas() {
                 <p className="text-slate-600 mt-1">Inteligência acionável • Atualização em tempo real</p>
               </div>
             </div>
-            <GerarAlertas cedentes={cedentes} onGenerated={refetch} />
+            <div className="flex gap-2">
+              {alertasSelecionados.length > 0 && (
+                <Button
+                  onClick={() => setShowDeleteDialog(true)}
+                  variant="destructive"
+                  className="bg-red-600 hover:bg-red-700"
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Excluir {alertasSelecionados.length} selecionado(s)
+                </Button>
+              )}
+              <GerarAlertas cedentes={cedentes} onGenerated={refetch} />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -166,27 +234,55 @@ export default function Alertas() {
               </TabsTrigger>
             </TabsList>
 
-            {['Alta', 'Média', 'Baixa'].map(prioridade => (
-              <TabsContent key={prioridade} value={prioridade} className="space-y-4">
-                {isLoading ? (
-                  <div className="text-center py-20 text-slate-400">Carregando alertas...</div>
-                ) : alertasPorPrioridade[prioridade].length > 0 ? (
-                  alertasPorPrioridade[prioridade].map((alerta) => (
-                    <AlertCard
-                      key={alerta.id}
-                      alerta={alerta}
-                      onClick={() => setAlertaSelecionado(alerta)}
-                    />
-                  ))
-                ) : (
-                  <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
-                    <CardContent className="py-16 text-center">
-                      <p className="text-slate-400 text-lg">Nenhum alerta de prioridade {prioridade.toLowerCase()}</p>
-                    </CardContent>
-                  </Card>
-                )}
-              </TabsContent>
-            ))}
+            {['Alta', 'Média', 'Baixa'].map(prioridade => {
+              const alertasPrioridade = alertasPorPrioridade[prioridade];
+              const todosNestaPrioridade = alertasPrioridade.every(a => alertasSelecionados.includes(a.id));
+              
+              return (
+                <TabsContent key={prioridade} value={prioridade} className="space-y-4">
+                  {isLoading ? (
+                    <div className="text-center py-20 text-slate-400">Carregando alertas...</div>
+                  ) : alertasPrioridade.length > 0 ? (
+                    <>
+                      <div className="flex items-center justify-between bg-white/80 backdrop-blur-sm border-0 shadow-md rounded-lg p-4">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={todosNestaPrioridade && alertasPrioridade.length > 0}
+                            onChange={(e) => handleSelectAll(alertasPrioridade, e.target.checked)}
+                            className="w-4 h-4"
+                          />
+                          <span className="text-sm font-medium text-slate-700">
+                            Selecionar todos ({alertasPrioridade.length})
+                          </span>
+                        </label>
+                        {alertasPrioridade.some(a => alertasSelecionados.includes(a.id)) && (
+                          <Badge className="bg-blue-100 text-blue-800">
+                            {alertasPrioridade.filter(a => alertasSelecionados.includes(a.id)).length} selecionado(s)
+                          </Badge>
+                        )}
+                      </div>
+                      {alertasPrioridade.map((alerta) => (
+                        <AlertCard
+                          key={alerta.id}
+                          alerta={alerta}
+                          onClick={() => setAlertaSelecionado(alerta)}
+                          isSelected={alertasSelecionados.includes(alerta.id)}
+                          onSelect={handleSelectAlerta}
+                          showCheckbox={true}
+                        />
+                      ))}
+                    </>
+                  ) : (
+                    <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+                      <CardContent className="py-16 text-center">
+                        <p className="text-slate-400 text-lg">Nenhum alerta de prioridade {prioridade.toLowerCase()}</p>
+                      </CardContent>
+                    </Card>
+                  )}
+                </TabsContent>
+              );
+            })}
           </Tabs>
         </div>
       </div>
@@ -198,6 +294,29 @@ export default function Alertas() {
           onUpdate={refetch}
         />
       )}
+
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão em massa</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir <strong>{alertasSelecionados.length} alerta(s)</strong>?
+              <br /><br />
+              Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleExcluirSelecionados}
+              className="bg-red-600 hover:bg-red-700"
+              disabled={excluirEmMassaMutation.isPending}
+            >
+              Excluir Alertas
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
