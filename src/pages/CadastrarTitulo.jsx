@@ -8,7 +8,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, FileText, Upload } from "lucide-react";
+import { ArrowLeft, Save, FileText } from "lucide-react";
 import { toast } from "sonner";
 import {
   Select,
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import UploadTitulos from "../components/upload/UploadTitulos";
+import UploadPDFTitulo from "../components/upload/UploadPDFTitulo";
 
 export default function CadastrarTitulo() {
   const navigate = useNavigate();
@@ -81,6 +82,21 @@ export default function CadastrarTitulo() {
     });
   };
 
+  const handleSavePDF = (dados) => {
+    criarTituloMutation.mutate({
+      ...dados,
+      status: 'Aberto',
+      atraso_dias: 0,
+      flag_duvida_cobranca: false,
+      flag_conflito: false,
+      flag_cobranca_pesada: false,
+      flag_pago_em_dia: false,
+      flag_pago_com_atraso: false,
+      flag_aberto_atrasado: false,
+      interacao_ponderada: 0,
+    });
+  };
+
   return (
     <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -98,16 +114,24 @@ export default function CadastrarTitulo() {
             </div>
             <div>
               <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Cadastrar Título</h1>
-              <p className="text-slate-600 mt-1">Manual ou upload em massa</p>
+              <p className="text-slate-600 mt-1">Manual, PDF ou upload em massa</p>
             </div>
           </div>
         </div>
 
-        <Tabs defaultValue="manual" className="space-y-6">
-          <TabsList className="grid w-full max-w-md grid-cols-2">
+        <Tabs defaultValue="pdf" className="space-y-6">
+          <TabsList className="grid w-full max-w-2xl grid-cols-3">
+            <TabsTrigger value="pdf">Upload PDF (IA)</TabsTrigger>
             <TabsTrigger value="manual">Cadastro Manual</TabsTrigger>
-            <TabsTrigger value="upload">Upload em Massa</TabsTrigger>
+            <TabsTrigger value="massa">Upload em Massa</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="pdf">
+            <UploadPDFTitulo 
+              onSave={handleSavePDF}
+              onCancel={() => navigate(createPageUrl('Titulos'))}
+            />
+          </TabsContent>
 
           <TabsContent value="manual">
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -242,7 +266,7 @@ export default function CadastrarTitulo() {
             </form>
           </TabsContent>
 
-          <TabsContent value="upload">
+          <TabsContent value="massa">
             <UploadTitulos onClose={() => navigate(createPageUrl('Titulos'))} />
           </TabsContent>
         </Tabs>
