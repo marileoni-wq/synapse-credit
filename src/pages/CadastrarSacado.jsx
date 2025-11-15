@@ -4,9 +4,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Save, Users, Shield } from "lucide-react";
 import { toast } from "sonner";
@@ -19,53 +19,11 @@ import {
 } from "@/components/ui/select";
 import InputCNPJ from "@/components/ui/InputCNPJ";
 
-type User = {
-  setor?: string;
-  is_admin?: boolean;
-};
-
-type Cedente = {
-  id: string;
-  nome: string;
-  health_cedente?: string;
-};
-
-type NovoSacadoPayload = {
-  nome: string;
-  documento: string;
-  cedente_id: string;
-  cedente_nome: string | undefined;
-  quantidade_titulos_total: number;
-  quantidade_titulos_periodo: number;
-  titulos_aberto_atrasados: number;
-  titulos_pagos_com_atraso: number;
-  soma_duvidas: number;
-  soma_conflitos: number;
-  soma_interacoes: number;
-  percentual_titulos_duvida: number;
-  percentual_conflituosos: number;
-  percentual_problematicos: number;
-  interacoes_por_titulo: number;
-  percentual_titulos_digitais: number;
-  score_digital: number;
-  flag_digital_suave_ok: boolean;
-  indice_atrito: number;
-  score_interacoes: number;
-  health_cedente: string;
-  engajamento: string;
-  categoria_relacionamento: string;
-  flag_critico: boolean;
-  flag_atencao: boolean;
-  flag_saudavel: boolean;
-  valor_em_aberto: number;
-  media_interacao_ponderada: number;
-};
-
 export default function CadastrarSacado() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const { data: user, isLoading: isUserLoading } = useQuery<User>({
+  const { data: user, isLoading: isUserLoading } = useQuery({
     queryKey: ["currentUser"],
     queryFn: () => base44.auth.me(),
   });
@@ -74,13 +32,13 @@ export default function CadastrarSacado() {
   const [documento, setDocumento] = useState("");
   const [cedenteId, setCedenteId] = useState("");
 
-  const { data: cedentes = [], isLoading: isCedentesLoading } = useQuery<Cedente[]>({
+  const { data: cedentes = [], isLoading: isCedentesLoading } = useQuery({
     queryKey: ["cedentes"],
     queryFn: () => base44.entities.Cedente.list(),
   });
 
   const criarSacadoMutation = useMutation({
-    mutationFn: (data: NovoSacadoPayload) => base44.entities.Sacado.create(data),
+    mutationFn: (data) => base44.entities.Sacado.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sacados"] });
       toast.success("Sacado cadastrado com sucesso!");
@@ -91,7 +49,7 @@ export default function CadastrarSacado() {
     },
   });
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
 
     if (!nome.trim() || !cedenteId) {
@@ -106,7 +64,7 @@ export default function CadastrarSacado() {
       return;
     }
 
-    const payload: NovoSacadoPayload = {
+    const payload = {
       nome: nome.trim(),
       documento,
       cedente_id: cedenteId,
@@ -182,7 +140,7 @@ export default function CadastrarSacado() {
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+            <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
               <Users className="w-6 h-6 text-purple-600" />
             </div>
             <div>
