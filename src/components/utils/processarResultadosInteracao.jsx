@@ -95,7 +95,7 @@ export const calcularMetricasEficiencia = (interacoes) => {
     resolvidoPrimeiroContato: 0,
     emAcompanhamento: 0,
     escalado: 0,
-    gerou Revisao Credito: 0,
+    gerouRevisaoCredito: 0,
     ameacaEncerramento: 0,
     encerramentoEfetivo: 0,
     acordoFirmado: 0,
@@ -109,7 +109,7 @@ export const calcularMetricasEficiencia = (interacoes) => {
       if (r.includes('Resolvido no primeiro contato')) metricas.resolvidoPrimeiroContato++;
       if (r.includes('Em acompanhamento')) metricas.emAcompanhamento++;
       if (r.includes('Escalado internamente')) metricas.escalado++;
-      if (r.includes('Gerou revisão de condição de crédito')) metricas.gerou RevisaoCredito++;
+      if (r.includes('Gerou revisão de condição de crédito')) metricas.gerouRevisaoCredito++;
       if (r.includes('Cliente ameaçou encerrar relação')) metricas.ameacaEncerramento++;
       if (r.includes('Cliente efetivamente encerrou relação')) metricas.encerramentoEfetivo++;
       if (r.includes('Acordo firmado')) metricas.acordoFirmado++;
