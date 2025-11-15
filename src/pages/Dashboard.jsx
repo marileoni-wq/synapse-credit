@@ -43,14 +43,18 @@ export default function Dashboard() {
   });
 
   const titulosEmAberto = React.useMemo(
-    () => titulos.filter((t) => ["Aberto", "Em Atraso"].includes(t.status)),
+    () =>
+      titulos.filter((t) =>
+        ["Aberto", "Em Atraso"].includes(t.status)
+      ),
     [titulos]
   );
 
   const valorTotalAberto = React.useMemo(
     () =>
       titulosEmAberto.reduce(
-        (sum, t) => sum + (t.valor_em_aberto ?? t.valor_nominal ?? 0),
+        (sum, t) =>
+          sum + (t.valor_em_aberto ?? t.valor_nominal ?? 0),
         0
       ),
     [titulosEmAberto]
@@ -59,7 +63,10 @@ export default function Dashboard() {
   const quantidadeTitulosEmAberto = titulosEmAberto.length;
 
   const cedentesAtivos = React.useMemo(
-    () => cedentes.filter((c) => c.status_atividade === "Ativo").length,
+    () =>
+      cedentes.filter(
+        (c) => c.status_atividade === "Ativo"
+      ).length,
     [cedentes]
   );
 
@@ -75,16 +82,19 @@ export default function Dashboard() {
     (sum, c) => sum + (c.media_indice_atrito ?? 0),
     0
   );
-  const atritoMedio = cedentes.length > 0 ? atritoTotal / cedentes.length : 0;
+  const atritoMedio =
+    cedentes.length > 0 ? atritoTotal / cedentes.length : 0;
 
   const interacoesPorCedente = React.useMemo(() => {
     const mapa = new Map();
+
     interacoes.forEach((i) => {
       if (!i.cedente_id) return;
       const existentes = mapa.get(i.cedente_id) ?? [];
       existentes.push(i);
       mapa.set(i.cedente_id, existentes);
     });
+
     return mapa;
   }, [interacoes]);
 
@@ -93,7 +103,8 @@ export default function Dashboard() {
       cedentes
         .filter(
           (c) =>
-            c.health_cedente === "Crítico" || c.health_cedente === "Atenção"
+            c.health_cedente === "Crítico" ||
+            c.health_cedente === "Atenção"
         )
         .sort(
           (a, b) =>
@@ -110,6 +121,7 @@ export default function Dashboard() {
           const atrito = c.media_indice_atrito ?? 0;
           const valorAberto = c.valor_em_aberto ?? 0;
           const percSacadosCriticos = c.percentual_sacados_criticos ?? 0;
+
           return (
             c.health_cedente === "Saudável" &&
             atrito < 30 &&
@@ -117,7 +129,10 @@ export default function Dashboard() {
             percSacadosCriticos < 10
           );
         })
-        .sort((a, b) => (b.valor_em_aberto ?? 0) - (a.valor_em_aberto ?? 0))
+        .sort(
+          (a, b) =>
+            (b.valor_em_aberto ?? 0) - (a.valor_em_aberto ?? 0)
+        )
         .slice(0, 5),
     [cedentes]
   );
@@ -128,13 +143,20 @@ export default function Dashboard() {
         .filter((c) => {
           const valorAberto = c.valor_em_aberto ?? 0;
           const atrito = c.media_indice_atrito ?? 0;
-          const interacoesCedente = interacoesPorCedente.get(c.id) ?? [];
-          const interacoesRecentes = interacoesCedente.filter((i) => {
-            const dias =
-              (new Date().getTime() - new Date(i.created_date).getTime()) /
-              (1000 * 60 * 60 * 24);
-            return dias <= 60;
-          });
+
+          const interacoesCedente =
+            interacoesPorCedente.get(c.id) ?? [];
+
+          const interacoesRecentes = interacoesCedente.filter(
+            (i) => {
+              const dias =
+                (new Date().getTime() -
+                  new Date(i.created_date).getTime()) /
+                (1000 * 60 * 60 * 24);
+              return dias <= 60;
+            }
+          );
+
           return (
             c.status_atividade === "Ativo" &&
             c.health_cedente !== "Crítico" &&
@@ -145,8 +167,10 @@ export default function Dashboard() {
           );
         })
         .sort((a, b) => {
-          const interacoesA = (interacoesPorCedente.get(a.id) ?? []).length;
-          const interacoesB = (interacoesPorCedente.get(b.id) ?? []).length;
+          const interacoesA =
+            (interacoesPorCedente.get(a.id) ?? []).length;
+          const interacoesB =
+            (interacoesPorCedente.get(b.id) ?? []).length;
           return interacoesB - interacoesA;
         })
         .slice(0, 5),
@@ -204,7 +228,9 @@ export default function Dashboard() {
                   Cedentes Ativos
                 </p>
                 <p className="text-3xl font-bold mb-1">{cedentesAtivos}</p>
-                <p className="text-slate-100 text-sm">{cedentes.length} total</p>
+                <p className="text-slate-100 text-sm">
+                  {cedentes.length} total
+                </p>
               </div>
             </div>
 
@@ -257,8 +283,12 @@ export default function Dashboard() {
                 <p className="text-purple-100 text-sm font-medium mb-2">
                   Alertas Ativos
                 </p>
-                <p className="text-3xl font-bold mb-1">{alertas.length}</p>
-                <p className="text-purple-100 text-sm">Requerem ação</p>
+                <p className="text-3xl font-bold mb-1">
+                  {alertas.length}
+                </p>
+                <p className="text-purple-100 text-sm">
+                  Requerem ação
+                </p>
               </div>
             </div>
           </div>
