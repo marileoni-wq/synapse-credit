@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -125,15 +126,15 @@ export default function AnalisePreditiva({ cedentes, sacados, interacoes, titulo
     <>
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Alto Risco */}
-        <Card className="bg-white border-slate-200">
-          <CardHeader className="border-b border-slate-100 pb-4">
+        <Card className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
+          <CardHeader className="border-b border-slate-800 pb-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-red-500 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-red-400 mt-0.5" />
               <div>
-                <CardTitle className="text-lg font-bold text-slate-900">
+                <CardTitle className="text-lg font-bold text-slate-50">
                   Análise Preditiva: Alto Risco
                 </CardTitle>
-                <p className="text-sm text-slate-600 mt-1">
+                <p className="text-sm text-slate-400 mt-1">
                   Cedentes com maior probabilidade de problemas
                 </p>
               </div>
@@ -145,11 +146,11 @@ export default function AnalisePreditiva({ cedentes, sacados, interacoes, titulo
                 <div
                   key={cedente.id}
                   onClick={(e) => handleCardClick(e, cedente)}
-                  className="block p-4 border border-slate-200 rounded-lg hover:shadow-md hover:border-blue-400 hover:bg-blue-50/30 transition-all duration-200 cursor-pointer group"
+                  className="block p-4 border border-slate-800 rounded-lg hover:bg-slate-800/50 hover:border-blue-600 transition-all duration-200 cursor-pointer group"
                 >
                   <div className="flex items-start justify-between gap-3 mb-2">
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-slate-900 truncate group-hover:text-blue-700 transition-colors">
+                      <p className="font-semibold text-slate-100 truncate group-hover:text-blue-400 transition-colors">
                         {cedente.nome}
                       </p>
                       <div className="flex items-center gap-2 mt-1 flex-wrap text-xs">
@@ -176,23 +177,23 @@ export default function AnalisePreditiva({ cedentes, sacados, interacoes, titulo
                   <div className="grid grid-cols-2 gap-2 text-xs mt-2">
                     <div>
                       <span className="text-slate-500">Interações críticas (30d):</span>
-                      <span className="ml-1 font-semibold text-red-600">{cedente.interacoesCriticas}</span>
+                      <span className="ml-1 font-semibold text-red-400">{cedente.interacoesCriticas}</span>
                     </div>
                     <div>
                       <span className="text-slate-500">Títulos atrasados:</span>
-                      <span className="ml-1 font-semibold text-red-600">{cedente.titulosAtrasados}</span>
+                      <span className="ml-1 font-semibold text-red-400">{cedente.titulosAtrasados}</span>
                     </div>
                     <div>
                       <span className="text-slate-500">Atrito:</span>
-                      <span className="ml-1 font-semibold text-amber-600">{(cedente.media_indice_atrito || 0).toFixed(0)}</span>
+                      <span className="ml-1 font-semibold text-amber-400">{(cedente.media_indice_atrito || 0).toFixed(0)}</span>
                     </div>
                     <div>
                       <span className="text-slate-500">Sacados críticos:</span>
-                      <span className="ml-1 font-semibold text-red-600">{cedente.percSacadosCriticos}%</span>
+                      <span className="ml-1 font-semibold text-red-400">{cedente.percSacadosCriticos}%</span>
                     </div>
                   </div>
-                  <div className="mt-3 pt-3 border-t border-slate-200">
-                    <p className="text-xs text-blue-600 font-medium group-hover:underline">
+                  <div className="mt-3 pt-3 border-t border-slate-800">
+                    <p className="text-xs text-blue-400 font-medium group-hover:underline">
                       Clique para ver análise detalhada e ações recomendadas →
                     </p>
                   </div>
@@ -203,15 +204,15 @@ export default function AnalisePreditiva({ cedentes, sacados, interacoes, titulo
         </Card>
 
         {/* Melhorando */}
-        <Card className="bg-white border-slate-200">
-          <CardHeader className="border-b border-slate-100 pb-4">
+        <Card className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
+          <CardHeader className="border-b border-slate-800 pb-4">
             <div className="flex items-start gap-3">
-              <TrendingUp className="w-5 h-5 text-green-500 mt-0.5" />
+              <TrendingUp className="w-5 h-5 text-green-400 mt-0.5" />
               <div>
-                <CardTitle className="text-lg font-bold text-slate-900">
+                <CardTitle className="text-lg font-bold text-slate-50">
                   Cedentes em Melhoria
                 </CardTitle>
-                <p className="text-sm text-slate-600 mt-1">
+                <p className="text-sm text-slate-400 mt-1">
                   Tendência positiva nos últimos 30 dias
                 </p>
               </div>
@@ -224,27 +225,27 @@ export default function AnalisePreditiva({ cedentes, sacados, interacoes, titulo
                   <Link
                     key={cedente.id}
                     to={`${createPageUrl('DetalhesCedente')}?id=${cedente.id}`}
-                    className="block p-4 border border-green-200 bg-green-50 rounded-lg hover:shadow-md transition-all duration-200"
+                    className="block p-4 border border-green-900/50 bg-green-950/30 rounded-lg hover:bg-green-950/50 hover:border-green-800 transition-all duration-200"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-slate-900 truncate">{cedente.nome}</p>
+                        <p className="font-semibold text-slate-100 truncate">{cedente.nome}</p>
                         <div className="flex items-center gap-2 mt-2 flex-wrap">
                           <Badge className="bg-green-100 text-green-800">
                             ↓ Risco diminuindo
                           </Badge>
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-xs border-slate-700 text-slate-400">
                             Score: {cedente.scoreRisco}
                           </Badge>
                         </div>
                       </div>
-                      <Shield className="w-5 h-5 text-green-600 flex-shrink-0" />
+                      <Shield className="w-5 h-5 text-green-400 flex-shrink-0" />
                     </div>
                   </Link>
                 ))}
               </div>
             ) : (
-              <div className="py-8 text-center text-slate-400">
+              <div className="py-8 text-center text-slate-500">
                 Nenhum cedente em tendência de melhoria identificado
               </div>
             )}

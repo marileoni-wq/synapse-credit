@@ -297,7 +297,7 @@ export default function Dashboard() {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-50">
+    <div className="min-h-screen bg-slate-950">
       <div className="p-6 md:p-8">
         <div className="max-w-7xl mx-auto space-y-8">
           <div className="flex items-center gap-4 mb-10">
@@ -305,17 +305,17 @@ export default function Dashboard() {
               <TrendingUp className="w-8 h-8 text-white" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold text-slate-900 tracking-tight mb-3">
+              <h1 className="text-4xl font-bold text-slate-50 tracking-tight mb-3">
                 Dashboard Executivo
               </h1>
-              <p className="text-slate-600 text-lg">
+              <p className="text-slate-300 text-lg">
                 Visão consolidada: Crédito, Relacionamento e Risco
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative rounded-2xl">
+            <div className="border-0 shadow-2xl shadow-blue-600/20 bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative rounded-2xl">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
               <div className="p-6 relative z-10">
                 <div className="flex items-start justify-between mb-4">
@@ -335,7 +335,7 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="border-0 shadow-xl bg-gradient-to-br from-slate-700 to-slate-800 text-white overflow-hidden relative rounded-2xl">
+            <div className="border-0 shadow-2xl shadow-slate-700/20 bg-gradient-to-br from-slate-700 to-slate-800 text-white overflow-hidden relative rounded-2xl">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
               <div className="p-6 relative z-10">
                 <div className="flex items-start justify-between mb-4">
@@ -353,7 +353,7 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="border-0 shadow-xl bg-gradient-to-br from-rose-500 to-red-600 text-white overflow-hidden relative rounded-2xl">
+            <div className="border-0 shadow-2xl shadow-rose-500/20 bg-gradient-to-br from-rose-500 to-red-600 text-white overflow-hidden relative rounded-2xl">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
               <div className="p-6 relative z-10">
                 <div className="flex items-start justify-between mb-4">
@@ -373,7 +373,7 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="border-0 shadow-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white overflow-hidden relative rounded-2xl">
+            <div className="border-0 shadow-2xl shadow-amber-500/20 bg-gradient-to-br from-amber-500 to-orange-600 text-white overflow-hidden relative rounded-2xl">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
               <div className="p-6 relative z-10">
                 <div className="flex items-start justify-between mb-4">
@@ -391,7 +391,7 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="border-0 shadow-xl bg-gradient-to-br from-purple-500 to-purple-600 text-white overflow-hidden relative rounded-2xl">
+            <div className="border-0 shadow-2xl shadow-purple-500/20 bg-gradient-to-br from-purple-500 to-purple-600 text-white overflow-hidden relative rounded-2xl">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
               <div className="p-6 relative z-10">
                 <div className="flex items-start justify-between mb-4">

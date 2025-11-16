@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
@@ -32,16 +33,19 @@ export default function EvolucaoTemporal({ data }) {
   const chartData = Object.values(dadosPorMes).sort((a, b) => {
     const [mesA, anoA] = a.mes.split('/');
     const [mesB, anoB] = b.mes.split('/');
-    return new Date(`20${anoA}-${mesA}-01`) - new Date(`20${anoB}-${mesB}-01`);
+    // Assuming 'MM/YY' format, convert to full year for proper comparison
+    const dateA = new Date(`20${anoA}-${mesA}-01`);
+    const dateB = new Date(`20${anoB}-${mesB}-01`);
+    return dateA - dateB;
   });
 
   return (
-    <Card className="bg-white border-slate-200">
-      <CardHeader className="border-b border-slate-100 pb-4">
-        <CardTitle className="text-xl font-bold text-slate-900">
+    <Card className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
+      <CardHeader className="border-b border-slate-800 pb-4">
+        <CardTitle className="text-xl font-bold text-slate-50">
           Evolução de Relacionamento e Conflitos
         </CardTitle>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="text-sm text-slate-400 mt-1">
           Volume de interações, conflitos e feedback positivo ao longo do tempo
         </p>
       </CardHeader>
@@ -49,22 +53,23 @@ export default function EvolucaoTemporal({ data }) {
         {chartData.length > 0 ? (
           <ResponsiveContainer width="100%" height={320}>
             <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
               <XAxis 
                 dataKey="mes" 
-                stroke="#64748b"
+                stroke="#94a3b8"
                 style={{ fontSize: '12px' }}
               />
               <YAxis 
-                stroke="#64748b"
+                stroke="#94a3b8"
                 style={{ fontSize: '12px' }}
               />
               <Tooltip 
                 contentStyle={{ 
-                  backgroundColor: '#fff', 
-                  border: '1px solid #e2e8f0',
+                  backgroundColor: '#1e293b', 
+                  border: '1px solid #334155',
                   borderRadius: '8px',
-                  boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                  boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.5)',
+                  color: '#e2e8f0'
                 }}
               />
               <Legend />
@@ -103,7 +108,7 @@ export default function EvolucaoTemporal({ data }) {
             </LineChart>
           </ResponsiveContainer>
         ) : (
-          <div className="h-80 flex items-center justify-center text-slate-400">
+          <div className="h-80 flex items-center justify-center text-slate-500">
             Sem dados de interações ainda. Comece registrando interações para ver a evolução.
           </div>
         )}

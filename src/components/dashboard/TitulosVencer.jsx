@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -34,22 +35,22 @@ export default function TitulosVencer({ titulos, cedentes, sacados }) {
   const valorTotal = titulosVencendo.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
 
   return (
-    <Card className="bg-white border-slate-200">
-      <CardHeader className="border-b border-slate-100 pb-4">
+    <Card className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
+      <CardHeader className="border-b border-slate-800 pb-4">
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-amber-500 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-amber-400 mt-0.5" />
             <div>
-              <CardTitle className="text-lg font-bold text-slate-900">
+              <CardTitle className="text-lg font-bold text-slate-50">
                 Títulos a Vencer (Próximos 5 dias)
               </CardTitle>
-              <p className="text-sm text-slate-600 mt-1">
+              <p className="text-sm text-slate-400 mt-1">
                 {titulosVencendo.length} títulos totalizando R$ {(valorTotal / 1000).toFixed(0)}k
               </p>
             </div>
           </div>
           <Link to={createPageUrl('Titulos')}>
-            <Badge variant="outline" className="cursor-pointer hover:bg-slate-100">
+            <Badge variant="outline" className="cursor-pointer hover:bg-slate-800 border-slate-700 text-slate-300">
               Ver todos
             </Badge>
           </Link>
@@ -61,28 +62,28 @@ export default function TitulosVencer({ titulos, cedentes, sacados }) {
             {titulosVencendo.slice(0, 5).map((titulo) => (
               <div
                 key={titulo.id}
-                className="p-4 border border-slate-200 rounded-lg hover:shadow-md transition-all duration-200"
+                className="p-4 border border-slate-800 rounded-lg hover:bg-slate-800/50 hover:border-slate-700 transition-all duration-200"
               >
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div className="flex items-start gap-3 flex-1 min-w-0">
-                    <FileText className="w-5 h-5 text-slate-400 mt-0.5 flex-shrink-0" />
+                    <FileText className="w-5 h-5 text-slate-500 mt-0.5 flex-shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-slate-900">{titulo.numero_titulo}</p>
+                      <p className="font-semibold text-slate-100">{titulo.numero_titulo}</p>
                       <div className="flex items-center gap-2 mt-1 flex-wrap text-xs">
-                        <span className="text-slate-600">{titulo.cedente_nome}</span>
-                        <span className="text-slate-400">→</span>
-                        <span className="text-slate-600">{titulo.sacado_nome}</span>
+                        <span className="text-slate-400">{titulo.cedente_nome}</span>
+                        <span className="text-slate-600">→</span>
+                        <span className="text-slate-400">{titulo.sacado_nome}</span>
                       </div>
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <p className="font-bold text-slate-900">
+                    <p className="font-bold text-slate-100">
                       R$ {(titulo.valor_nominal / 1000).toFixed(1)}k
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center justify-between mt-2">
-                  <div className="flex items-center gap-2 text-xs text-slate-600">
+                  <div className="flex items-center gap-2 text-xs text-slate-400">
                     <Calendar className="w-3.5 h-3.5" />
                     {format(new Date(titulo.data_vencimento), 'dd/MM/yyyy', { locale: ptBR })}
                   </div>
@@ -98,7 +99,7 @@ export default function TitulosVencer({ titulos, cedentes, sacados }) {
             ))}
           </div>
         ) : (
-          <div className="py-8 text-center text-slate-400">
+          <div className="py-8 text-center text-slate-500">
             Nenhum título vencendo nos próximos 5 dias
           </div>
         )}

@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
@@ -54,15 +55,15 @@ export default function DistribuicaoHealth({ cedentes, sacados }) {
   ].filter(d => d.value > 0);
 
   return (
-    <Card className="bg-white border-slate-200 shadow-md">
-      <CardHeader className="border-b border-slate-100 pb-4">
-        <CardTitle className="text-xl font-bold text-slate-900">Distribuição de Health Score</CardTitle>
-        <p className="text-sm text-slate-600 mt-1">Visão de risco da carteira</p>
+    <Card className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
+      <CardHeader className="border-b border-slate-800 pb-4">
+        <CardTitle className="text-xl font-bold text-slate-50">Distribuição de Health Score</CardTitle>
+        <p className="text-sm text-slate-400 mt-1">Visão de risco da carteira</p>
       </CardHeader>
       <CardContent className="pt-6">
         <div className="grid md:grid-cols-2 gap-12">
           <div>
-            <h3 className="text-center font-semibold text-slate-700 mb-6">Cedentes</h3>
+            <h3 className="text-center font-semibold text-slate-300 mb-6">Cedentes</h3>
             {dadosCedentes.length > 0 ? (
               <ResponsiveContainer width="100%" height={300}>
                 <PieChart>
@@ -82,16 +83,21 @@ export default function DistribuicaoHealth({ cedentes, sacados }) {
                   </Pie>
                   <Tooltip 
                     formatter={(value) => [`${value} cedentes`, 'Quantidade']}
-                    contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0' }}
+                    contentStyle={{ 
+                      borderRadius: '8px', 
+                      border: '1px solid #334155',
+                      backgroundColor: '#1e293b',
+                      color: '#e2e8f0'
+                    }}
                   />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <p className="text-center text-slate-400 py-12">Sem dados de cedentes</p>
+              <p className="text-center text-slate-500 py-12">Sem dados de cedentes</p>
             )}
           </div>
           <div>
-            <h3 className="text-center font-semibold text-slate-700 mb-6">Sacados</h3>
+            <h3 className="text-center font-semibold text-slate-300 mb-6">Sacados</h3>
             {dadosSacados.length > 0 ? (
               <ResponsiveContainer width="100%" height={300}>
                 <PieChart>
@@ -111,12 +117,17 @@ export default function DistribuicaoHealth({ cedentes, sacados }) {
                   </Pie>
                   <Tooltip 
                     formatter={(value) => [`${value} sacados`, 'Quantidade']}
-                    contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0' }}
+                    contentStyle={{ 
+                      borderRadius: '8px', 
+                      border: '1px solid #334155',
+                      backgroundColor: '#1e293b',
+                      color: '#e2e8f0'
+                    }}
                   />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <p className="text-center text-slate-400 py-12">Sem dados de sacados</p>
+              <p className="text-center text-slate-500 py-12">Sem dados de sacados</p>
             )}
           </div>
         </div>
