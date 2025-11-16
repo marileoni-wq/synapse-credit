@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -52,7 +51,7 @@ export default function Titulos() {
   const { data: titulos = [], isLoading } = useQuery({
     queryKey: ['titulos'],
     queryFn: () => base44.entities.Titulo.list('-data_vencimento'),
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 30000,
   });
 
   const { data: cedentes = [] } = useQuery({
@@ -81,7 +80,10 @@ export default function Titulos() {
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
-      toast.success('Título excluído e métricas atualizadas!');
+      queryClient.invalidateQueries({ queryKey: ['parcelas'] });
+      queryClient.invalidateQueries({ queryKey: ['interacoes'] });
+      queryClient.invalidateQueries({ queryKey: ['alertas'] });
+      toast.success('Título excluído e métricas atualizadas em tempo real!');
       setTituloExcluindo(null);
     },
     onError: (error) => {
@@ -105,7 +107,6 @@ export default function Titulos() {
     };
   });
 
-  // Contabilizar parcelas atrasadas em tempo real
   const parcelasAtrasadas = React.useMemo(() => {
     const hoje = new Date();
     return parcelas.filter(p => {
@@ -324,12 +325,13 @@ export default function Titulos() {
             <AlertDialogDescription>
               Tem certeza que deseja excluir o título <strong>{tituloExcluindo?.numero_titulo}</strong>?
               <br /><br />
-              Esta ação irá atualizar automaticamente:
+              Esta ação irá atualizar automaticamente em tempo real:
               <ul className="list-disc list-inside mt-2 text-sm space-y-1">
-                <li>Valores em aberto do cedente e sacado</li>
-                <li>Quantidade de títulos do sacado</li>
+                <li>Valor em aberto do cedente</li>
                 <li>Percentual de limite utilizado do cedente</li>
-                <li>Métricas de health, se aplicável</li>
+                <li>Valor em aberto do sacado</li>
+                <li>Quantidade de títulos do sacado</li>
+                <li>Métricas de health de cedente e sacado</li>
               </ul>
               <br />
               Esta ação não pode ser desfeita.

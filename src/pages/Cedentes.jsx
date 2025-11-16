@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -55,16 +56,25 @@ export default function Cedentes() {
   const { data: cedentesRaw = [], isLoading } = useQuery({
     queryKey: ['cedentes'],
     queryFn: () => base44.entities.Cedente.list('-valor_em_aberto'),
+    refetchInterval: 20000, // Atualização a cada 20 segundos
   });
 
   const { data: sacados = [] } = useQuery({
     queryKey: ['sacados'],
     queryFn: () => base44.entities.Sacado.list(),
+    refetchInterval: 20000,
   });
 
   const { data: interacoes = [] } = useQuery({
     queryKey: ['interacoes'],
     queryFn: () => base44.entities.Interacao.list(),
+    refetchInterval: 20000,
+  });
+
+  const { data: titulos = [] } = useQuery({
+    queryKey: ['titulos'],
+    queryFn: () => base44.entities.Titulo.list(),
+    refetchInterval: 20000,
   });
 
   const cedentes = React.useMemo(() => recalcularHealthCedentes(cedentesRaw, sacados), [cedentesRaw, sacados]);

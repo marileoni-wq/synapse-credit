@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -45,21 +46,25 @@ export default function Sacados() {
   const { data: sacadosRaw = [], isLoading } = useQuery({
     queryKey: ['sacados'],
     queryFn: () => base44.entities.Sacado.list('-valor_em_aberto'),
+    refetchInterval: 20000, // Atualização a cada 20 segundos
   });
 
   const { data: titulos = [] } = useQuery({
     queryKey: ['titulos'],
     queryFn: () => base44.entities.Titulo.list(),
+    refetchInterval: 20000,
   });
 
   const { data: cedentes = [] } = useQuery({
     queryKey: ['cedentes'],
     queryFn: () => base44.entities.Cedente.list(),
+    refetchInterval: 20000,
   });
 
   const { data: interacoes = [] } = useQuery({
     queryKey: ['interacoes'],
     queryFn: () => base44.entities.Interacao.list(),
+    refetchInterval: 20000,
   });
 
   const sacados = React.useMemo(() => 
