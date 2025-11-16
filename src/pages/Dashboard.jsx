@@ -1,4 +1,3 @@
-
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -16,7 +15,7 @@ export default function Dashboard() {
   const { data: cedentes = [], isLoading: loadingCedentes } = useQuery({
     queryKey: ["cedentes"],
     queryFn: () => base44.entities.Cedente.list(),
-    refetchInterval: 20000, // Atualização a cada 20 segundos
+    refetchInterval: 20000,
   });
 
   const { data: sacados = [] } = useQuery({
@@ -64,7 +63,6 @@ export default function Dashboard() {
     [titulos]
   );
 
-  // Contabilizar parcelas em atraso em tempo real
   const parcelasAtrasadas = React.useMemo(() => {
     const hoje = new Date();
     return parcelas.filter(p => {
@@ -80,7 +78,6 @@ export default function Dashboard() {
     return parcelasAtrasadas.reduce((sum, p) => sum + (p.valor || 0), 0);
   }, [parcelasAtrasadas]);
 
-  // Adicionar valor de parcelas atrasadas ao valor total em aberto
   const valorTotalAberto = metricasTitulos.valorAberto + valorParcelasAtrasadas;
 
   const interacoesPorCedente = React.useMemo(() => {
@@ -93,6 +90,17 @@ export default function Dashboard() {
     });
     return mapa;
   }, [interacoes]);
+
+  const sacadosPorCedente = React.useMemo(() => {
+    const mapa = new Map();
+    sacados.forEach((s) => {
+      if (!s.cedente_id) return;
+      const existentes = mapa.get(s.cedente_id) ?? [];
+      existentes.push(s);
+      mapa.set(s.cedente_id, existentes);
+    });
+    return mapa;
+  }, [sacados]);
 
   const cedentesRisco = React.useMemo(
     () =>
@@ -128,8 +136,19 @@ export default function Dashboard() {
     () =>
       metricasCedentes.cedentesEnriquecidos
         .filter((c) => {
-          const percLimite = c.percentual_limite_utilizado || 0;
-          const percSacadosSaudaveis = c.percentual_sacados_saudaveis || 0;
+          const titulosCedente = titulos.filter(t => t.cedente_id === c.id);
+          const valorEmAberto = titulosCedente
+            .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
+            .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+          
+          const percLimite = c.limite_credito > 0
+            ? (valorEmAberto / c.limite_credito) * 100
+            : 0;
+
+          const sacadosCedente = sacadosPorCedente.get(c.id) ?? [];
+          const temSacadoSaudavel = sacadosCedente.some(s => 
+            s.flag_saudavel || s.flag_sacado_saudavel || s.health_sacado === 'Saudável'
+          );
 
           const interacoesCedente = interacoesPorCedente.get(c.id) ?? [];
 
@@ -137,17 +156,19 @@ export default function Dashboard() {
             c.status_atividade === "Ativo" &&
             !c.limite_bloqueado &&
             percLimite < 100 &&
-            percSacadosSaudaveis > 0 &&
+            temSacadoSaudavel &&
             interacoesCedente.length >= 1
           );
         })
         .sort((a, b) => {
-          const scoreA = (a.percentual_sacados_saudaveis || 0);
-          const scoreB = (b.percentual_sacados_saudaveis || 0);
-          return scoreB - scoreA;
+          const sacadosA = sacadosPorCedente.get(a.id) ?? [];
+          const sacadosB = sacadosPorCedente.get(b.id) ?? [];
+          const saudaveisA = sacadosA.filter(s => s.flag_saudavel || s.flag_sacado_saudavel || s.health_sacado === 'Saudável').length;
+          const saudaveisB = sacadosB.filter(s => s.flag_saudavel || s.flag_sacado_saudavel || s.health_sacado === 'Saudável').length;
+          return saudaveisB - saudaveisA;
         })
         .slice(0, 5),
-    [metricasCedentes.cedentesEnriquecidos, interacoesPorCedente]
+    [metricasCedentes.cedentesEnriquecidos, titulos, sacadosPorCedente, interacoesPorCedente]
   );
 
   return (
