@@ -67,7 +67,7 @@ export default function Cedentes() {
     queryFn: () => base44.entities.Interacao.list(),
   });
 
-  const cedentes = React.useMemo(() => recalcularHealthCedentes(cedentesRaw), [cedentesRaw]);
+  const cedentes = React.useMemo(() => recalcularHealthCedentes(cedentesRaw, sacados), [cedentesRaw, sacados]);
 
   // Calcular total de sacados críticos considerando a regra de >2 interações críticas
   const totalSacadosCriticos = React.useMemo(() => {
@@ -188,12 +188,9 @@ export default function Cedentes() {
               <CardContent className="p-6 relative z-10">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-red-100 text-sm font-medium">Sacados Críticos</p>
+                    <p className="text-red-100 text-sm font-medium">Críticos</p>
                     <p className="text-4xl font-bold mt-1">
-                      {percentualSacadosCriticos.toFixed(0)}%
-                    </p>
-                    <p className="text-red-100 text-xs mt-1">
-                      {totalSacadosCriticos} de {totalSacados}
+                      {cedentes.filter(c => c.health_cedente === 'Crítico').length}
                     </p>
                   </div>
                   <AlertTriangle className="w-12 h-12 text-white opacity-30" />
@@ -260,6 +257,11 @@ export default function Cedentes() {
                                 <Badge className={`${healthColors[cedente.health_cedente]} border-0 shadow-lg px-4 py-1.5 text-sm font-semibold`}>
                                   {cedente.health_cedente}
                                 </Badge>
+                                {cedente.limite_bloqueado && (
+                                  <Badge className="bg-rose-600 text-white border-0 shadow-lg px-3 py-1">
+                                    🔒 Limite Bloqueado
+                                  </Badge>
+                                )}
                                 <Badge variant="outline" className="border-2 border-slate-300 text-slate-700 px-3 py-1">
                                   {cedente.arquetipo_sugerido}
                                 </Badge>
