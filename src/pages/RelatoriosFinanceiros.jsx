@@ -134,18 +134,21 @@ export default function RelatoriosFinanceiros() {
       .filter(t => t.status === 'Pago')
       .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
     
+    // Calcular valor em atraso (títulos + parcelas)
+    const valorTitulosAtrasados = titulosFiltrados
+      .filter(t => t.status === 'Em Atraso')
+      .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    
+    const valorEmAtraso = valorTitulosAtrasados + valorParcelasAtrasadas;
+    
+    // Contabilizar itens atrasados
     const titulosAtrasadosCount = titulosFiltrados.filter(t => t.status === 'Em Atraso').length;
     const totalItensAtrasados = titulosAtrasadosCount + parcelasAtrasadas.length;
     
-    // The denominator should represent the total items considered, either titles or parcels.
-    // If a title has multiple parcels, and some are atrasadas, it complicates simple counts.
-    // Assuming 'totalTitulos' is the count of *filtered titles* and `parcelasAtrasadas.length`
-    // is the count of *overdue parcels*.
-    // The instruction implies summing these counts for the denominator.
-    const totalItensConsideradosParaInadimplencia = totalTitulos + parcelasAtrasadas.length;
-
-    const taxaInadimplencia = totalItensConsideradosParaInadimplencia > 0 
-      ? (totalItensAtrasados / totalItensConsideradosParaInadimplencia) * 100 
+    // Taxa de inadimplência baseada em VALOR (não em quantidade)
+    // Mesma lógica que a tela de Títulos: títulos/parcelas com status 'Em Atraso'
+    const taxaInadimplencia = valorAberto > 0 
+      ? (valorEmAtraso / valorAberto) * 100 
       : 0;
 
     return {
