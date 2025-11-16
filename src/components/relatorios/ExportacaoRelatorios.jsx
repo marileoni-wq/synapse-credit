@@ -143,11 +143,13 @@ export default function ExportacaoRelatorios({ titulos, metricas, filtros }) {
       const url = URL.createObjectURL(blob);
       const printWindow = window.open(url, '_blank');
       
-      printWindow.addEventListener('load', () => {
-        setTimeout(() => {
-          printWindow.print();
-        }, 500);
-      });
+      if (printWindow) {
+        printWindow.onload = () => {
+          setTimeout(() => {
+            printWindow.print();
+          }, 500);
+        };
+      }
 
       toast.success('Preparando PDF para impressão...');
     } catch (error) {
