@@ -1,5 +1,3 @@
-page sacados:
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -68,7 +66,6 @@ export default function Sacados() {
     mutationFn: async (sacado) => {
       await excluirSacadoComConsistencia(sacado, titulos, cedentes);
       
-      // Recalcular sacados críticos do cedente
       if (sacado.cedente_id) {
         await recalcularSacadosCriticos(sacado.cedente_id);
       }

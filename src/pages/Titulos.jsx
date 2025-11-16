@@ -29,36 +29,7 @@ import { formatarValor, formatarDataBR } from "@/components/utils/formatters";
 import { excluirTituloComConsistencia } from "@/components/utils/consistenciaDados";
 import { toast } from "sonner";
 
-type StatusTitulo = "Pago" | "Aberto" | "Em Atraso" | "Cancelado";
-
-type Titulo = {
-  id: string;
-  numero_titulo: string;
-  status: StatusTitulo;
-  valor_nominal: number;
-  data_vencimento: string;
-  cedente_id: string;
-  sacado_id: string;
-  atraso_dias?: number;
-};
-
-type Cedente = {
-  id: string;
-  nome: string;
-};
-
-type Sacado = {
-  id: string;
-  nome: string;
-};
-
-type TituloEnriquecido = Titulo & {
-  cedente_nome: string;
-  sacado_nome: string;
-  diasParaVencer: number;
-};
-
-const statusColors: Record<StatusTitulo, string> = {
+const statusColors = {
   Pago: "bg-emerald-500 text-white shadow-emerald-500/20",
   Aberto: "bg-blue-500 text-white shadow-blue-500/20",
   "Em Atraso": "bg-rose-500 text-white shadow-rose-500/20",
@@ -68,30 +39,26 @@ const statusColors: Record<StatusTitulo, string> = {
 export default function Titulos() {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusTitulo | "todos">(
-    "todos"
-  );
-  const [tituloExcluindo, setTituloExcluindo] = useState<TituloEnriquecido | null>(
-    null
-  );
+  const [statusFilter, setStatusFilter] = useState("todos");
+  const [tituloExcluindo, setTituloExcluindo] = useState(null);
 
-  const { data: titulos = [], isLoading: isTitulosLoading } = useQuery<Titulo[]>({
+  const { data: titulos = [], isLoading: isTitulosLoading } = useQuery({
     queryKey: ["titulos"],
     queryFn: () => base44.entities.Titulo.list("-data_vencimento"),
   });
 
-  const { data: cedentes = [], isLoading: isCedentesLoading } = useQuery<Cedente[]>({
+  const { data: cedentes = [], isLoading: isCedentesLoading } = useQuery({
     queryKey: ["cedentes"],
     queryFn: () => base44.entities.Cedente.list(),
   });
 
-  const { data: sacados = [], isLoading: isSacadosLoading } = useQuery<Sacado[]>({
+  const { data: sacados = [], isLoading: isSacadosLoading } = useQuery({
     queryKey: ["sacados"],
     queryFn: () => base44.entities.Sacado.list(),
   });
 
   const excluirTituloMutation = useMutation({
-    mutationFn: async (titulo: TituloEnriquecido) => {
+    mutationFn: async (titulo) => {
       await excluirTituloComConsistencia(titulo, cedentes, sacados, titulos);
     },
     onSuccess: () => {
@@ -101,13 +68,13 @@ export default function Titulos() {
       toast.success("Título excluído e métricas atualizadas!");
       setTituloExcluindo(null);
     },
-    onError: (error: any) => {
+    onError: (error) => {
       toast.error(error?.message || "Erro ao excluir título");
       setTituloExcluindo(null);
     },
   });
 
-  const titulosEnriquecidos: TituloEnriquecido[] = titulos.map((t) => {
+  const titulosEnriquecidos = titulos.map((t) => {
     const cedente = cedentes.find((c) => c.id === t.cedente_id);
     const sacado = sacados.find((s) => s.id === t.sacado_id);
     const hoje = new Date();
@@ -219,9 +186,7 @@ export default function Titulos() {
               </div>
               <Select
                 value={statusFilter}
-                onValueChange={(value) =>
-                  setStatusFilter(value as StatusTitulo | "todos")
-                }
+                onValueChange={setStatusFilter}
               >
                 <SelectTrigger className="h-12 border-slate-200">
                   <SelectValue placeholder="Status" />
@@ -266,7 +231,7 @@ export default function Titulos() {
                                 {titulo.status}
                               </Badge>
                               {titulo.status === "Em Atraso" &&
-                                (titulo.atraso_dias ?? 0) > 0 && (
+                                (titulo.atraso_dias || 0) > 0 && (
                                   <Badge className="bg-red-100 text-red-800 px-3 py-1">
                                     {titulo.atraso_dias} dias de atraso
                                   </Badge>
