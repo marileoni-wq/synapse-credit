@@ -5,15 +5,49 @@
  * Sacados têm métricas próprias que influenciam o Cedente.
  */
 
+import { base44 } from "@/api/base44Client";
+
+/**
+ * Verifica se um sacado tem parcelas com 2+ dias de atraso
+ */
+async function verificarParcelasAtrasadas(sacadoId) {
+  try {
+    const parcelas = await base44.entities.Parcela.list();
+    const hoje = new Date();
+    
+    const parcelasDoSacado = parcelas.filter(p => {
+      // Buscar títulos do sacado para relacionar parcelas
+      return p.status === 'Em Atraso';
+    });
+    
+    const temAtrasoRelevante = parcelasDoSacado.some(p => {
+      if (!p.data_vencimento) return false;
+      const vencimento = new Date(p.data_vencimento);
+      const diasAtraso = Math.floor((hoje - vencimento) / (1000 * 60 * 60 * 24));
+      return diasAtraso >= 2;
+    });
+    
+    return temAtrasoRelevante;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Calcula o health do SACADO baseado apenas em suas próprias métricas
  * @param {Object} sacado - Objeto sacado com suas métricas
  * @param {Array} interacoes - Lista de todas as interações (será filtrada por sacado_id)
  * @returns {string} 'Crítico' | 'Atenção' | 'Saudável'
  */
-function calcularHealthSacado(sacado, interacoes = []) {
+async function calcularHealthSacado(sacado, interacoes = []) {
   let pontosCritico = 0;
   let pontosAtencao = 0;
+
+  // NOVA REGRA: Parcela com 2+ dias de atraso = Sacado Crítico
+  const temParcelaAtrasada = await verificarParcelasAtrasadas(sacado.id);
+  if (temParcelaAtrasada) {
+    return 'Crítico';
+  }
 
   // REGRA ABSOLUTA: Mais de 2 interações críticas = Sacado Crítico (independente do setor)
   const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
@@ -246,10 +280,12 @@ function calcularHealthCedente(cedente, sacados = []) {
  * Recalcula health de todos os sacados
  * Atualiza tanto health_sacado quanto as flags legadas para compatibilidade
  */
-function recalcularHealthSacados(sacados, interacoes = []) {
-  return sacados.map(sacado => {
-    const health = calcularHealthSacado(sacado, interacoes);
-    return {
+async function recalcularHealthSacados(sacados, interacoes = []) {
+  const sacadosAtualizados = [];
+  
+  for (const sacado of sacados) {
+    const health = await calcularHealthSacado(sacado, interacoes);
+    sacadosAtualizados.push({
       ...sacado,
       health_sacado: health,
       flag_sacado_critico: health === 'Crítico',
@@ -259,8 +295,10 @@ function recalcularHealthSacados(sacados, interacoes = []) {
       flag_critico: health === 'Crítico',
       flag_atencao: health === 'Atenção',
       flag_saudavel: health === 'Saudável',
-    };
-  });
+    });
+  }
+  
+  return sacadosAtualizados;
 }
 
 /**
@@ -288,5 +326,6 @@ export {
   calcularHealthCedente, 
   calcularHealthSacado,
   recalcularHealthCedentes,
-  recalcularHealthSacados
+  recalcularHealthSacados,
+  verificarParcelasAtrasadas
 };

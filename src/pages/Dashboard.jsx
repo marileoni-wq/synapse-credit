@@ -1,3 +1,4 @@
+
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -42,6 +43,12 @@ export default function Dashboard() {
     refetchInterval: 30000,
   });
 
+  const { data: parcelas = [] } = useQuery({
+    queryKey: ["parcelas"],
+    queryFn: () => base44.entities.Parcela.list(),
+    refetchInterval: 30000,
+  });
+
   const metricasCedentes = React.useMemo(
     () => calcularMetricasCedentes(cedentes, sacados, interacoes),
     [cedentes, sacados, interacoes]
@@ -56,6 +63,25 @@ export default function Dashboard() {
     () => calcularMetricasTitulos(titulos),
     [titulos]
   );
+
+  // Contabilizar parcelas em atraso em tempo real
+  const parcelasAtrasadas = React.useMemo(() => {
+    const hoje = new Date();
+    return parcelas.filter(p => {
+      if (p.status !== 'Em Atraso') return false;
+      if (!p.data_vencimento) return false;
+      const vencimento = new Date(p.data_vencimento);
+      const diasAtraso = Math.floor((hoje.getTime() - vencimento.getTime()) / (1000 * 60 * 60 * 24));
+      return diasAtraso >= 2;
+    });
+  }, [parcelas]);
+
+  const valorParcelasAtrasadas = React.useMemo(() => {
+    return parcelasAtrasadas.reduce((sum, p) => sum + (p.valor || 0), 0);
+  }, [parcelasAtrasadas]);
+
+  // Adicionar valor de parcelas atrasadas ao valor total em aberto
+  const valorTotalAberto = metricasTitulos.valorAberto + valorParcelasAtrasadas;
 
   const interacoesPorCedente = React.useMemo(() => {
     const mapa = new Map();
@@ -155,10 +181,10 @@ export default function Dashboard() {
                   Valor em Aberto
                 </p>
                 <p className="text-3xl font-bold mb-1">
-                  {formatarValor(metricasTitulos.valorAberto)}
+                  {formatarValor(valorTotalAberto)}
                 </p>
                 <p className="text-blue-100 text-sm">
-                  {metricasTitulos.titulosAbertos + metricasTitulos.titulosAtrasados} títulos
+                  {metricasTitulos.titulosAbertos + metricasTitulos.titulosAtrasados} títulos + {parcelasAtrasadas.length} parcelas
                 </p>
               </div>
             </div>

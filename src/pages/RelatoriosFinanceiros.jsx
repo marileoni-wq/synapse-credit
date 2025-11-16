@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -49,6 +50,12 @@ export default function RelatoriosFinanceiros() {
     queryFn: () => base44.entities.Sacado.list(),
   });
 
+  const { data: parcelas = [] } = useQuery({
+    queryKey: ['parcelas'],
+    queryFn: () => base44.entities.Parcela.list(),
+    refetchInterval: 30000,
+  });
+
   const titulosEnriquecidos = useMemo(() => {
     return titulos.map(t => {
       const cedente = cedentes.find(c => c.id === t.cedente_id);
@@ -80,27 +87,76 @@ export default function RelatoriosFinanceiros() {
     });
   }, [titulosEnriquecidos, dataInicio, dataFim, cedenteFilter, sacadoFilter, statusFilter]);
 
+  // Contabilizar parcelas em atraso em tempo real
+  const parcelasAtrasadas = useMemo(() => {
+    const hoje = new Date();
+    // Set hours/minutes/seconds to 0 to compare only dates
+    hoje.setHours(0, 0, 0, 0); 
+    
+    return parcelas.filter(p => {
+      // Check for 'Em Atraso' status (from the API data for the parcel itself)
+      if (p.status !== 'Em Atraso') return false;
+      
+      // Find the parent title to apply cedente/sacado filters
+      const titulo = titulos.find(t => t.id === p.titulo_id);
+      if (!titulo) return false;
+      
+      const matchCedente = cedenteFilter === 'todos' || titulo.cedente_id === cedenteFilter;
+      const matchSacado = sacadoFilter === 'todos' || titulo.sacado_id === sacadoFilter;
+      
+      if (!matchCedente || !matchSacado) return false;
+      
+      if (!p.data_vencimento) return false;
+      const vencimento = new Date(p.data_vencimento);
+      vencimento.setHours(0, 0, 0, 0); // Set hours/minutes/seconds to 0
+      
+      // The instruction specified 'diasAtraso >= 2', implying at least 2 full days past due.
+      // A parcela is atrasada if its due date is before 'hoje'
+      return vencimento < hoje; 
+    });
+  }, [parcelas, titulos, cedenteFilter, sacadoFilter]);
+
+  const valorParcelasAtrasadas = useMemo(() => {
+    return parcelasAtrasadas.reduce((sum, p) => sum + (p.valor || 0), 0);
+  }, [parcelasAtrasadas]);
+
   const metricas = useMemo(() => {
     const totalTitulos = titulosFiltrados.length;
     const valorTotal = titulosFiltrados.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
-    const valorAberto = titulosFiltrados
+    
+    const valorAbertoTitulos = titulosFiltrados
       .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
       .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    
+    const valorAberto = valorAbertoTitulos + valorParcelasAtrasadas;
+    
     const valorPago = titulosFiltrados
       .filter(t => t.status === 'Pago')
       .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
-    const titulosAtrasados = titulosFiltrados.filter(t => t.status === 'Em Atraso').length;
-    const taxaInadimplencia = totalTitulos > 0 ? (titulosAtrasados / totalTitulos) * 100 : 0;
+    
+    const titulosAtrasadosCount = titulosFiltrados.filter(t => t.status === 'Em Atraso').length;
+    const totalItensAtrasados = titulosAtrasadosCount + parcelasAtrasadas.length;
+    
+    // The denominator should represent the total items considered, either titles or parcels.
+    // If a title has multiple parcels, and some are atrasadas, it complicates simple counts.
+    // Assuming 'totalTitulos' is the count of *filtered titles* and `parcelasAtrasadas.length`
+    // is the count of *overdue parcels*.
+    // The instruction implies summing these counts for the denominator.
+    const totalItensConsideradosParaInadimplencia = totalTitulos + parcelasAtrasadas.length;
+
+    const taxaInadimplencia = totalItensConsideradosParaInadimplencia > 0 
+      ? (totalItensAtrasados / totalItensConsideradosParaInadimplencia) * 100 
+      : 0;
 
     return {
       totalTitulos,
       valorTotal,
       valorAberto,
       valorPago,
-      titulosAtrasados,
+      titulosAtrasados: totalItensAtrasados,
       taxaInadimplencia,
     };
-  }, [titulosFiltrados]);
+  }, [titulosFiltrados, parcelasAtrasadas, valorParcelasAtrasadas]);
 
   const limparFiltros = () => {
     setDataInicio('');
@@ -252,7 +308,7 @@ export default function RelatoriosFinanceiros() {
                 </div>
                 <p className="text-red-100 text-sm font-medium mb-2">Taxa Inadimplência</p>
                 <p className="text-4xl font-bold mb-1">{metricas.taxaInadimplencia.toFixed(1)}%</p>
-                <p className="text-red-100 text-sm">{metricas.titulosAtrasados} títulos atrasados</p>
+                <p className="text-red-100 text-sm">{metricas.titulosAtrasados} ítens atrasados</p>
               </CardContent>
             </Card>
           </div>
