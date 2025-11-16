@@ -57,16 +57,36 @@ export default function RelatoriosFinanceiros() {
   });
 
   const titulosEnriquecidos = useMemo(() => {
+    // Mapear títulos que têm parcelas atrasadas
+    const hoje = new Date();
+    const parcelasAtrasadasPorTitulo = parcelas.filter(p => {
+      if (p.status !== 'Em Atraso') return false;
+      if (!p.data_vencimento) return false;
+      const vencimento = new Date(p.data_vencimento);
+      const diasAtraso = Math.floor((hoje - vencimento) / (1000 * 60 * 60 * 24));
+      return diasAtraso >= 2;
+    });
+    
+    const titulosComParcelasAtrasadas = new Set(parcelasAtrasadasPorTitulo.map(p => p.titulo_id));
+
     return titulos.map(t => {
       const cedente = cedentes.find(c => c.id === t.cedente_id);
       const sacado = sacados.find(s => s.id === t.sacado_id);
+      
+      // Se o título tem parcelas atrasadas, mudar o status para "Em Atraso"
+      let statusFinal = t.status;
+      if (titulosComParcelasAtrasadas.has(t.id) && t.status !== 'Pago' && t.status !== 'Cancelado') {
+        statusFinal = 'Em Atraso';
+      }
+      
       return {
         ...t,
+        status: statusFinal,
         cedente_nome: cedente?.nome || 'N/A',
         sacado_nome: sacado?.nome || 'N/A',
       };
     });
-  }, [titulos, cedentes, sacados]);
+  }, [titulos, cedentes, sacados, parcelas]);
 
   const titulosFiltrados = useMemo(() => {
     return titulosEnriquecidos.filter(t => {
