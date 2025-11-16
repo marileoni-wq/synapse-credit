@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -107,6 +108,10 @@ export default function Titulos() {
     .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
     .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
 
+  const valorEmAtraso = titulosFiltrados
+    .filter(t => t.status === 'Em Atraso')
+    .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+
   const handleAlertasParcelas = (alertas) => {
     if (alertas.length > 0) {
       setAlertasPreditivos(alertas);
@@ -135,7 +140,7 @@ export default function Titulos() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm overflow-hidden relative group hover:shadow-2xl transition-all duration-300">
               <div className="absolute top-0 right-0 w-24 h-24 bg-slate-100 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform"></div>
               <CardContent className="p-6 relative z-10">
@@ -155,10 +160,18 @@ export default function Titulos() {
             <Card className="border-0 shadow-xl bg-gradient-to-br from-rose-500 to-red-600 text-white overflow-hidden relative">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
               <CardContent className="p-6 relative z-10">
-                <p className="text-red-100 text-sm font-medium mb-2">Em Atraso</p>
+                <p className="text-red-100 text-sm font-medium mb-2">Qtd em Atraso</p>
                 <p className="text-4xl font-bold">
                   {titulosFiltrados.filter(t => t.status === 'Em Atraso').length}
                 </p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+              <CardContent className="p-6 relative z-10">
+                <p className="text-orange-100 text-sm font-medium mb-2">Valor em Atraso</p>
+                <p className="text-3xl font-bold">{formatarValor(valorEmAtraso)}</p>
               </CardContent>
             </Card>
           </div>
