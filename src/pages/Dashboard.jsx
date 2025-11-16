@@ -300,15 +300,15 @@ export default function Dashboard() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-50">
       <div className="p-6 md:p-8">
         <div className="max-w-7xl mx-auto space-y-8">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 mb-10">
             <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-700 flex items-center justify-center shadow-2xl shadow-indigo-500/30">
               <TrendingUp className="w-8 h-8 text-white" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold text-slate-900 tracking-tight">
+              <h1 className="text-4xl font-bold text-slate-900 tracking-tight mb-3">
                 Dashboard Executivo
               </h1>
-              <p className="text-slate-600 mt-1">
+              <p className="text-slate-600 text-lg">
                 Visão consolidada: Crédito, Relacionamento e Risco
               </p>
             </div>
