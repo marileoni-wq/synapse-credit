@@ -58,21 +58,23 @@ export default function NotasTimeline({ tipoEntidade, entidadeId, entidadeNome }
 
   const { data: user } = useQuery({
     queryKey: ['user'],
-    queryFn: () => base44.auth.me(),
+    queryFn: async () => await base44.auth.me(),
   });
 
-  const { data: notas = [] } = useQuery({
+  const { data: notas = [], isLoading } = useQuery({
     queryKey: ['notas', tipoEntidade, entidadeId],
-    queryFn: () => 
-      base44.entities.Nota.filter(
+    queryFn: async () => {
+      const result = await base44.entities.Nota.filter(
         { tipo_entidade: tipoEntidade, entidade_id: entidadeId },
         '-created_date'
-      ),
+      );
+      return result || [];
+    },
     enabled: !!entidadeId,
   });
 
   const criarNotaMutation = useMutation({
-    mutationFn: (data) => base44.entities.Nota.create(data),
+    mutationFn: async (data) => await base44.entities.Nota.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notas'] });
       toast.success('Nota adicionada com sucesso!');
@@ -106,6 +108,16 @@ export default function NotasTimeline({ tipoEntidade, entidadeId, entidadeNome }
   };
 
   const notasVisiveis = notas.filter(podeVer);
+
+  if (isLoading) {
+    return (
+      <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+        <CardContent className="p-6">
+          <p className="text-slate-400 text-center">Carregando notas...</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
