@@ -47,6 +47,22 @@ export default function UploadPDFTitulo({ onCancel }) {
         valor_em_aberto: valorEmAberto
       });
       
+      // Criar parcelas se houver
+      if (data.parcelas && data.parcelas.length > 0) {
+        const parcelasParaCriar = data.parcelas.map(p => ({
+          titulo_id: titulo.id,
+          numero_parcela: p.numero_parcela,
+          valor: p.valor,
+          data_vencimento: p.data_vencimento,
+          status: 'Aberta',
+          dias_ate_vencimento: Math.ceil((new Date(p.data_vencimento) - new Date()) / (1000 * 60 * 60 * 24))
+        }));
+        
+        await Promise.all(
+          parcelasParaCriar.map(parcela => base44.entities.Parcela.create(parcela))
+        );
+      }
+      
       const cedente = cedentes.find(c => c.id === data.cedente_id);
       if (cedente) {
         const novoValorAberto = (cedente.valor_em_aberto || 0) + valorEmAberto;
@@ -114,7 +130,8 @@ export default function UploadPDFTitulo({ onCancel }) {
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
-      toast.success('Título cadastrado com sucesso!');
+      queryClient.invalidateQueries({ queryKey: ['parcelas'] });
+      toast.success('Título e parcelas cadastrados com sucesso!');
       onCancel();
     },
     onError: () => {
@@ -163,6 +180,7 @@ export default function UploadPDFTitulo({ onCancel }) {
         IMPORTANTE: As datas devem ser extraídas EXATAMENTE como aparecem no documento. NÃO altere o dia.
         
         Se houver múltiplas parcelas, extraia todas com seus respectivos valores e vencimentos EXATOS.
+        Para cada parcela extraia: número da parcela (ex: 1/3, 2/3), valor e data de vencimento.
       `;
 
       const response = await base44.integrations.Core.InvokeLLM({
@@ -184,7 +202,7 @@ export default function UploadPDFTitulo({ onCancel }) {
               items: {
                 type: "object",
                 properties: {
-                  numero_parcela: { type: "string" },
+                  numero_parcela: { type: "number" },
                   valor: { type: "number" },
                   data_vencimento: { type: "string" }
                 }
@@ -318,6 +336,17 @@ export default function UploadPDFTitulo({ onCancel }) {
       return;
     }
 
+    // Preparar parcelas selecionadas
+    const parcelasSelecionadasData = dadosExtraidos?.parcelas && parcelasSelecionadas.length > 0
+      ? dadosExtraidos.parcelas
+          .filter((_, idx) => parcelasSelecionadas.includes(idx))
+          .map(p => ({
+            numero_parcela: p.numero_parcela,
+            valor: p.valor,
+            data_vencimento: p.data_vencimento
+          }))
+      : [];
+
     criarTituloMutation.mutate({
       numero_titulo: numeroTitulo,
       cedente_id: cedenteId,
@@ -334,6 +363,7 @@ export default function UploadPDFTitulo({ onCancel }) {
       flag_pago_com_atraso: false,
       flag_aberto_atrasado: false,
       interacao_ponderada: 0,
+      parcelas: parcelasSelecionadasData
     });
   };
 
@@ -411,7 +441,7 @@ export default function UploadPDFTitulo({ onCancel }) {
                     <label key={idx} className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${parcelasSelecionadas.includes(idx) ? 'bg-blue-100 border-blue-400' : 'bg-white border-blue-200 hover:border-blue-300'}`}>
                       <Checkbox checked={parcelasSelecionadas.includes(idx)} onCheckedChange={() => handleToggleParcela(idx)} />
                       <div className="flex-1">
-                        <p className="font-semibold text-sm text-slate-900">{p.numero_parcela}</p>
+                        <p className="font-semibold text-sm text-slate-900">Parcela {p.numero_parcela}</p>
                         <div className="flex items-center gap-4 mt-1 text-xs text-slate-600">
                           <span>{formatarValor(p.valor)}</span>
                           <span>Vencimento: {formatarDataBR(p.data_vencimento)}</span>
