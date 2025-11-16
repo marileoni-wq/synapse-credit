@@ -1,0 +1,209 @@
+import React, { useMemo } from "react";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { TrendingUp, Users, Building2, AlertTriangle, DollarSign, MessageSquare, CheckSquare, Bell } from "lucide-react";
+import { formatarValor } from "@/components/utils/formatters";
+import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+
+const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+
+export default function DashboardConsolidado({ cedentes, sacados, titulos, interacoes, alertas, notas, tarefas }) {
+  const kpis = useMemo(() => {
+    const totalCedentes = cedentes.length;
+    const cedentesCriticos = cedentes.filter(c => c.health_cedente === 'Crítico').length;
+    
+    const totalSacados = sacados.length;
+    const sacadosCriticos = sacados.filter(s => s.health_sacado === 'Crítico' || s.flag_sacado_critico).length;
+    
+    const valorEmAberto = titulos
+      .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
+      .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    
+    const titulosAtrasados = titulos.filter(t => t.status === 'Em Atraso').length;
+    const taxaInadimplencia = titulos.length > 0 ? (titulosAtrasados / titulos.length) * 100 : 0;
+    
+    const interacoesCriticas = interacoes.filter(i => i.e_critica).length;
+    const alertasAtivos = alertas.filter(a => ['Novo', 'Em Andamento'].includes(a.status)).length;
+    
+    const tarefasPendentes = tarefas.filter(t => t.status === 'Pendente').length;
+    const notasRecentes = notas.filter(n => {
+      const dias = (new Date() - new Date(n.created_date)) / (1000 * 60 * 60 * 24);
+      return dias <= 30;
+    }).length;
+
+    return {
+      totalCedentes,
+      cedentesCriticos,
+      percCedentesCriticos: totalCedentes > 0 ? (cedentesCriticos / totalCedentes) * 100 : 0,
+      totalSacados,
+      sacadosCriticos,
+      percSacadosCriticos: totalSacados > 0 ? (sacadosCriticos / totalSacados) * 100 : 0,
+      valorEmAberto,
+      titulosAtrasados,
+      taxaInadimplencia,
+      interacoesCriticas,
+      alertasAtivos,
+      tarefasPendentes,
+      notasRecentes,
+    };
+  }, [cedentes, sacados, titulos, interacoes, alertas, notas, tarefas]);
+
+  const distribuicaoHealth = useMemo(() => {
+    const healthCounts = {
+      'Saudável': cedentes.filter(c => c.health_cedente === 'Saudável').length,
+      'Atenção': cedentes.filter(c => c.health_cedente === 'Atenção').length,
+      'Crítico': cedentes.filter(c => c.health_cedente === 'Crítico').length,
+    };
+
+    return Object.entries(healthCounts).map(([name, value]) => ({ name, value }));
+  }, [cedentes]);
+
+  const topCedentesRisco = useMemo(() => {
+    return cedentes
+      .filter(c => c.health_cedente === 'Crítico' || c.health_cedente === 'Atenção')
+      .sort((a, b) => (b.media_indice_atrito || 0) - (a.media_indice_atrito || 0))
+      .slice(0, 10)
+      .map(c => ({
+        nome: c.nome.length > 20 ? c.nome.substring(0, 20) + '...' : c.nome,
+        atrito: c.media_indice_atrito || 0,
+        health: c.health_cedente,
+      }));
+  }, [cedentes]);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-3">
+              <Building2 className="w-8 h-8 opacity-80" />
+              <div className="text-right">
+                <p className="text-blue-100 text-xs font-medium">Cedentes</p>
+                <p className="text-3xl font-bold">{kpis.totalCedentes}</p>
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-blue-100">Críticos</span>
+              <span className="font-bold">{kpis.cedentesCriticos} ({kpis.percCedentesCriticos.toFixed(0)}%)</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-xl bg-gradient-to-br from-emerald-600 to-green-700 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-3">
+              <Users className="w-8 h-8 opacity-80" />
+              <div className="text-right">
+                <p className="text-emerald-100 text-xs font-medium">Sacados</p>
+                <p className="text-3xl font-bold">{kpis.totalSacados}</p>
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-emerald-100">Críticos</span>
+              <span className="font-bold">{kpis.sacadosCriticos} ({kpis.percSacadosCriticos.toFixed(0)}%)</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-3">
+              <DollarSign className="w-8 h-8 opacity-80" />
+              <div className="text-right">
+                <p className="text-orange-100 text-xs font-medium">Em Aberto</p>
+                <p className="text-2xl font-bold">{formatarValor(kpis.valorEmAberto)}</p>
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-orange-100">Inadimplência</span>
+              <span className="font-bold">{kpis.taxaInadimplencia.toFixed(1)}%</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-xl bg-gradient-to-br from-rose-500 to-red-600 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-3">
+              <AlertTriangle className="w-8 h-8 opacity-80" />
+              <div className="text-right">
+                <p className="text-red-100 text-xs font-medium">Alertas Ativos</p>
+                <p className="text-3xl font-bold">{kpis.alertasAtivos}</p>
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-red-100">Críticos</span>
+              <span className="font-bold">{kpis.interacoesCriticas}</span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-3 mb-2">
+              <MessageSquare className="w-5 h-5 text-purple-600" />
+              <h3 className="font-semibold text-slate-900">Comunicação Interna</h3>
+            </div>
+            <div className="space-y-3 mt-4">
+              <div className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
+                <span className="text-sm text-slate-700">Notas Recentes (30d)</span>
+                <span className="font-bold text-purple-600 text-lg">{kpis.notasRecentes}</span>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                <span className="text-sm text-slate-700">Tarefas Pendentes</span>
+                <span className="font-bold text-blue-600 text-lg">{kpis.tarefasPendentes}</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
+          <CardHeader>
+            <CardTitle className="text-lg">Distribuição Health - Cedentes</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={200}>
+              <PieChart>
+                <Pie
+                  data={distribuicaoHealth}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={80}
+                  fill="#8884d8"
+                  dataKey="value"
+                >
+                  {distribuicaoHealth.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
+        <CardHeader className="border-b border-slate-100">
+          <CardTitle className="text-lg flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 text-red-600" />
+            Top 10 Cedentes em Risco
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-6">
+          <ResponsiveContainer width="100%" height={400}>
+            <BarChart data={topCedentesRisco} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <XAxis type="number" stroke="#64748b" />
+              <YAxis type="category" dataKey="nome" width={150} stroke="#64748b" style={{ fontSize: 12 }} />
+              <Tooltip />
+              <Bar dataKey="atrito" fill="#ef4444" name="Índice Atrito" radius={[0, 8, 8, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
