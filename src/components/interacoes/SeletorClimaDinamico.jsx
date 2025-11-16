@@ -4,10 +4,10 @@ import { Smile, Meh, Frown, AlertTriangle } from "lucide-react";
 // Climas por área
 const CLIMAS_POR_AREA = {
   'CS': [
-    { nome: 'Suave', icon: Smile, color: 'green', descricao: 'Conversa produtiva e amigável' },
+    { nome: 'Suave', icon: Smile, color: 'green', descricao: 'Relacionamento positivo e construtivo' },
     { nome: 'Neutro', icon: Meh, color: 'slate', descricao: 'Interação profissional padrão' },
-    { nome: 'Tenso', icon: Frown, color: 'amber', descricao: 'Cliente demonstrou insatisfação' },
-    { nome: 'Crítico', icon: AlertTriangle, color: 'red', descricao: 'Situação delicada ou conflito' },
+    { nome: 'Tenso', icon: Frown, color: 'amber', descricao: 'Cliente demonstrou insatisfação ou preocupação' },
+    { nome: 'Crítico', icon: AlertTriangle, color: 'red', descricao: 'Reclamação grave ou risco de churn' },
   ],
   'Cobrança': [
     { nome: 'Suave', icon: Smile, color: 'green', descricao: 'Cliente receptivo à cobrança' },

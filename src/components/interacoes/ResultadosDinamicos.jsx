@@ -3,13 +3,18 @@ import React from 'react';
 const RESULTADOS_POR_AREA = {
   'CS': [
     "Resolvido no primeiro contato",
+    "Visita agendada",
+    "Follow-up agendado",
     "Em acompanhamento",
-    "Escalado para área técnica",
-    "Gerou melhoria no processo",
     "Cliente satisfeito com solução",
-    "Agendada reunião de follow-up",
-    "Cliente solicitou expansão",
+    "Reclamação registrada - em tratativa",
+    "Oportunidade comercial identificada",
+    "Cliente solicitou proposta de expansão",
+    "Mapeamento de necessidades concluído",
+    "Gerou ajuste em processo/atendimento",
+    "Escalado para gestão",
     "Cliente ameaçou encerrar relação",
+    "Relacionamento fortalecido",
   ],
   'Cobrança': [
     "Pagamento confirmado",
