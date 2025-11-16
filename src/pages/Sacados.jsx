@@ -258,7 +258,8 @@ export default function Sacados() {
                                 variant="outline"
                                 size="icon"
                                 onClick={(e) => {
-                                  e.stopPropagation();
+                                  e.preventDefault(); // Prevents default button behavior (e.g. form submission, though not applicable here, it's good practice)
+                                  e.stopPropagation(); // Stops the event from bubbling up to the Card's onClick
                                   setSacadoExcluindo(sacado);
                                 }}
                                 className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
