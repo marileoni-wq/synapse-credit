@@ -102,6 +102,7 @@ export const recalcularMetricasSacado = async (sacadoId) => {
 /**
  * Recalcula todas as métricas de sacados críticos para um CEDENTE
  * Considera health_sacado (não as flags legadas)
+ * VALOR EM ABERTO AGORA É CALCULADO DIRETAMENTE DOS TÍTULOS
  */
 export const recalcularMetricasCedente = async (cedenteId) => {
   const cedente = await base44.entities.Cedente.list().then(list => list.find(c => c.id === cedenteId));
@@ -109,6 +110,7 @@ export const recalcularMetricasCedente = async (cedenteId) => {
 
   const sacados = await base44.entities.Sacado.filter({ cedente_id: cedenteId });
   const interacoes = await base44.entities.Interacao.filter({ cedente_id: cedenteId });
+  const titulos = await base44.entities.Titulo.filter({ cedente_id: cedenteId });
 
   // Contar sacados por health_sacado
   const criticos = sacados.filter(s => s.health_sacado === 'Crítico' || s.flag_sacado_critico).length;
@@ -136,8 +138,11 @@ export const recalcularMetricasCedente = async (cedenteId) => {
     i.tipos_interacao?.some(t => t.includes('Conflito'))
   ).length;
 
-  // Calcular valor em aberto total
-  const valorEmAberto = sacados.reduce((sum, s) => sum + (s.valor_em_aberto || 0), 0);
+  // CORRIGIDO: Calcular valor em aberto diretamente dos TÍTULOS do cedente
+  const valorEmAberto = titulos
+    .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
+    .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+
   const percLimiteUtilizado = cedente.limite_credito > 0
     ? (valorEmAberto / cedente.limite_credito) * 100
     : 0;
@@ -185,7 +190,7 @@ export const excluirTituloComConsistencia = async (titulo, cedentes, sacados, ti
     await recalcularMetricasSacado(titulo.sacado_id);
   }
 
-  // 3. Recalcular métricas do cedente
+  // 3. Recalcular métricas do cedente (agora vai buscar títulos automaticamente)
   if (titulo.cedente_id) {
     await recalcularMetricasCedente(titulo.cedente_id);
   }
