@@ -6,15 +6,15 @@ import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { format } from "date-fns";
 
 import SeletorEntidades from "../components/interacoes/SeletorEntidades";
 import SeletorArea from "../components/interacoes/SeletorArea";
 import CheckboxGroupDinamico from "../components/interacoes/CheckboxGroupDinamico";
 import SeletorClimaDinamico from "../components/interacoes/SeletorClimaDinamico";
 import ResultadosDinamicos from "../components/interacoes/ResultadosDinamicos";
-import { Textarea } from "@/components/ui/textarea";
 
 export default function NovaInteracao() {
   const navigate = useNavigate();
