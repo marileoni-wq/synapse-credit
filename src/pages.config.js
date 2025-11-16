@@ -19,6 +19,7 @@ import VisitasEmLoco from './pages/VisitasEmLoco';
 import DetalhesSacado from './pages/DetalhesSacado';
 import MinhasTarefas from './pages/MinhasTarefas';
 import DashboardRelatorios from './pages/DashboardRelatorios';
+import UploadSerasa from './pages/UploadSerasa';
 import Layout from './Layout.jsx';
 
 
@@ -44,6 +45,7 @@ export const PAGES = {
     "DetalhesSacado": DetalhesSacado,
     "MinhasTarefas": MinhasTarefas,
     "DashboardRelatorios": DashboardRelatorios,
+    "UploadSerasa": UploadSerasa,
 }
 
 export const pagesConfig = {
