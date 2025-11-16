@@ -1,5 +1,3 @@
-page CadastrarSacados:
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -19,7 +17,6 @@ export default function CadastrarSacado() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  // Verificar permissão
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
@@ -88,7 +85,6 @@ export default function CadastrarSacado() {
     });
   };
 
-  // Verificar se usuário tem permissão
   const podeEditar = user?.setor === 'CS' || user?.setor === 'Operacional' || user?.is_admin;
 
   if (!podeEditar) {

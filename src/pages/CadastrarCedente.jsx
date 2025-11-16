@@ -1,5 +1,3 @@
-page CadastrarCedente:
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -21,7 +19,6 @@ export default function CadastrarCedente() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  // Verificar permissão
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
@@ -82,7 +79,6 @@ export default function CadastrarCedente() {
     });
   };
 
-  // Verificar se usuário tem permissão
   const podeEditar = user?.setor === 'CS' || user?.setor === 'Operacional' || user?.is_admin;
 
   if (!podeEditar) {

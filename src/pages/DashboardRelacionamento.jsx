@@ -1,5 +1,3 @@
-page DashboardRelacionamento: 
-
 import React, { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -12,8 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { BarChart, LineChart, TrendingUp, Users, AlertCircle, Target, CheckCircle, XCircle } from "lucide-react";
+import { BarChart, TrendingUp, Users, AlertCircle, Target, CheckCircle, XCircle } from "lucide-react";
 import { calcularMetricasEficiencia } from "@/components/utils/processarResultadosInteracao";
 
 import VisaoMacroCarteira from "../components/relacionamento/VisaoMacroCarteira";
