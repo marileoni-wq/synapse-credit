@@ -36,6 +36,7 @@ export default function Alertas() {
   const [tipoFilter, setTipoFilter] = useState('todos');
   const [prioridadeFilter, setPrioridadeFilter] = useState('todos');
   const [statusFilter, setStatusFilter] = useState('Novo');
+  const [cedenteFilter, setCedenteFilter] = useState('todos');
   const [alertaSelecionado, setAlertaSelecionado] = useState(null);
   const [prioridadeExcluir, setPrioridadeExcluir] = useState(null);
 
@@ -87,7 +88,8 @@ export default function Alertas() {
                        a.descricao?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchTipo = tipoFilter === 'todos' || a.tipo === tipoFilter;
     const matchPrioridade = prioridadeFilter === 'todos' || a.prioridade === prioridadeFilter;
-    return matchSearch && matchTipo && matchPrioridade;
+    const matchCedente = cedenteFilter === 'todos' || a.cedente_id === cedenteFilter;
+    return matchSearch && matchTipo && matchPrioridade && matchCedente;
   });
 
   const alertasPorPrioridade = {
@@ -150,7 +152,7 @@ export default function Alertas() {
 
           <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
             <CardContent className="p-5">
-              <div className="grid md:grid-cols-4 gap-4">
+              <div className="grid md:grid-cols-5 gap-4">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                   <Input
@@ -160,6 +162,19 @@ export default function Alertas() {
                     className="pl-11 h-12 border-slate-200 focus:border-red-500 focus:ring-red-500"
                   />
                 </div>
+                <Select value={cedenteFilter} onValueChange={setCedenteFilter}>
+                  <SelectTrigger className="h-12 border-slate-200">
+                    <SelectValue placeholder="Cedente" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Todos os cedentes</SelectItem>
+                    {cedentes.map((cedente) => (
+                      <SelectItem key={cedente.id} value={cedente.id}>
+                        {cedente.nome}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Select value={tipoFilter} onValueChange={setTipoFilter}>
                   <SelectTrigger className="h-12 border-slate-200">
                     <SelectValue placeholder="Tipo de alerta" />

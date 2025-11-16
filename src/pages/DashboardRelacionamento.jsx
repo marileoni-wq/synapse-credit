@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -74,10 +75,18 @@ export default function DashboardRelacionamento() {
     [interacoesFiltradas, periodoFilter]
   );
 
-  const cedentesComAlertasAtivos = alertas
-    .filter(a => a.status === 'Novo' || a.status === 'Em Andamento')
-    .map(a => a.cedente_id)
-    .filter((v, i, a) => a.indexOf(v) === i).length;
+  // Contar cedentes únicos com alertas ativos (não contar múltiplos alertas do mesmo cedente)
+  const cedentesComAlertasAtivos = useMemo(() => {
+    const cedentesUnicos = new Set();
+    alertas
+      .filter(a => a.status === 'Novo' || a.status === 'Em Andamento')
+      .forEach(a => {
+        if (a.cedente_id) {
+          cedentesUnicos.add(a.cedente_id);
+        }
+      });
+    return cedentesUnicos.size;
+  }, [alertas]);
 
   const metricasEficiencia = useMemo(() => 
     calcularMetricasEficiencia(interacoesFiltradas),
