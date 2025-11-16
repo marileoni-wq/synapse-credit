@@ -1,11 +1,175 @@
 import { base44 } from "@/api/base44Client";
+import { calcularHealthSacado, calcularHealthCedente } from "./healthCalculator";
 
 /**
  * Sistema de Consistência de Dados - Synapse Credit
  * 
  * Garante que todas as exclusões e atualizações mantenham a integridade
  * referencial e recalculem métricas em tempo real.
+ * 
+ * Agora com separação completa entre health do Sacado e do Cedente.
  */
+
+/**
+ * Recalcula todas as métricas de um SACADO
+ * Inclui: conflitos, dúvidas, atrito, percentuais e health
+ */
+export const recalcularMetricasSacado = async (sacadoId) => {
+  const sacado = await base44.entities.Sacado.list().then(list => list.find(s => s.id === sacadoId));
+  if (!sacado) return null;
+
+  // Buscar dados relacionados
+  const titulos = await base44.entities.Titulo.filter({ sacado_id: sacadoId });
+  const interacoes = await base44.entities.Interacao.filter({ sacado_id: sacadoId });
+
+  // Calcular métricas de títulos
+  const qtdTotal = titulos.length;
+  const titulosAbertoAtrasados = titulos.filter(t => t.status === 'Em Atraso').length;
+  const titulosPagosComAtraso = titulos.filter(t => t.flag_pago_com_atraso).length;
+  const titulosComConflito = titulos.filter(t => t.flag_conflito).length;
+  const titulosComDuvida = titulos.filter(t => t.flag_duvida_cobranca).length;
+
+  // Calcular percentuais
+  const percProblematicos = qtdTotal > 0 
+    ? ((titulosAbertoAtrasados + titulosPagosComAtraso) / qtdTotal) * 100 
+    : 0;
+  const percConflituosos = qtdTotal > 0 
+    ? (titulosComConflito / qtdTotal) * 100 
+    : 0;
+  const percDuvidas = qtdTotal > 0 
+    ? (titulosComDuvida / qtdTotal) * 100 
+    : 0;
+
+  // Calcular métricas de interações
+  const somaInteracoes = interacoes.length;
+  const somaConflitos = interacoes.filter(i => 
+    i.tipos_interacao?.some(t => t.includes('Conflito'))
+  ).length;
+  const somaDuvidas = interacoes.filter(i => 
+    i.tipos_interacao?.some(t => t.includes('Dúvida'))
+  ).length;
+
+  // Calcular índice de atrito do sacado
+  const pesoTotalAtrito = interacoes.reduce((sum, i) => sum + (i.peso_atrito || 0), 0);
+  const indiceAtrito = somaInteracoes > 0 
+    ? (pesoTotalAtrito / somaInteracoes) * 10 // Normalizar para 0-100
+    : 0;
+
+  const interacoesPorTitulo = qtdTotal > 0 
+    ? somaInteracoes / qtdTotal 
+    : 0;
+
+  // Calcular valor em aberto
+  const valorEmAberto = titulos
+    .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
+    .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+
+  // Calcular health do sacado
+  const sacadoAtualizado = {
+    ...sacado,
+    quantidade_titulos_total: qtdTotal,
+    titulos_aberto_atrasados: titulosAbertoAtrasados,
+    titulos_pagos_com_atraso: titulosPagosComAtraso,
+    percentual_problematicos: percProblematicos,
+    percentual_conflituosos: percConflituosos,
+    percentual_titulos_duvida: percDuvidas,
+    soma_interacoes: somaInteracoes,
+    soma_conflitos: somaConflitos,
+    soma_duvidas: somaDuvidas,
+    indice_atrito: indiceAtrito,
+    interacoes_por_titulo: interacoesPorTitulo,
+    valor_em_aberto: valorEmAberto,
+  };
+
+  const health = calcularHealthSacado(sacadoAtualizado, interacoes);
+
+  // Atualizar sacado
+  await base44.entities.Sacado.update(sacadoId, {
+    ...sacadoAtualizado,
+    health_sacado: health,
+    flag_sacado_critico: health === 'Crítico',
+    flag_sacado_atencao: health === 'Atenção',
+    flag_sacado_saudavel: health === 'Saudável',
+    // Manter flags legadas
+    flag_critico: health === 'Crítico',
+    flag_atencao: health === 'Atenção',
+    flag_saudavel: health === 'Saudável',
+  });
+
+  return { ...sacadoAtualizado, health_sacado: health };
+};
+
+/**
+ * Recalcula todas as métricas de sacados críticos para um CEDENTE
+ * Considera health_sacado (não as flags legadas)
+ */
+export const recalcularMetricasCedente = async (cedenteId) => {
+  const cedente = await base44.entities.Cedente.list().then(list => list.find(c => c.id === cedenteId));
+  if (!cedente) return null;
+
+  const sacados = await base44.entities.Sacado.filter({ cedente_id: cedenteId });
+  const interacoes = await base44.entities.Interacao.filter({ cedente_id: cedenteId });
+
+  // Contar sacados por health_sacado
+  const criticos = sacados.filter(s => s.health_sacado === 'Crítico' || s.flag_sacado_critico).length;
+  const atencao = sacados.filter(s => s.health_sacado === 'Atenção' || s.flag_sacado_atencao).length;
+  const saudaveis = sacados.filter(s => s.health_sacado === 'Saudável' || s.flag_sacado_saudavel).length;
+  const total = sacados.length;
+
+  const percCriticos = total > 0 ? (criticos / total) * 100 : 0;
+  const percAtencao = total > 0 ? (atencao / total) * 100 : 0;
+  const percSaudaveis = total > 0 ? (saudaveis / total) * 100 : 0;
+
+  // Calcular média de índice de atrito dos sacados
+  const mediaIndiceAtrito = total > 0
+    ? sacados.reduce((sum, s) => sum + (s.indice_atrito || 0), 0) / total
+    : 0;
+
+  // Calcular média de percentual problemáticos
+  const mediaPercentualProblematicos = total > 0
+    ? sacados.reduce((sum, s) => sum + (s.percentual_problematicos || 0), 0) / total
+    : 0;
+
+  // Métricas de interações do cedente
+  const totalInteracoes = interacoes.length;
+  const totalConflitos = interacoes.filter(i => 
+    i.tipos_interacao?.some(t => t.includes('Conflito'))
+  ).length;
+
+  // Calcular valor em aberto total
+  const valorEmAberto = sacados.reduce((sum, s) => sum + (s.valor_em_aberto || 0), 0);
+  const percLimiteUtilizado = cedente.limite_credito > 0
+    ? (valorEmAberto / cedente.limite_credito) * 100
+    : 0;
+
+  // Atualizar cedente
+  const cedenteAtualizado = {
+    ...cedente,
+    quantidade_sacados: total,
+    sacados_criticos: criticos,
+    sacados_atencao: atencao,
+    sacados_saudaveis: saudaveis,
+    percentual_sacados_criticos: percCriticos,
+    percentual_sacados_atencao: percAtencao,
+    percentual_sacados_saudaveis: percSaudaveis,
+    media_indice_atrito: mediaIndiceAtrito,
+    media_percentual_problematicos: mediaPercentualProblematicos,
+    interacoes_totais: totalInteracoes,
+    conflitos_totais: totalConflitos,
+    valor_em_aberto: valorEmAberto,
+    percentual_limite_utilizado: percLimiteUtilizado,
+  };
+
+  // Calcular health do cedente considerando sacados críticos
+  const health = calcularHealthCedente(cedenteAtualizado, sacados);
+
+  await base44.entities.Cedente.update(cedenteId, {
+    ...cedenteAtualizado,
+    health_cedente: health,
+  });
+
+  return { ...cedenteAtualizado, health_cedente: health };
+};
 
 /**
  * Exclui um título e atualiza todas as métricas relacionadas
@@ -13,39 +177,18 @@ import { base44 } from "@/api/base44Client";
 export const excluirTituloComConsistencia = async (titulo, cedentes, sacados, titulos) => {
   const valorEmAberto = ['Aberto', 'Em Atraso'].includes(titulo.status) ? (titulo.valor_nominal || 0) : 0;
   
-  // 1. Atualizar Cedente
-  const cedente = cedentes.find(c => c.id === titulo.cedente_id);
-  if (cedente) {
-    const novoValorAbertoCedente = Math.max(0, (cedente.valor_em_aberto || 0) - valorEmAberto);
-    const novoPercUtilizado = cedente.limite_credito > 0 
-      ? (novoValorAbertoCedente / cedente.limite_credito) * 100 
-      : 0;
-    
-    await base44.entities.Cedente.update(cedente.id, {
-      valor_em_aberto: novoValorAbertoCedente,
-      percentual_limite_utilizado: novoPercUtilizado,
-    });
-  }
-
-  // 2. Atualizar Sacado
-  const sacado = sacados.find(s => s.id === titulo.sacado_id);
-  if (sacado) {
-    const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id && t.id !== titulo.id);
-    const novoValorAbertoSacado = titulosSacado
-      .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
-      .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
-    
-    // Se não tem mais títulos, recalcular flags de health
-    const novaQtdTitulos = Math.max(0, (sacado.quantidade_titulos_total || 0) - 1);
-    
-    await base44.entities.Sacado.update(sacado.id, {
-      valor_em_aberto: novoValorAbertoSacado,
-      quantidade_titulos_total: novaQtdTitulos,
-    });
-  }
-
-  // 3. Excluir o título
+  // 1. Excluir o título
   await base44.entities.Titulo.delete(titulo.id);
+
+  // 2. Recalcular métricas do sacado
+  if (titulo.sacado_id) {
+    await recalcularMetricasSacado(titulo.sacado_id);
+  }
+
+  // 3. Recalcular métricas do cedente
+  if (titulo.cedente_id) {
+    await recalcularMetricasCedente(titulo.cedente_id);
+  }
 };
 
 /**
@@ -59,30 +202,13 @@ export const excluirSacadoComConsistencia = async (sacado, titulos, cedentes) =>
     throw new Error('Não é possível excluir um sacado que possui títulos vinculados. Exclua os títulos primeiro.');
   }
 
-  // 2. Atualizar métricas do cedente
-  const cedente = cedentes.find(c => c.id === sacado.cedente_id);
-  if (cedente) {
-    const sacadosCedente = await base44.entities.Sacado.filter({ cedente_id: cedente.id });
-    const sacadosRestantes = sacadosCedente.filter(s => s.id !== sacado.id);
-    
-    const criticos = sacadosRestantes.filter(s => s.flag_critico).length;
-    const atencao = sacadosRestantes.filter(s => s.flag_atencao).length;
-    const saudaveis = sacadosRestantes.filter(s => s.flag_saudavel).length;
-    const total = sacadosRestantes.length;
-    
-    await base44.entities.Cedente.update(cedente.id, {
-      quantidade_sacados: total,
-      sacados_criticos: criticos,
-      sacados_atencao: atencao,
-      sacados_saudaveis: saudaveis,
-      percentual_sacados_criticos: total > 0 ? (criticos / total) * 100 : 0,
-      percentual_sacados_atencao: total > 0 ? (atencao / total) * 100 : 0,
-      percentual_sacados_saudaveis: total > 0 ? (saudaveis / total) * 100 : 0,
-    });
-  }
-
-  // 3. Excluir o sacado
+  // 2. Excluir o sacado
   await base44.entities.Sacado.delete(sacado.id);
+
+  // 3. Recalcular métricas do cedente
+  if (sacado.cedente_id) {
+    await recalcularMetricasCedente(sacado.cedente_id);
+  }
 };
 
 /**
@@ -117,109 +243,43 @@ export const excluirCedenteComConsistencia = async (cedenteId) => {
  * Exclui uma interação e recalcula métricas de atrito e health
  */
 export const excluirInteracaoComConsistencia = async (interacao, cedentes, sacados, todasInteracoes) => {
-  // 1. Recalcular métricas do cedente
-  const cedente = cedentes.find(c => c.id === interacao.cedente_id);
-  if (cedente) {
-    const interacoesCedente = todasInteracoes.filter(
-      i => i.cedente_id === cedente.id && i.id !== interacao.id
-    );
-    
-    const totalInteracoes = interacoesCedente.length;
-    const totalConflitos = interacoesCedente.filter(i => 
-      i.tipos_interacao?.some(t => t.includes('Conflito'))
-    ).length;
-    
-    // Recalcular índice de atrito
-    const pesoTotalAtrito = interacoesCedente.reduce((sum, i) => sum + (i.peso_atrito || 0), 0);
-    const indiceAtrito = totalInteracoes > 0 ? pesoTotalAtrito / totalInteracoes : 0;
-    
-    await base44.entities.Cedente.update(cedente.id, {
-      interacoes_totais: totalInteracoes,
-      conflitos_totais: totalConflitos,
-      media_indice_atrito: indiceAtrito,
-    });
-  }
+  // 1. Excluir a interação
+  await base44.entities.Interacao.delete(interacao.id);
 
   // 2. Recalcular métricas do sacado (se houver)
   if (interacao.sacado_id) {
-    const sacado = sacados.find(s => s.id === interacao.sacado_id);
-    if (sacado) {
-      const interacoesSacado = todasInteracoes.filter(
-        i => i.sacado_id === sacado.id && i.id !== interacao.id
-      );
-      
-      const totalInteracoesSacado = interacoesSacado.length;
-      const totalConflitosSacado = interacoesSacado.filter(i => 
-        i.tipos_interacao?.some(t => t.includes('Conflito'))
-      ).length;
-      
-      const pesoTotalAtritoSacado = interacoesSacado.reduce((sum, i) => sum + (i.peso_atrito || 0), 0);
-      const indiceAtritoSacado = totalInteracoesSacado > 0 ? pesoTotalAtritoSacado / totalInteracoesSacado : 0;
-      
-      await base44.entities.Sacado.update(sacado.id, {
-        soma_interacoes: totalInteracoesSacado,
-        soma_conflitos: totalConflitosSacado,
-        indice_atrito: indiceAtritoSacado,
-      });
-    }
+    await recalcularMetricasSacado(interacao.sacado_id);
   }
 
-  // 3. Excluir a interação
-  await base44.entities.Interacao.delete(interacao.id);
-};
-
-/**
- * Recalcula todas as métricas de sacados críticos para um cedente
- */
-export const recalcularSacadosCriticos = async (cedenteId) => {
-  const sacados = await base44.entities.Sacado.filter({ cedente_id: cedenteId });
-  
-  const criticos = sacados.filter(s => s.flag_critico).length;
-  const atencao = sacados.filter(s => s.flag_atencao).length;
-  const saudaveis = sacados.filter(s => s.flag_saudavel).length;
-  const total = sacados.length;
-  
-  const percCriticos = total > 0 ? (criticos / total) * 100 : 0;
-  const percAtencao = total > 0 ? (atencao / total) * 100 : 0;
-  const percSaudaveis = total > 0 ? (saudaveis / total) * 100 : 0;
-  
-  await base44.entities.Cedente.update(cedenteId, {
-    quantidade_sacados: total,
-    sacados_criticos: criticos,
-    sacados_atencao: atencao,
-    sacados_saudaveis: saudaveis,
-    percentual_sacados_criticos: percCriticos,
-    percentual_sacados_atencao: percAtencao,
-    percentual_sacados_saudaveis: percSaudaveis,
-  });
-  
-  return {
-    total,
-    criticos,
-    atencao,
-    saudaveis,
-    percCriticos,
-    percAtencao,
-    percSaudaveis,
-  };
+  // 3. Recalcular métricas do cedente
+  if (interacao.cedente_id) {
+    await recalcularMetricasCedente(interacao.cedente_id);
+  }
 };
 
 /**
  * Atualiza o health de um sacado e recalcula métricas do cedente
+ * DEPRECATED: Use recalcularMetricasSacado para recálculo completo
  */
 export const atualizarHealthSacado = async (sacadoId, novoHealth) => {
-  const sacado = await base44.entities.Sacado.list().then(list => list.find(s => s.id === sacadoId));
-  if (!sacado) return;
-  
-  // Atualizar flags do sacado
-  await base44.entities.Sacado.update(sacadoId, {
-    flag_critico: novoHealth === 'Crítico',
-    flag_atencao: novoHealth === 'Atenção',
-    flag_saudavel: novoHealth === 'Saudável',
-  });
-  
-  // Recalcular métricas do cedente
-  if (sacado.cedente_id) {
-    await recalcularSacadosCriticos(sacado.cedente_id);
-  }
+  return await recalcularMetricasSacado(sacadoId);
+};
+
+/**
+ * Recalcula todas as métricas de sacados críticos para um cedente
+ * DEPRECATED: Use recalcularMetricasCedente para recálculo completo
+ */
+export const recalcularSacadosCriticos = async (cedenteId) => {
+  return await recalcularMetricasCedente(cedenteId);
+};
+
+export default {
+  recalcularMetricasSacado,
+  recalcularMetricasCedente,
+  excluirTituloComConsistencia,
+  excluirSacadoComConsistencia,
+  excluirCedenteComConsistencia,
+  excluirInteracaoComConsistencia,
+  atualizarHealthSacado,
+  recalcularSacadosCriticos,
 };

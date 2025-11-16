@@ -1,76 +1,21 @@
-// Cálculo em tempo real do Health do Cedente
-function calcularHealthCedente(cedente) {
-  if (!cedente.interacoes_totais && !cedente.quantidade_sacados) {
-    return 'Atenção';
-  }
+/**
+ * Sistema de Cálculo de Health - Synapse Credit
+ * 
+ * Separa completamente o cálculo de health entre Sacado e Cedente.
+ * Sacados têm métricas próprias que influenciam o Cedente.
+ */
 
-  let pontosCritico = 0;
-  let pontosAtencao = 0;
-
-  const atrito = cedente.media_indice_atrito || 0;
-  if (atrito >= 70) {
-    pontosCritico += 3;
-  } else if (atrito >= 40) {
-    pontosAtencao += 2;
-  }
-
-  const percSacadosCriticos = cedente.percentual_sacados_criticos || 0;
-  if (percSacadosCriticos >= 40) {
-    pontosCritico += 3;
-  } else if (percSacadosCriticos >= 20) {
-    pontosAtencao += 2;
-  }
-
-  if (cedente.interacoes_totais > 0) {
-    const ratioConflito = (cedente.conflitos_totais || 0) / cedente.interacoes_totais;
-    if (ratioConflito >= 0.3) {
-      pontosCritico += 2;
-    } else if (ratioConflito >= 0.15) {
-      pontosAtencao += 1;
-    }
-  }
-
-  const percProblematicos = cedente.media_percentual_problematicos || 0;
-  if (percProblematicos >= 50) {
-    pontosCritico += 2;
-  } else if (percProblematicos >= 25) {
-    pontosAtencao += 1;
-  }
-
-  const percLimite = cedente.percentual_limite_utilizado || 0;
-  if (percLimite >= 95) {
-    pontosAtencao += 1;
-  }
-
-  if (cedente.arquetipo_sugerido === 'Crítico em Ajuste') {
-    pontosCritico += 2;
-  } else if (cedente.arquetipo_sugerido === 'Sensível a Condições') {
-    pontosAtencao += 1;
-  }
-
-  if (cedente.status_atividade === 'Inativo') {
-    pontosAtencao += 1;
-  } else if (cedente.status_atividade === 'Em Reativação') {
-    pontosAtencao += 2;
-  }
-
-  if (pontosCritico >= 5 || (pontosCritico >= 3 && pontosAtencao >= 2)) {
-    return 'Crítico';
-  }
-
-  if (pontosAtencao >= 2 || pontosCritico >= 1) {
-    return 'Atenção';
-  }
-
-  return 'Saudável';
-}
-
-// Cálculo em tempo real do Health do Sacado
+/**
+ * Calcula o health do SACADO baseado apenas em suas próprias métricas
+ * @param {Object} sacado - Objeto sacado com suas métricas
+ * @param {Array} interacoes - Lista de todas as interações (será filtrada por sacado_id)
+ * @returns {string} 'Crítico' | 'Atenção' | 'Saudável'
+ */
 function calcularHealthSacado(sacado, interacoes = []) {
   let pontosCritico = 0;
   let pontosAtencao = 0;
 
-  // 1. ÍNDICE DE ATRITO (peso alto)
+  // 1. ÍNDICE DE ATRITO DO SACADO (peso alto)
   const atrito = sacado.indice_atrito || 0;
   if (atrito >= 70) {
     pontosCritico += 3;
@@ -78,7 +23,7 @@ function calcularHealthSacado(sacado, interacoes = []) {
     pontosAtencao += 2;
   }
 
-  // 2. TÍTULOS PROBLEMÁTICOS (peso alto)
+  // 2. TÍTULOS PROBLEMÁTICOS (atraso + pagos com atraso)
   const percProblematicos = sacado.percentual_problematicos || 0;
   if (percProblematicos >= 60) {
     pontosCritico += 3;
@@ -86,7 +31,7 @@ function calcularHealthSacado(sacado, interacoes = []) {
     pontosAtencao += 2;
   }
 
-  // 3. CONFLITOS (peso alto)
+  // 3. CONFLITOS
   const percConflituosos = sacado.percentual_conflituosos || 0;
   if (percConflituosos >= 40) {
     pontosCritico += 3;
@@ -94,7 +39,7 @@ function calcularHealthSacado(sacado, interacoes = []) {
     pontosAtencao += 1;
   }
 
-  // 4. INTERAÇÕES CRÍTICAS RECENTES (peso alto)
+  // 4. INTERAÇÕES CRÍTICAS RECENTES (últimos 30 dias)
   const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
   const interacoesRecentes = interacoesSacado.filter(i => {
     const dias = (new Date() - new Date(i.created_date)) / (1000 * 60 * 60 * 24);
@@ -125,7 +70,7 @@ function calcularHealthSacado(sacado, interacoes = []) {
     }
   }
 
-  // 6. TÍTULOS ATRASADOS
+  // 6. TÍTULOS ATRASADOS ESPECÍFICOS
   const titulosAtrasados = sacado.titulos_aberto_atrasados || 0;
   const titulosTotal = sacado.quantidade_titulos_total || 0;
   if (titulosTotal > 0) {
@@ -137,7 +82,7 @@ function calcularHealthSacado(sacado, interacoes = []) {
     }
   }
 
-  // 7. ENGAJAMENTO (peso médio)
+  // 7. ENGAJAMENTO
   if (sacado.engajamento === 'Baixo') {
     pontosAtencao += 1;
   }
@@ -147,6 +92,14 @@ function calcularHealthSacado(sacado, interacoes = []) {
   if (interacoesPorTitulo >= 5) {
     pontosCritico += 2;
   } else if (interacoesPorTitulo >= 3) {
+    pontosAtencao += 1;
+  }
+
+  // 9. DÚVIDAS RECORRENTES
+  const percDuvidas = sacado.percentual_titulos_duvida || 0;
+  if (percDuvidas >= 30) {
+    pontosCritico += 1;
+  } else if (percDuvidas >= 15) {
     pontosAtencao += 1;
   }
 
@@ -162,21 +115,129 @@ function calcularHealthSacado(sacado, interacoes = []) {
   return 'Saudável';
 }
 
-// Recalcular health de todos os cedentes
-function recalcularHealthCedentes(cedentes) {
-  return cedentes.map(cedente => ({
-    ...cedente,
-    health_cedente: calcularHealthCedente(cedente)
-  }));
+/**
+ * Calcula o health do CEDENTE considerando suas métricas + impacto dos sacados críticos
+ * @param {Object} cedente - Objeto cedente com suas métricas
+ * @param {Array} sacados - Lista de sacados do cedente (opcional, para análise mais profunda)
+ * @returns {string} 'Crítico' | 'Atenção' | 'Saudável'
+ */
+function calcularHealthCedente(cedente, sacados = []) {
+  if (!cedente.interacoes_totais && !cedente.quantidade_sacados) {
+    return 'Atenção';
+  }
+
+  let pontosCritico = 0;
+  let pontosAtencao = 0;
+
+  // 1. ÍNDICE DE ATRITO DO CEDENTE
+  const atrito = cedente.media_indice_atrito || 0;
+  if (atrito >= 70) {
+    pontosCritico += 3;
+  } else if (atrito >= 40) {
+    pontosAtencao += 2;
+  }
+
+  // 2. PERCENTUAL DE SACADOS CRÍTICOS (peso muito alto)
+  const percSacadosCriticos = cedente.percentual_sacados_criticos || 0;
+  if (percSacadosCriticos >= 40) {
+    pontosCritico += 4; // Aumentado de 3 para 4
+  } else if (percSacadosCriticos >= 20) {
+    pontosAtencao += 2;
+  } else if (percSacadosCriticos >= 10) {
+    pontosAtencao += 1;
+  }
+
+  // 3. IMPACTO DOS SACADOS CRÍTICOS NO VALOR EM ABERTO
+  if (sacados.length > 0) {
+    const sacadosCriticos = sacados.filter(s => 
+      s.health_sacado === 'Crítico' || s.flag_sacado_critico
+    );
+    
+    if (sacadosCriticos.length > 0 && cedente.valor_em_aberto > 0) {
+      const valorSacadosCriticos = sacadosCriticos.reduce(
+        (sum, s) => sum + (s.valor_em_aberto || 0), 
+        0
+      );
+      const percValorCritico = (valorSacadosCriticos / cedente.valor_em_aberto) * 100;
+      
+      // Se sacados críticos representam parte significativa do valor em aberto
+      if (percValorCritico >= 50) {
+        pontosCritico += 3;
+      } else if (percValorCritico >= 30) {
+        pontosCritico += 2;
+      } else if (percValorCritico >= 15) {
+        pontosAtencao += 2;
+      }
+    }
+  }
+
+  // 4. CONFLITOS DO CEDENTE
+  if (cedente.interacoes_totais > 0) {
+    const ratioConflito = (cedente.conflitos_totais || 0) / cedente.interacoes_totais;
+    if (ratioConflito >= 0.3) {
+      pontosCritico += 2;
+    } else if (ratioConflito >= 0.15) {
+      pontosAtencao += 1;
+    }
+  }
+
+  // 5. TÍTULOS PROBLEMÁTICOS DO CEDENTE
+  const percProblematicos = cedente.media_percentual_problematicos || 0;
+  if (percProblematicos >= 50) {
+    pontosCritico += 2;
+  } else if (percProblematicos >= 25) {
+    pontosAtencao += 1;
+  }
+
+  // 6. UTILIZAÇÃO DO LIMITE
+  const percLimite = cedente.percentual_limite_utilizado || 0;
+  if (percLimite >= 95) {
+    pontosAtencao += 1;
+  }
+
+  // 7. ARQUÉTIPO
+  if (cedente.arquetipo_sugerido === 'Crítico em Ajuste') {
+    pontosCritico += 2;
+  } else if (cedente.arquetipo_sugerido === 'Sensível a Condições') {
+    pontosAtencao += 1;
+  }
+
+  // 8. STATUS DE ATIVIDADE
+  if (cedente.status_atividade === 'Inativo') {
+    pontosAtencao += 1;
+  } else if (cedente.status_atividade === 'Em Reativação') {
+    pontosAtencao += 2;
+  }
+
+  // DECISÃO FINAL
+  // Regra especial: se tem sacados críticos relevantes, não pode ser saudável
+  const temSacadosCriticosRelevantes = (cedente.percentual_sacados_criticos || 0) >= 15;
+  
+  if (pontosCritico >= 5 || (pontosCritico >= 3 && pontosAtencao >= 2)) {
+    return 'Crítico';
+  }
+
+  if (pontosAtencao >= 2 || pontosCritico >= 1 || temSacadosCriticosRelevantes) {
+    return pontosCritico >= 3 ? 'Crítico' : 'Atenção';
+  }
+
+  return 'Saudável';
 }
 
-// Recalcular health de todos os sacados
+/**
+ * Recalcula health de todos os sacados
+ * Atualiza tanto health_sacado quanto as flags legadas para compatibilidade
+ */
 function recalcularHealthSacados(sacados, interacoes = []) {
   return sacados.map(sacado => {
     const health = calcularHealthSacado(sacado, interacoes);
     return {
       ...sacado,
       health_sacado: health,
+      flag_sacado_critico: health === 'Crítico',
+      flag_sacado_atencao: health === 'Atenção',
+      flag_sacado_saudavel: health === 'Saudável',
+      // Manter flags legadas para compatibilidade
       flag_critico: health === 'Crítico',
       flag_atencao: health === 'Atenção',
       flag_saudavel: health === 'Saudável',
@@ -184,9 +245,23 @@ function recalcularHealthSacados(sacados, interacoes = []) {
   });
 }
 
+/**
+ * Recalcula health de todos os cedentes
+ * Considera o impacto dos sacados críticos
+ */
+function recalcularHealthCedentes(cedentes, todosSacados = []) {
+  return cedentes.map(cedente => {
+    const sacadosCedente = todosSacados.filter(s => s.cedente_id === cedente.id);
+    return {
+      ...cedente,
+      health_cedente: calcularHealthCedente(cedente, sacadosCedente)
+    };
+  });
+}
+
 export { 
   calcularHealthCedente, 
-  recalcularHealthCedentes,
   calcularHealthSacado,
+  recalcularHealthCedentes,
   recalcularHealthSacados
 };
