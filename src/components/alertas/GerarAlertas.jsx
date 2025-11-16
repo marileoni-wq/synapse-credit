@@ -35,8 +35,40 @@ export default function GerarAlertas({ cedentes, sacados, interacoes, onGenerate
         ? (sacadosCriticosReais / sacadosCedente.length) * 100 
         : 0;
 
+      const percLimite = cedente.percentual_limite_utilizado || 0;
+
+      // BLOQUEIO DE LIMITE POR RISCO - Limite ≥100% ou bloqueado manualmente
+      if (!temAlertaAtivo && (percLimite >= 100 || cedente.limite_bloqueado)) {
+        novosAlertas.push({
+          tipo: 'Crítico Crédito',
+          prioridade: 'Alta',
+          cedente_id: cedente.id,
+          cedente_nome: cedente.nome,
+          descricao: `🔒 BLOQUEIO DE LIMITE POR RISCO - Cedente ${cedente.nome} atingiu ${percLimite.toFixed(0)}% de utilização do limite de crédito${cedente.limite_bloqueado ? ' e foi bloqueado manualmente' : ''}. Limite atual: R$ ${((cedente.limite_credito || 0) / 1000).toFixed(0)}k. Valor em aberto: R$ ${((cedente.valor_em_aberto || 0) / 1000).toFixed(0)}k. Novas operações estão suspensas até revisão de crédito.`,
+          acao_sugerida: 'URGENTE: Reunião emergencial com comitê de crédito para avaliar: 1) Revisão de garantias e exposição atual, 2) Análise de sacados críticos e inadimplência, 3) Decisão sobre continuidade de operações. Considerar: redução de limite, exigência de garantias adicionais ou encerramento gradual.',
+          tipo_contato_sugerido: 'Reunião Executiva',
+          status: 'Novo',
+        });
+      }
+
+      // ATENÇÃO OPERACIONAL - Limite entre 85% e 99%
+      if (!temAlertaAtivo && percLimite >= 85 && percLimite < 100 && !cedente.limite_bloqueado) {
+        novosAlertas.push({
+          tipo: 'Atenção Operacional',
+          prioridade: percLimite >= 95 ? 'Alta' : 'Média',
+          cedente_id: cedente.id,
+          cedente_nome: cedente.nome,
+          descricao: `⚠️ LIMITE PRÓXIMO DO ESGOTAMENTO - Cedente ${cedente.nome} está com ${percLimite.toFixed(0)}% do limite utilizado. Limite: R$ ${((cedente.limite_credito || 0) / 1000).toFixed(0)}k, em aberto: R$ ${((cedente.valor_em_aberto || 0) / 1000).toFixed(0)}k. ${percLimite >= 95 ? 'Risco de bloqueio automático iminente.' : 'Monitoramento preventivo necessário.'}`,
+          acao_sugerida: percLimite >= 95 
+            ? 'Contato urgente com cedente para: 1) Informar sobre proximidade do limite, 2) Avaliar necessidade de aumento de limite ou redução de exposição, 3) Revisar pipeline de novos títulos. Análise prévia de crédito recomendada antes de novas operações.'
+            : 'Follow-up proativo para avaliar: 1) Tendência de crescimento nas próximas semanas, 2) Necessidade de expansão de limite, 3) Saúde da carteira de sacados. Monitorar evolução semanal do percentual de utilização.',
+          tipo_contato_sugerido: percLimite >= 95 ? 'Reunião Operacional' : 'Follow-up',
+          status: 'Novo',
+        });
+      }
+
       // CRÍTICO CRÉDITO - Sacados críticos > 30% (com cálculo real)
-      if (!temAlertaAtivo && percCriticosReal > 30) {
+      if (!temAlertaAtivo && percCriticosReal > 30 && percLimite < 85) {
         novosAlertas.push({
           tipo: 'Crítico Crédito',
           prioridade: 'Alta',
@@ -55,7 +87,8 @@ export default function GerarAlertas({ cedentes, sacados, interacoes, onGenerate
         (cedente.health_cedente === 'Crítico' || cedente.health_cedente === 'Atenção') &&
         (cedente.media_indice_atrito || 0) > 50 &&
         (cedente.valor_em_aberto || 0) > 50000 &&
-        percCriticosReal < 30
+        percCriticosReal < 30 &&
+        percLimite < 85
       ) {
         novosAlertas.push({
           tipo: 'Risco de Churn',
@@ -76,14 +109,15 @@ export default function GerarAlertas({ cedentes, sacados, interacoes, onGenerate
         (cedente.media_indice_atrito || 0) < 30 &&
         (cedente.valor_em_aberto || 0) > 30000 &&
         percCriticosReal < 10 &&
-        cedente.status_atividade === 'Ativo'
+        cedente.status_atividade === 'Ativo' &&
+        percLimite < 70
       ) {
         novosAlertas.push({
           tipo: 'Oportunidade de Expansão',
           prioridade: (cedente.valor_em_aberto || 0) > 100000 ? 'Alta' : 'Média',
           cedente_id: cedente.id,
           cedente_nome: cedente.nome,
-          descricao: `Cedente ${cedente.nome} possui perfil excelente para expansão: health saudável, atrito baixo (${(cedente.media_indice_atrito || 0).toFixed(0)}), apenas ${percCriticosReal.toFixed(0)}% de sacados críticos. Arquétipo: ${cedente.arquetipo_sugerido}. Valor atual: R$ ${((cedente.valor_em_aberto || 0) / 1000).toFixed(0)}k. Momento ideal para propor crescimento.`,
+          descricao: `Cedente ${cedente.nome} possui perfil excelente para expansão: health saudável, atrito baixo (${(cedente.media_indice_atrito || 0).toFixed(0)}), apenas ${percCriticosReal.toFixed(0)}% de sacados críticos, limite utilizado em ${percLimite.toFixed(0)}% (margem confortável). Arquétipo: ${cedente.arquetipo_sugerido}. Valor atual: R$ ${((cedente.valor_em_aberto || 0) / 1000).toFixed(0)}k. Momento ideal para propor crescimento.`,
           acao_sugerida: getAcaoExpansao(cedente),
           tipo_contato_sugerido: getTipoContatoExpansao(cedente),
           status: 'Novo',
@@ -96,7 +130,8 @@ export default function GerarAlertas({ cedentes, sacados, interacoes, onGenerate
         cedente.health_cedente === 'Atenção' &&
         (cedente.media_percentual_problematicos || 0) > 20 &&
         (cedente.media_indice_atrito || 0) < 60 &&
-        percCriticosReal < 25
+        percCriticosReal < 25 &&
+        percLimite < 85
       ) {
         novosAlertas.push({
           tipo: 'Atenção Operacional',
