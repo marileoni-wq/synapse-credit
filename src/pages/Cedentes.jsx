@@ -57,7 +57,29 @@ export default function Cedentes() {
     queryFn: () => base44.entities.Cedente.list('-valor_em_aberto'),
   });
 
+  const { data: sacados = [] } = useQuery({
+    queryKey: ['sacados'],
+    queryFn: () => base44.entities.Sacado.list(),
+  });
+
+  const { data: interacoes = [] } = useQuery({
+    queryKey: ['interacoes'],
+    queryFn: () => base44.entities.Interacao.list(),
+  });
+
   const cedentes = React.useMemo(() => recalcularHealthCedentes(cedentesRaw), [cedentesRaw]);
+
+  // Calcular total de sacados críticos considerando a regra de >2 interações críticas
+  const totalSacadosCriticos = React.useMemo(() => {
+    return sacados.filter(sacado => {
+      const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
+      const interacoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
+      return interacoesCriticas > 2 || sacado.flag_critico || sacado.flag_sacado_critico;
+    }).length;
+  }, [sacados, interacoes]);
+
+  const totalSacados = sacados.length;
+  const percentualSacadosCriticos = totalSacados > 0 ? (totalSacadosCriticos / totalSacados) * 100 : 0;
 
   const excluirMutation = useMutation({
     mutationFn: async (id) => {
@@ -166,9 +188,12 @@ export default function Cedentes() {
               <CardContent className="p-6 relative z-10">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-red-100 text-sm font-medium">Críticos</p>
+                    <p className="text-red-100 text-sm font-medium">Sacados Críticos</p>
                     <p className="text-4xl font-bold mt-1">
-                      {cedentes.filter(c => c.health_cedente === 'Crítico').length}
+                      {percentualSacadosCriticos.toFixed(0)}%
+                    </p>
+                    <p className="text-red-100 text-xs mt-1">
+                      {totalSacadosCriticos} de {totalSacados}
                     </p>
                   </div>
                   <AlertTriangle className="w-12 h-12 text-white opacity-30" />
@@ -273,7 +298,7 @@ export default function Cedentes() {
                             </p>
                           </div>
                           <div className="bg-gradient-to-br from-rose-50 to-rose-100/50 rounded-xl p-4">
-                            <p className="text-xs text-rose-700 font-medium">Críticos</p>
+                            <p className="text-xs text-rose-700 font-medium">Sacados Críticos</p>
                             <p className="font-bold text-rose-900 text-lg mt-1">
                               {(cedente.percentual_sacados_criticos || 0).toFixed(0)}%
                             </p>
