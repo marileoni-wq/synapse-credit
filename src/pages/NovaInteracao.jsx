@@ -1,53 +1,65 @@
-import React, { useState } from "react";
+page NovaInteracao:
+
+import React from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
   Users,
   Building2,
-  MessageSquare,
-  Phone,
-  Mail,
+  TrendingDown,
   AlertTriangle,
+  FileText,
+  Calendar,
+  MessageSquare,
+  TrendingUp,
   CheckCircle,
 } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { recalcularValoresAberto } from "@/components/utils/recalcularValorAberto";
 import { calcularHealthSacado } from "@/components/utils/healthCalculator";
-import { toast } from "sonner";
+import { formatarValor } from "@/components/utils/formatters";
 
-const healthColors = {
+const healthColors: Record<string, string> = {
   Saudável: "bg-emerald-500 text-white shadow-emerald-500/30",
   Atenção: "bg-amber-500 text-white shadow-amber-500/30",
   Crítico: "bg-rose-500 text-white shadow-rose-500/30",
 };
 
-export default function NovaInteracao() {
+const statusColors: Record<string, string> = {
+  Pago: "bg-green-100 text-green-800 border-green-200",
+  Aberto: "bg-blue-100 text-blue-800 border-blue-200",
+  "Em Atraso": "bg-red-100 text-red-800 border-red-200",
+};
+
+export default function DetalhesSacado() {
   const urlParams = new URLSearchParams(window.location.search);
   const sacadoId = urlParams.get("id");
-  const navigate = useNavigate();
 
-  const { data: sacado, isLoading } = useQuery({
+  const { data: sacadoRaw, isLoading } = useQuery({
     queryKey: ["sacado", sacadoId],
     queryFn: async () => {
       const sacados = await base44.entities.Sacado.list();
-      return sacados.find((s) => s.id === sacadoId);
+      return sacados.find((s: any) => s.id === sacadoId);
     },
     enabled: !!sacadoId,
+  });
+
+  const { data: titulos = [] } = useQuery({
+    queryKey: ["titulos", sacadoId],
+    queryFn: () => base44.entities.Titulo.filter({ sacado_id: sacadoId }),
+    enabled: !!sacadoId,
+  });
+
+  const { data: cedentes = [] } = useQuery({
+    queryKey: ["cedentes"],
+    queryFn: () => base44.entities.Cedente.list(),
   });
 
   const { data: interacoes = [] } = useQuery({
@@ -60,62 +72,55 @@ export default function NovaInteracao() {
     enabled: !!sacadoId,
   });
 
+  const sacado = React.useMemo(() => {
+    if (!sacadoRaw) return null;
+    const recalculado = recalcularValoresAberto([sacadoRaw], titulos, "sacado");
+    return recalculado[0];
+  }, [sacadoRaw, titulos]);
+
+  const interacoesSacado = React.useMemo(
+    () => interacoes.filter((i: any) => i.sacado_id === sacadoId),
+    [interacoes, sacadoId]
+  );
+
+  const interacoesRecentes = React.useMemo(
+    () =>
+      interacoesSacado.filter((i: any) => {
+        const dias =
+          (new Date().getTime() - new Date(i.created_date).getTime()) /
+          (1000 * 60 * 60 * 24);
+        return dias <= 30;
+      }),
+    [interacoesSacado]
+  );
+
+  const metricasInteracoes = React.useMemo(() => {
+    const total = interacoesSacado.length;
+    const recentes = interacoesRecentes.length;
+
+    const criticas = interacoesRecentes.filter((i: any) => i.e_critica).length;
+    const positivas = interacoesRecentes.filter((i: any) => i.e_positiva)
+      .length;
+
+    const percCriticas =
+      recentes > 0 ? Math.round((criticas / recentes) * 100) : 0;
+    const percPositivas =
+      recentes > 0 ? Math.round((positivas / recentes) * 100) : 0;
+
+    return {
+      total,
+      recentes,
+      criticas,
+      positivas,
+      percCriticas,
+      percPositivas,
+    };
+  }, [interacoesRecentes, interacoesSacado]);
+
   const health = React.useMemo(() => {
     if (!sacado) return "Atenção";
-    return calcularHealthSacado(sacado, interacoes);
-  }, [sacado, interacoes]);
-
-  const [assunto, setAssunto] = useState("");
-  const [canal, setCanal] = useState();
-  const [tipo, setTipo] = useState();
-  const [responsavel, setResponsavel] = useState("");
-  const [dataInteracao, setDataInteracao] = useState(
-    format(new Date(), "yyyy-MM-dd")
-  );
-  const [descricao, setDescricao] = useState("");
-  const [eCritica, setECritica] = useState(false);
-  const [ePositiva, setEPositiva] = useState(false);
-
-  const criarInteracaoMutation = useMutation({
-    mutationFn: async () => {
-      if (!sacadoId || !sacado) {
-        throw new Error("Sacado não encontrado");
-      }
-
-      const payload = {
-        sacado_id: sacadoId,
-        cedente_id: sacado.cedente_id,
-        titulo: assunto.trim(),
-        descricao: descricao.trim(),
-        canal: canal || "Outro",
-        tipo: tipo || "Outro",
-        responsavel: responsavel.trim() || "Não informado",
-        data_interacao: dataInteracao,
-        e_critica: eCritica,
-        e_positiva: ePositiva,
-      };
-
-      return base44.entities.Interacao.create(payload);
-    },
-    onSuccess: () => {
-      toast.success("Interação registrada com sucesso!");
-      navigate(`${createPageUrl("DetalhesSacado")}?id=${sacadoId}`);
-    },
-    onError: (error) => {
-      toast.error(
-        error?.message || "Erro ao registrar interação. Tente novamente."
-      );
-    },
-  });
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!assunto.trim() || !descricao.trim()) {
-      toast.error("Preencha pelo menos o assunto e a descrição da interação.");
-      return;
-    }
-    criarInteracaoMutation.mutate();
-  };
+    return calcularHealthSacado(sacado, interacoesSacado);
+  }, [sacado, interacoesSacado]);
 
   if (isLoading) {
     return (
@@ -133,226 +138,375 @@ export default function NovaInteracao() {
     );
   }
 
+  const titulosEmAberto = titulos.filter((t: any) =>
+    ["Aberto", "Em Atraso"].includes(t.status)
+  );
+
   return (
     <div className="p-6 md:p-8 bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50 min-h-screen">
-      <div className="max-w-4xl mx-auto space-y-8">
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Header */}
         <div className="flex items-center gap-4">
-          <Button
-            variant="outline"
-            size="icon"
-            className="hover:bg-purple-50 border-purple-200"
-            onClick={() =>
-              navigate(`${createPageUrl("DetalhesSacado")}?id=${sacadoId}`)
-            }
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-purple-700 flex items-center justify-center shadow-xl shadow-purple-500/20">
-            <Users className="w-6 h-6 text-white" />
+          <Link to={createPageUrl("Sacados")}>
+            <Button
+              variant="outline"
+              size="icon"
+              className="hover:bg-purple-50 border-purple-200"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Button>
+          </Link>
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-purple-700 flex items-center justify-center shadow-xl shadow-purple-500/20">
+            <Users className="w-7 h-7 text-white" />
           </div>
           <div className="flex-1">
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
-              Nova Interação
+            <h1 className="text-4xl font-bold text-slate-900 tracking-tight">
+              {sacado.nome}
             </h1>
-            <p className="text-slate-600 mt-1">
-              Registrar interação com{" "}
-              <span className="font-semibold">{sacado.nome}</span>
-            </p>
+            <p className="text-slate-600 mt-2 text-lg">{sacado.documento}</p>
           </div>
           <Badge
-            className={`${healthColors[health]} border-0 text-sm px-3 py-1.5 shadow-lg`}
+            className={`${healthColors[health]} border-0 text-base px-4 py-2 shadow-lg`}
           >
             {health}
           </Badge>
         </div>
 
+        {/* Cedente vinculado */}
         <Link to={`${createPageUrl("DetalhesCedente")}?id=${sacado.cedente_id}`}>
-          <Card className="bg-white/90 backdrop-blur-sm border-0 shadow-md hover:shadow-xl transition-all duration-300">
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
-                <Building2 className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <p className="text-xs text-slate-500 uppercase tracking-wide">
-                  Cedente vinculado
-                </p>
-                <p className="text-sm font-semibold text-slate-900">
-                  {sacado.cedente_nome}
-                </p>
+          <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-md">
+                  <Building2 className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm text-slate-500 font-medium">
+                    Cedente vinculado
+                  </p>
+                  <p className="text-xl font-bold text-slate-900">
+                    {sacado.cedente_nome}
+                  </p>
+                </div>
               </div>
             </CardContent>
           </Card>
         </Link>
 
-        <Card className="bg-white/95 backdrop-blur-sm border-0 shadow-xl">
-          <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
-            <CardTitle className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <MessageSquare className="w-5 h-5 text-purple-600" />
-              Detalhes da Interação
+        {/* KPIs principais */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
+            <CardContent className="p-6 relative z-10">
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                  <TrendingDown className="w-6 h-6 text-white" />
+                </div>
+              </div>
+              <p className="text-blue-100 text-sm font-medium mb-2">
+                Valor em Aberto
+              </p>
+              <p className="text-3xl font-bold">
+                {formatarValor(sacado.valor_em_aberto || 0)}
+              </p>
+              <p className="text-blue-100 text-sm">
+                {titulosEmAberto.length} títulos
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
+            <CardContent className="p-6 relative z-10">
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                  <AlertTriangle className="w-6 h-6 text-white" />
+                </div>
+              </div>
+              <p className="text-orange-100 text-sm font-medium mb-2">
+                Índice de Atrito
+              </p>
+              <p className="text-3xl font-bold">
+                {(sacado.indice_atrito || 0).toFixed(0)}
+              </p>
+              <p className="text-orange-100 text-sm">Escala 0-100</p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-xl bg-gradient-to-br from-rose-500 to-red-600 text-white overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
+            <CardContent className="p-6 relative z-10">
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                  <AlertTriangle className="w-6 h-6 text-white" />
+                </div>
+              </div>
+              <p className="text-red-100 text-sm font-medium mb-2">
+                % Problemáticos
+              </p>
+              <p className="text-3xl font-bold">
+                {(sacado.percentual_problematicos || 0).toFixed(0)}%
+              </p>
+              <p className="text-red-100 text-sm">
+                {sacado.titulos_aberto_atrasados || 0} atrasados
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-xl bg-gradient-to-br from-slate-700 to-slate-800 text-white overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
+            <CardContent className="p-6 relative z-10">
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                  <FileText className="w-6 h-6 text-white" />
+                </div>
+              </div>
+              <p className="text-slate-100 text-sm font-medium mb-2">
+                Total de Títulos
+              </p>
+              <p className="text-3xl font-bold">
+                {sacado.quantidade_titulos_total || 0}
+              </p>
+              <p className="text-slate-100 text-sm">
+                {titulosEmAberto.length} em aberto
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Análise de interações */}
+        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+          <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-purple-50 to-transparent">
+            <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-3">
+              <MessageSquare className="w-6 h-6 text-purple-600" />
+              Análise de Interações (Últimos 30 dias)
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-6">
-            <form className="space-y-6" onSubmit={handleSubmit}>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-700">
-                  Assunto / Título
-                </label>
-                <Input
-                  value={assunto}
-                  onChange={(e) => setAssunto(e.target.value)}
-                  placeholder="Ex: Negociação de títulos em atraso"
-                  className="h-11"
-                />
-              </div>
-
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-slate-700">
-                    Canal
-                  </label>
-                  <Select value={canal} onValueChange={setCanal}>
-                    <SelectTrigger className="h-11">
-                      <SelectValue placeholder="Selecione o canal" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Telefone">
-                        <div className="flex items-center gap-2">
-                          <Phone className="w-4 h-4" />
-                          <span>Telefone</span>
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="WhatsApp">WhatsApp</SelectItem>
-                      <SelectItem value="E-mail">
-                        <div className="flex items-center gap-2">
-                          <Mail className="w-4 h-4" />
-                          <span>E-mail</span>
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="Reunião Presencial">
-                        Reunião Presencial
-                      </SelectItem>
-                      <SelectItem value="Outro">Outro</SelectItem>
-                    </SelectContent>
-                  </Select>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl p-4 border border-slate-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <MessageSquare className="w-4 h-4 text-slate-600" />
+                  <span className="text-xs text-slate-600 font-medium">
+                    Total
+                  </span>
                 </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-slate-700">
-                    Tipo
-                  </label>
-                  <Select value={tipo} onValueChange={setTipo}>
-                    <SelectTrigger className="h-11">
-                      <SelectValue placeholder="Selecione o tipo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Cobrança">Cobrança</SelectItem>
-                      <SelectItem value="Negociação">Negociação</SelectItem>
-                      <SelectItem value="Suporte">Suporte</SelectItem>
-                      <SelectItem value="Comercial">Comercial</SelectItem>
-                      <SelectItem value="Outro">Outro</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-slate-700">
-                    Responsável
-                  </label>
-                  <Input
-                    value={responsavel}
-                    onChange={(e) => setResponsavel(e.target.value)}
-                    placeholder="Ex: Thaís / CS Prime"
-                    className="h-11"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-slate-700">
-                    Data da interação
-                  </label>
-                  <Input
-                    type="date"
-                    value={dataInteracao}
-                    onChange={(e) => setDataInteracao(e.target.value)}
-                    className="h-11"
-                    max={format(new Date(), "yyyy-MM-dd")}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-700">
-                  Descrição
-                </label>
-                <Textarea
-                  value={descricao}
-                  onChange={(e) => setDescricao(e.target.value)}
-                  placeholder="Registre o que foi conversado, acordos, objeções, próximos passos..."
-                  className="min-h-[140px] resize-vertical"
-                />
-              </div>
-
-              <div className="grid md:grid-cols-2 gap-4">
-                <button
-                  type="button"
-                  onClick={() => setECritica((v) => !v)}
-                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
-                    eCritica
-                      ? "border-rose-500 bg-rose-50 text-rose-700"
-                      : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                  }`}
-                >
-                  <AlertTriangle className="w-4 h-4" />
-                  <span>Marcar como interação crítica</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setEPositiva((v) => !v)}
-                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
-                    ePositiva
-                      ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                      : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                  }`}
-                >
-                  <CheckCircle className="w-4 h-4" />
-                  <span>Marcar como interação positiva</span>
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-                <p className="text-xs text-slate-500">
-                  Última atualização em{" "}
-                  {format(new Date(), "dd 'de' MMMM 'de' yyyy", {
-                    locale: ptBR,
-                  })}
+                <p className="text-2xl font-bold text-slate-900">
+                  {metricasInteracoes.total}
                 </p>
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      navigate(`${createPageUrl("DetalhesSacado")}?id=${sacadoId}`)
-                    }
-                  >
-                    Cancelar
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={criarInteracaoMutation.isPending}
-                    className="bg-purple-600 hover:bg-purple-700"
-                  >
-                    {criarInteracaoMutation.isPending
-                      ? "Salvando..."
-                      : "Salvar Interação"}
-                  </Button>
-                </div>
+                <p className="text-xs text-slate-600 mt-1">
+                  {metricasInteracoes.recentes} recentes
+                </p>
               </div>
-            </form>
+
+              <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-xl p-4 border border-emerald-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-600" />
+                  <span className="text-xs text-emerald-700 font-medium">
+                    Positivas
+                  </span>
+                </div>
+                <p className="text-2xl font-bold text-emerald-900">
+                  {metricasInteracoes.positivas}
+                </p>
+                <p className="text-xs text-emerald-700 mt-1">
+                  {metricasInteracoes.percPositivas}% do período
+                </p>
+              </div>
+
+              <div className="bg-gradient-to-br from-rose-50 to-rose-100/50 rounded-xl p-4 border border-rose-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-600" />
+                  <span className="text-xs text-rose-700 font-medium">
+                    Críticas
+                  </span>
+                </div>
+                <p className="text-2xl font-bold text-rose-900">
+                  {metricasInteracoes.criticas}
+                </p>
+                <p className="text-xs text-rose-700 mt-1">
+                  {metricasInteracoes.percCriticas}% do período
+                </p>
+              </div>
+
+              <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-xl p-4 border border-blue-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <TrendingUp className="w-4 h-4 text-blue-600" />
+                  <span className="text-xs text-blue-700 font-medium">
+                    Por Título
+                  </span>
+                </div>
+                <p className="text-2xl font-bold text-blue-900">
+                  {(sacado.interacoes_por_titulo || 0).toFixed(1)}
+                </p>
+                <p className="text-xs text-blue-700 mt-1">Média geral</p>
+              </div>
+            </div>
           </CardContent>
         </Card>
+
+        {/* Títulos em aberto */}
+        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+          <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <FileText className="w-5 h-5 text-blue-600" />
+                Títulos em Aberto
+              </CardTitle>
+              <Badge className="bg-blue-100 text-blue-800 text-base px-3 py-1">
+                {titulosEmAberto.length} título
+                {titulosEmAberto.length !== 1 ? "s" : ""}
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-5">
+            {titulosEmAberto.length > 0 ? (
+              <div className="space-y-3">
+                {titulosEmAberto.map((titulo: any) => {
+                  const cedente = cedentes.find(
+                    (c: any) => c.id === titulo.cedente_id
+                  );
+                  return (
+                    <Card
+                      key={titulo.id}
+                      className="p-4 bg-slate-50 border-slate-200 hover:bg-white hover:shadow-md transition-all"
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            <p className="font-bold text-slate-900">
+                              {titulo.numero_titulo}
+                            </p>
+                            <Badge
+                              className={`${statusColors[titulo.status]} border`}
+                            >
+                              {titulo.status}
+                            </Badge>
+                          </div>
+                          <div className="grid md:grid-cols-3 gap-4 text-sm">
+                            <div className="flex items-center gap-2">
+                              <Building2 className="w-4 h-4 text-slate-400" />
+                              <div>
+                                <p className="text-slate-500 text-xs">
+                                  Cedente
+                                </p>
+                                <p className="font-medium text-slate-900">
+                                  {cedente?.nome || "N/A"}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Calendar className="w-4 h-4 text-slate-400" />
+                              <div>
+                                <p className="text-slate-500 text-xs">
+                                  Vencimento
+                                </p>
+                                <p className="font-medium text-slate-900">
+                                  {format(
+                                    new Date(titulo.data_vencimento),
+                                    "dd/MM/yyyy",
+                                    { locale: ptBR }
+                                  )}
+                                </p>
+                              </div>
+                            </div>
+                            <div>
+                              <p className="text-slate-500 text-xs">Valor</p>
+                              <p className="font-bold text-lg text-slate-900">
+                                {formatarValor(titulo.valor_nominal || 0)}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <FileText className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                <p className="text-slate-400">
+                  Nenhum título em aberto para este sacado
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Blocos adicionais */}
+        <div className="grid md:grid-cols-2 gap-6">
+          <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+            <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
+              <CardTitle className="text-lg font-bold text-slate-900">
+                Métricas de Relacionamento
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-5">
+              <div className="space-y-4">
+                <div className="bg-slate-50 rounded-lg p-4">
+                  <p className="text-sm text-slate-500 mb-1 font-medium">
+                    Conflitos
+                  </p>
+                  <p className="text-3xl font-bold text-slate-900">
+                    {sacado.soma_conflitos || 0}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-2">
+                    {(sacado.percentual_conflituosos || 0).toFixed(0)}% dos
+                    títulos
+                  </p>
+                </div>
+                <div className="bg-amber-50 rounded-lg p-4">
+                  <p className="text-sm text-amber-600 mb-1 font-medium">
+                    Dúvidas de Cobrança
+                  </p>
+                  <p className="text-3xl font-bold text-amber-700">
+                    {sacado.soma_duvidas || 0}
+                  </p>
+                  <p className="text-xs text-amber-600 mt-2">
+                    {(sacado.percentual_titulos_duvida || 0).toFixed(0)}% dos
+                    títulos
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+            <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
+              <CardTitle className="text-lg font-bold text-slate-900">
+                Comportamento Digital
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-5">
+              <div className="space-y-4">
+                <div className="bg-slate-50 rounded-lg p-4">
+                  <p className="text-sm text-slate-500 mb-2 font-medium">
+                    % Títulos Digitais
+                  </p>
+                  <p className="text-3xl font-bold text-slate-900">
+                    {(sacado.percentual_titulos_digitais || 0).toFixed(0)}%
+                  </p>
+                </div>
+                <div className="bg-slate-50 rounded-lg p-4">
+                  <p className="text-sm text-slate-500 mb-2 font-medium">
+                    Score Digital
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <p className="text-3xl font-bold text-slate-900">
+                      {(sacado.score_digital || 0).toFixed(0)}
+                    </p>
+                    {sacado.flag_digital_suave_ok && (
+                      <Badge className="bg-green-100 text-green-800">
+                        Digital Suave OK
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );
