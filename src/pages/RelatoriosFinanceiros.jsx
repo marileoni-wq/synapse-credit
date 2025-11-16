@@ -87,34 +87,39 @@ export default function RelatoriosFinanceiros() {
     });
   }, [titulosEnriquecidos, dataInicio, dataFim, cedenteFilter, sacadoFilter, statusFilter]);
 
-  // Contabilizar parcelas em atraso em tempo real
+  // Contabilizar parcelas em atraso em tempo real (respeitando filtros de data)
   const parcelasAtrasadas = useMemo(() => {
     const hoje = new Date();
-    // Set hours/minutes/seconds to 0 to compare only dates
     hoje.setHours(0, 0, 0, 0); 
     
     return parcelas.filter(p => {
-      // Check for 'Em Atraso' status (from the API data for the parcel itself)
       if (p.status !== 'Em Atraso') return false;
       
-      // Find the parent title to apply cedente/sacado filters
       const titulo = titulos.find(t => t.id === p.titulo_id);
       if (!titulo) return false;
       
+      // Aplicar filtros de cedente e sacado
       const matchCedente = cedenteFilter === 'todos' || titulo.cedente_id === cedenteFilter;
       const matchSacado = sacadoFilter === 'todos' || titulo.sacado_id === sacadoFilter;
-      
       if (!matchCedente || !matchSacado) return false;
       
+      // Aplicar filtro de data de vencimento da parcela
       if (!p.data_vencimento) return false;
       const vencimento = new Date(p.data_vencimento);
-      vencimento.setHours(0, 0, 0, 0); // Set hours/minutes/seconds to 0
+      vencimento.setHours(0, 0, 0, 0);
       
-      // The instruction specified 'diasAtraso >= 2', implying at least 2 full days past due.
-      // A parcela is atrasada if its due date is before 'hoje'
+      // Filtrar por intervalo de datas se especificado
+      if (dataInicio && dataFim) {
+        const inicio = new Date(dataInicio);
+        const fim = new Date(dataFim);
+        inicio.setHours(0, 0, 0, 0);
+        fim.setHours(23, 59, 59, 999);
+        if (vencimento < inicio || vencimento > fim) return false;
+      }
+      
       return vencimento < hoje; 
     });
-  }, [parcelas, titulos, cedenteFilter, sacadoFilter]);
+  }, [parcelas, titulos, cedenteFilter, sacadoFilter, dataInicio, dataFim]);
 
   const valorParcelasAtrasadas = useMemo(() => {
     return parcelasAtrasadas.reduce((sum, p) => sum + (p.valor || 0), 0);
@@ -145,10 +150,11 @@ export default function RelatoriosFinanceiros() {
     const titulosAtrasadosCount = titulosFiltrados.filter(t => t.status === 'Em Atraso').length;
     const totalItensAtrasados = titulosAtrasadosCount + parcelasAtrasadas.length;
     
-    // Taxa de inadimplência baseada em VALOR (não em quantidade)
-    // Mesma lógica que a tela de Títulos: títulos/parcelas com status 'Em Atraso'
-    const taxaInadimplencia = valorAberto > 0 
-      ? (valorEmAtraso / valorAberto) * 100 
+    // Taxa de inadimplência: valor em atraso dividido por valor aberto (excluindo pagos)
+    // Se não houver valor em aberto, mas houver parcelas atrasadas, usar o valor total
+    const baseCalculo = valorAberto > 0 ? valorAberto : valorTotal;
+    const taxaInadimplencia = baseCalculo > 0 
+      ? (valorEmAtraso / baseCalculo) * 100 
       : 0;
 
     return {
