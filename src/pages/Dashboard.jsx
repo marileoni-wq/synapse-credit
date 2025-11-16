@@ -1,3 +1,4 @@
+
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -102,13 +103,115 @@ export default function Dashboard() {
     return mapa;
   }, [sacados]);
 
+  const calcularScoreRisco = React.useCallback((cedente, sacadosCedente, titulosCedente, interacoesCedente) => {
+    const dataLimite = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const interacoesRecentes = interacoesCedente.filter(i => new Date(i.created_date) >= dataLimite);
+    
+    let scoreRisco = 0;
+    
+    const percLimite = cedente.percentual_limite_utilizado || 0;
+    if (cedente.limite_bloqueado || percLimite >= 100) {
+      scoreRisco += 30;
+    } else if (percLimite >= 95) {
+      scoreRisco += 25;
+    } else if (percLimite >= 85) {
+      scoreRisco += 15;
+    }
+    
+    if (cedente.health_cedente === 'Crítico') scoreRisco += 25;
+    else if (cedente.health_cedente === 'Atenção') scoreRisco += 12;
+    
+    const sacadosCriticos = sacadosCedente.filter(sacado => {
+      const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
+      const interacoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
+      return interacoesCriticas > 2 || sacado.flag_sacado_critico || sacado.health_sacado === 'Crítico';
+    }).length;
+    
+    const percSacadosCriticos = sacadosCedente.length > 0 
+      ? (sacadosCriticos / sacadosCedente.length) * 100 
+      : 0;
+    
+    if (percSacadosCriticos >= 40) scoreRisco += 25;
+    else if (percSacadosCriticos >= 25) scoreRisco += 20;
+    else if (percSacadosCriticos >= 15) scoreRisco += 10;
+    
+    const atrito = cedente.media_indice_atrito || 0;
+    if (atrito >= 70) scoreRisco += 15;
+    else if (atrito >= 50) scoreRisco += 10;
+    else if (atrito >= 30) scoreRisco += 5;
+    
+    const interacoesCriticas = interacoesRecentes.filter(i => i.e_critica).length;
+    if (interacoesCriticas >= 5) scoreRisco += 10;
+    else if (interacoesCriticas >= 3) scoreRisco += 7;
+    else if (interacoesCriticas >= 1) scoreRisco += 3;
+    
+    const titulosAtrasados = titulosCedente.filter(t => t.status === 'Em Atraso').length;
+    const titulosTotal = titulosCedente.length || 1;
+    const taxaAtraso = (titulosAtrasados / titulosTotal) * 100;
+    if (taxaAtraso >= 30) scoreRisco += 10;
+    else if (taxaAtraso >= 15) scoreRisco += 7;
+    else if (taxaAtraso >= 5) scoreRisco += 3;
+    
+    const conflitos = cedente.conflitos_totais || 0;
+    const ratioConflito = cedente.interacoes_totais > 0 
+      ? conflitos / cedente.interacoes_totais 
+      : 0;
+    if (ratioConflito >= 0.3) scoreRisco += 5;
+    else if (ratioConflito >= 0.15) scoreRisco += 3;
+    
+    scoreRisco = Math.min(100, scoreRisco);
+    
+    const dataLimite60 = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
+    const interacoes30_60 = interacoesCedente.filter(i => {
+      const data = new Date(i.created_date);
+      return data >= dataLimite60 && data < dataLimite;
+    });
+    
+    const criticas30 = interacoesRecentes.filter(i => i.e_critica).length;
+    const criticas30_60 = interacoes30_60.filter(i => i.e_critica).length;
+    let tendencia = 'estavel';
+    if (criticas30 > criticas30_60) {
+      tendencia = 'subindo';
+    } else if (criticas30 < criticas30_60) {
+      tendencia = 'descendo';
+    }
+    
+    return { scoreRisco, tendencia };
+  }, [interacoes]);
+
   const cedentesRisco = React.useMemo(
     () =>
       metricasCedentes.cedentesEnriquecidos
-        .filter(c => c.health_cedente === "Crítico" || c.health_cedente === "Atenção")
-        .sort((a, b) => (b.media_indice_atrito ?? 0) - (a.media_indice_atrito ?? 0))
+        .filter(c => {
+          const isHealthRuim = c.health_cedente === "Crítico" || c.health_cedente === "Atenção";
+          
+          const sacadosCedente = sacadosPorCedente.get(c.id) ?? [];
+          const titulosCedente = titulos.filter(t => t.cedente_id === c.id);
+          const interacoesCedente = interacoesPorCedente.get(c.id) ?? [];
+          
+          const { scoreRisco, tendencia } = calcularScoreRisco(c, sacadosCedente, titulosCedente, interacoesCedente);
+          
+          if (!isHealthRuim && (tendencia === 'estavel' && scoreRisco < 50)) {
+            return false; // Only filter out if health is good and risk is low/stable
+          }
+          
+          return isHealthRuim || scoreRisco >= 50 || tendencia === 'subindo';
+        })
+        .sort((a, b) => {
+          const sacadosCedenteA = sacadosPorCedente.get(a.id) ?? [];
+          const titulosCedenteA = titulos.filter(t => t.cedente_id === a.id);
+          const interacoesCedenteA = interacoesPorCedente.get(a.id) ?? [];
+          const scoreA = calcularScoreRisco(a, sacadosCedenteA, titulosCedenteA, interacoesCedenteA).scoreRisco;
+
+          const sacadosCedenteB = sacadosPorCedente.get(b.id) ?? [];
+          const titulosCedenteB = titulos.filter(t => t.cedente_id === b.id);
+          const interacoesCedenteB = interacoesPorCedente.get(b.id) ?? [];
+          const scoreB = calcularScoreRisco(b, sacadosCedenteB, titulosCedenteB, interacoesCedenteB).scoreRisco;
+
+          return scoreB - scoreA; // Sort by risk score descending
+        })
         .slice(0, 5),
-    [metricasCedentes.cedentesEnriquecidos]
+    [metricasCedentes.cedentesEnriquecidos, sacadosPorCedente, titulos, interacoesPorCedente, calcularScoreRisco]
   );
 
   const cedentesExpansao = React.useMemo(
