@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, MessageSquare, Save, Plus } from "lucide-react";
+import { ArrowLeft, MessageSquare, Save, Plus, Building2, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,7 @@ export default function NovaInteracao() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  const [tipoEntidade, setTipoEntidade] = useState('cedente');
   const [cedenteId, setCedenteId] = useState('');
   const [sacadoId, setSacadoId] = useState('');
   const [tituloId, setTituloId] = useState('');
@@ -68,6 +69,7 @@ export default function NovaInteracao() {
     onSuccess: (cedente) => {
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
       setCedenteId(cedente.id);
+      setTipoEntidade('cedente');
       setModalCedente(false);
       setNovoCedente({ nome: '', documento: '' });
       toast.success('Cedente criado com sucesso!');
@@ -82,6 +84,7 @@ export default function NovaInteracao() {
     onSuccess: (sacado) => {
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
       setSacadoId(sacado.id);
+      setTipoEntidade('sacado');
       setModalSacado(false);
       setNovoSacado({ nome: '', documento: '' });
       toast.success('Sacado criado com sucesso!');
@@ -96,7 +99,7 @@ export default function NovaInteracao() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['interacoes'] });
       toast.success('Interação registrada com sucesso!');
-      if (sacadoId) {
+      if (sacadoId && tipoEntidade === 'sacado') {
         navigate(`${createPageUrl('DetalhesSacado')}?id=${sacadoId}`);
       } else if (cedenteId) {
         navigate(`${createPageUrl('DetalhesCedente')}?id=${cedenteId}`);
@@ -118,14 +121,24 @@ export default function NovaInteracao() {
   };
 
   const handleCriarSacado = () => {
-    if (!novoSacado.nome || !novoSacado.documento || !cedenteId) {
-      toast.error('Preencha nome, documento e selecione um cedente');
+    if (!novoSacado.nome || !novoSacado.documento) {
+      toast.error('Preencha nome e documento do sacado');
       return;
     }
-    const cedente = cedentes.find(c => c.id === cedenteId);
+    
+    const cedenteAssociado = tipoEntidade === 'sacado' && sacadoId 
+      ? sacados.find(s => s.id === sacadoId)?.cedente_id
+      : cedenteId;
+    
+    if (!cedenteAssociado) {
+      toast.error('Selecione um cedente para vincular ao sacado');
+      return;
+    }
+    
+    const cedente = cedentes.find(c => c.id === cedenteAssociado);
     criarSacadoMutation.mutate({
       ...novoSacado,
-      cedente_id: cedenteId,
+      cedente_id: cedenteAssociado,
       cedente_nome: cedente?.nome,
     });
   };
@@ -133,12 +146,16 @@ export default function NovaInteracao() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!cedenteId || !areaResponsavel || tiposInteracao.length === 0 || !clima) {
-      toast.error('Preencha todos os campos obrigatórios (Cedente, Área, Tipos de Interação e Clima)');
+    const finalCedenteId = tipoEntidade === 'cedente' 
+      ? cedenteId 
+      : sacados.find(s => s.id === sacadoId)?.cedente_id;
+
+    if (!finalCedenteId || !areaResponsavel || tiposInteracao.length === 0 || !clima) {
+      toast.error('Preencha todos os campos obrigatórios');
       return;
     }
 
-    const cedenteSelecionado = cedentes.find(c => c.id === cedenteId);
+    const cedenteSelecionado = cedentes.find(c => c.id === finalCedenteId);
     const sacadoSelecionado = sacados.find(s => s.id === sacadoId);
 
     const pesoAtrito = calcularPesoAtrito(tiposInteracao, clima, resultados, impactos);
@@ -146,10 +163,10 @@ export default function NovaInteracao() {
     const ePositiva = clima === 'Suave' && resultados.includes('Resolvido no primeiro contato');
 
     criarInteracaoMutation.mutate({
-      cedente_id: cedenteId,
+      cedente_id: finalCedenteId,
       cedente_nome: cedenteSelecionado?.nome,
-      sacado_id: sacadoId || null,
-      sacado_nome: sacadoSelecionado?.nome || null,
+      sacado_id: tipoEntidade === 'sacado' ? sacadoId : null,
+      sacado_nome: tipoEntidade === 'sacado' ? sacadoSelecionado?.nome : null,
       titulo_id: tituloId || null,
       area_responsavel: areaResponsavel,
       tipos_interacao: tiposInteracao,
@@ -184,15 +201,19 @@ export default function NovaInteracao() {
     return Math.min(peso, 10);
   };
 
-  const sacadosFiltrados = cedenteId 
+  const sacadosFiltrados = tipoEntidade === 'cedente' && cedenteId 
     ? sacados.filter(s => s.cedente_id === cedenteId)
-    : [];
+    : sacados;
 
-  const titulosFiltrados = sacadoId
+  const titulosFiltrados = tituloId
+    ? titulos.filter(t => t.id === tituloId)
+    : tipoEntidade === 'sacado' && sacadoId
     ? titulos.filter(t => t.sacado_id === sacadoId)
-    : cedenteId
+    : tipoEntidade === 'cedente' && cedenteId
     ? titulos.filter(t => t.cedente_id === cedenteId)
     : [];
+
+  const entidadeSelecionadaValida = tipoEntidade === 'cedente' ? cedenteId : sacadoId;
 
   return (
     <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
@@ -222,94 +243,219 @@ export default function NovaInteracao() {
           <Card className="bg-white border-slate-200">
             <CardHeader className="border-b border-slate-100 pb-4">
               <CardTitle className="text-lg font-bold text-slate-900">
-                Entidade Relacionada
+                Tipo de Interação
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-5">
+              <div className="grid grid-cols-2 gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTipoEntidade('cedente');
+                    setSacadoId('');
+                    setTituloId('');
+                  }}
+                  className={`p-6 rounded-xl border-2 transition-all duration-200 flex flex-col items-center gap-3 ${
+                    tipoEntidade === 'cedente'
+                      ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-500'
+                      : 'border-slate-200 bg-white hover:border-blue-300 hover:bg-blue-50/50'
+                  }`}
+                >
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                    tipoEntidade === 'cedente' ? 'bg-blue-500' : 'bg-slate-200'
+                  }`}>
+                    <Building2 className={`w-6 h-6 ${
+                      tipoEntidade === 'cedente' ? 'text-white' : 'text-slate-600'
+                    }`} />
+                  </div>
+                  <div className="text-center">
+                    <p className={`font-bold text-lg ${
+                      tipoEntidade === 'cedente' ? 'text-blue-900' : 'text-slate-900'
+                    }`}>
+                      Com Cedente
+                    </p>
+                    <p className="text-xs text-slate-600 mt-1">
+                      Interação direta com o cedente
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTipoEntidade('sacado');
+                    setCedenteId('');
+                    setTituloId('');
+                  }}
+                  className={`p-6 rounded-xl border-2 transition-all duration-200 flex flex-col items-center gap-3 ${
+                    tipoEntidade === 'sacado'
+                      ? 'border-purple-500 bg-purple-50 ring-2 ring-purple-500'
+                      : 'border-slate-200 bg-white hover:border-purple-300 hover:bg-purple-50/50'
+                  }`}
+                >
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                    tipoEntidade === 'sacado' ? 'bg-purple-500' : 'bg-slate-200'
+                  }`}>
+                    <Users className={`w-6 h-6 ${
+                      tipoEntidade === 'sacado' ? 'text-white' : 'text-slate-600'
+                    }`} />
+                  </div>
+                  <div className="text-center">
+                    <p className={`font-bold text-lg ${
+                      tipoEntidade === 'sacado' ? 'text-purple-900' : 'text-slate-900'
+                    }`}>
+                      Com Sacado
+                    </p>
+                    <p className="text-xs text-slate-600 mt-1">
+                      Interação direta com o sacado
+                    </p>
+                  </div>
+                </button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white border-slate-200">
+            <CardHeader className="border-b border-slate-100 pb-4">
+              <CardTitle className="text-lg font-bold text-slate-900">
+                Selecione a Entidade
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-5 space-y-4">
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">
-                  Cedente * <span className="text-red-500">obrigatório</span>
-                </Label>
-                <div className="flex gap-2">
-                  <Select value={cedenteId} onValueChange={setCedenteId}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione o cedente" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {cedentes.map((cedente) => (
-                        <SelectItem key={cedente.id} value={cedente.id}>
-                          {cedente.nome}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => setModalCedente(true)}
-                  >
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
+              {tipoEntidade === 'cedente' ? (
+                <>
+                  <div>
+                    <Label className="text-sm font-semibold text-slate-700 mb-2">
+                      Cedente * <span className="text-red-500">obrigatório</span>
+                    </Label>
+                    <div className="flex gap-2">
+                      <Select value={cedenteId} onValueChange={setCedenteId}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o cedente" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {cedentes.map((cedente) => (
+                            <SelectItem key={cedente.id} value={cedente.id}>
+                              {cedente.nome}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setModalCedente(true)}
+                      >
+                        <Plus className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
 
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">
-                  Sacado (opcional)
-                </Label>
-                <div className="flex gap-2">
-                  <Select 
-                    value={sacadoId} 
-                    onValueChange={setSacadoId}
-                    disabled={!cedenteId}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder={cedenteId ? "Selecione o sacado" : "Selecione um cedente primeiro"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="sem-sacado">Sem sacado específico</SelectItem>
-                      {sacadosFiltrados.map((sacado) => (
-                        <SelectItem key={sacado.id} value={sacado.id}>
-                          {sacado.nome}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => setModalSacado(true)}
-                    disabled={!cedenteId}
-                  >
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
+                  {cedenteId && (
+                    <>
+                      <div>
+                        <Label className="text-sm font-semibold text-slate-700 mb-2">
+                          Sacado (opcional)
+                        </Label>
+                        <div className="flex gap-2">
+                          <Select value={sacadoId} onValueChange={setSacadoId}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione o sacado (opcional)" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={null}>Nenhum (apenas cedente)</SelectItem>
+                              {sacadosFiltrados.map((sacado) => (
+                                <SelectItem key={sacado.id} value={sacado.id}>
+                                  {sacado.nome}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            onClick={() => setModalSacado(true)}
+                          >
+                            <Plus className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
 
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">
-                  Título (opcional)
-                </Label>
-                <Select 
-                  value={tituloId} 
-                  onValueChange={setTituloId}
-                  disabled={!cedenteId}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={cedenteId ? "Selecione o título" : "Selecione um cedente primeiro"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="sem-titulo">Sem título específico</SelectItem>
-                    {titulosFiltrados.map((titulo) => (
-                      <SelectItem key={titulo.id} value={titulo.id}>
-                        {titulo.numero_titulo} - R$ {titulo.valor_nominal?.toFixed(2)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+                      <div>
+                        <Label className="text-sm font-semibold text-slate-700 mb-2">
+                          Título (opcional)
+                        </Label>
+                        <Select value={tituloId} onValueChange={setTituloId}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione o título (opcional)" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value={null}>Nenhum</SelectItem>
+                            {titulosFiltrados.map((titulo) => (
+                              <SelectItem key={titulo.id} value={titulo.id}>
+                                {titulo.numero_titulo} - R$ {titulo.valor_nominal?.toFixed(2)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div>
+                    <Label className="text-sm font-semibold text-slate-700 mb-2">
+                      Sacado * <span className="text-red-500">obrigatório</span>
+                    </Label>
+                    <div className="flex gap-2">
+                      <Select value={sacadoId} onValueChange={setSacadoId}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o sacado" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {sacados.map((sacado) => (
+                            <SelectItem key={sacado.id} value={sacado.id}>
+                              {sacado.nome} ({sacado.cedente_nome})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setModalSacado(true)}
+                      >
+                        <Plus className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  {sacadoId && (
+                    <div>
+                      <Label className="text-sm font-semibold text-slate-700 mb-2">
+                        Título (opcional)
+                      </Label>
+                      <Select value={tituloId} onValueChange={setTituloId}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o título (opcional)" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={null}>Nenhum</SelectItem>
+                          {titulosFiltrados.map((titulo) => (
+                            <SelectItem key={titulo.id} value={titulo.id}>
+                              {titulo.numero_titulo} - R$ {titulo.valor_nominal?.toFixed(2)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </>
+              )}
             </CardContent>
           </Card>
 
@@ -368,7 +514,7 @@ export default function NovaInteracao() {
             </Button>
             <Button
               type="submit"
-              disabled={!cedenteId || !areaResponsavel || tiposInteracao.length === 0 || !clima || criarInteracaoMutation.isPending}
+              disabled={!entidadeSelecionadaValida || !areaResponsavel || tiposInteracao.length === 0 || !clima || criarInteracaoMutation.isPending}
               className="flex-1 bg-blue-600 hover:bg-blue-700"
             >
               {criarInteracaoMutation.isPending ? 'Salvando...' : (
@@ -448,6 +594,16 @@ export default function NovaInteracao() {
                 placeholder="00.000.000/0000-00"
               />
             </div>
+            {tipoEntidade === 'cedente' && (
+              <div>
+                <Label>Cedente Vinculado</Label>
+                <Input
+                  value={cedentes.find(c => c.id === cedenteId)?.nome || ''}
+                  disabled
+                  className="bg-slate-50"
+                />
+              </div>
+            )}
             <div className="flex gap-2">
               <Button
                 type="button"
