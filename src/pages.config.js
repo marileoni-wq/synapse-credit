@@ -20,7 +20,7 @@ import DetalhesSacado from './pages/DetalhesSacado';
 import MinhasTarefas from './pages/MinhasTarefas';
 import DashboardRelatorios from './pages/DashboardRelatorios';
 import UploadSerasa from './pages/UploadSerasa';
-import __Layout from './Layout.jsx';
+import Layout from './Layout.jsx';
 
 
 export const PAGES = {
@@ -51,5 +51,5 @@ export const PAGES = {
 export const pagesConfig = {
     mainPage: "Dashboard",
     Pages: PAGES,
-    Layout: __Layout,
+    Layout: Layout,
 };

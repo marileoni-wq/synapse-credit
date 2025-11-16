@@ -1,3 +1,4 @@
+
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -244,10 +245,12 @@ export default function Dashboard() {
 
       return metricasCedentes.cedentesEnriquecidos
         .filter((c) => {
+          // Se tem alerta de oportunidade ativo, incluir direto
           if (cedentesComAlertaOportunidade.has(c.id)) {
             return true;
           }
 
+          // Senão, aplicar critérios padrão
           const titulosCedente = titulos.filter(t => t.cedente_id === c.id);
           const valorEmAberto = titulosCedente
             .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
@@ -273,6 +276,7 @@ export default function Dashboard() {
           );
         })
         .sort((a, b) => {
+          // Priorizar cedentes com alerta de oportunidade
           const aTemAlerta = cedentesComAlertaOportunidade.has(a.id) ? 1 : 0;
           const bTemAlerta = cedentesComAlertaOportunidade.has(b.id) ? 1 : 0;
           
@@ -280,6 +284,7 @@ export default function Dashboard() {
             return bTemAlerta - aTemAlerta;
           }
 
+          // Depois ordenar por sacados saudáveis
           const sacadosA = sacadosPorCedente.get(a.id) ?? [];
           const sacadosB = sacadosPorCedente.get(b.id) ?? [];
           const saudaveisA = sacadosA.filter(s => s.flag_saudavel || s.flag_sacado_saudavel || s.health_sacado === 'Saudável').length;
@@ -292,115 +297,115 @@ export default function Dashboard() {
   );
 
   return (
-    <div className="min-h-screen bg-[#020617]">
-      <div className="p-8 md:p-10">
-        <div className="max-w-7xl mx-auto space-y-10">
-          <div className="flex items-center gap-5 mb-12">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-2xl shadow-cyan-500/20">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-50">
+      <div className="p-6 md:p-8">
+        <div className="max-w-7xl mx-auto space-y-8">
+          <div className="flex items-center gap-4 mb-10">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-700 flex items-center justify-center shadow-2xl shadow-indigo-500/30">
               <TrendingUp className="w-8 h-8 text-white" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold text-white tracking-tight mb-3">
+              <h1 className="text-4xl font-bold text-slate-900 tracking-tight mb-3">
                 Dashboard Executivo
               </h1>
-              <p className="text-slate-400 text-lg">
+              <p className="text-slate-600 text-lg">
                 Visão consolidada: Crédito, Relacionamento e Risco
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="border border-slate-800 shadow-xl bg-slate-900/80 backdrop-blur overflow-hidden relative rounded-2xl transition-all duration-150 hover:shadow-2xl hover:shadow-cyan-500/5">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-cyan-500/10 to-transparent rounded-full -mr-16 -mt-16" />
+            <div className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative rounded-2xl">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
               <div className="p-6 relative z-10">
                 <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-cyan-500/10 backdrop-blur-sm flex items-center justify-center border border-cyan-500/20">
-                    <DollarSign className="w-6 h-6 text-cyan-400" />
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <DollarSign className="w-6 h-6 text-white" />
                   </div>
                 </div>
-                <p className="text-slate-500 text-sm font-medium mb-2">
+                <p className="text-blue-100 text-sm font-medium mb-2">
                   Valor em Aberto
                 </p>
-                <p className="text-3xl font-bold text-cyan-400 mb-1">
+                <p className="text-3xl font-bold mb-1">
                   {formatarValor(valorTotalAberto)}
                 </p>
-                <p className="text-slate-600 text-sm">
+                <p className="text-blue-100 text-sm">
                   {metricasTitulos.titulosAbertos + metricasTitulos.titulosAtrasados} títulos + {parcelasAtrasadas.length} parcelas
                 </p>
               </div>
             </div>
 
-            <div className="border border-slate-800 shadow-xl bg-slate-900/80 backdrop-blur overflow-hidden relative rounded-2xl transition-all duration-150 hover:shadow-2xl hover:shadow-blue-500/5">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-500/10 to-transparent rounded-full -mr-16 -mt-16" />
+            <div className="border-0 shadow-xl bg-gradient-to-br from-slate-700 to-slate-800 text-white overflow-hidden relative rounded-2xl">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
               <div className="p-6 relative z-10">
                 <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-blue-500/10 backdrop-blur-sm flex items-center justify-center border border-blue-500/20">
-                    <Building2 className="w-6 h-6 text-blue-400" />
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <Building2 className="w-6 h-6 text-white" />
                   </div>
                 </div>
-                <p className="text-slate-500 text-sm font-medium mb-2">
+                <p className="text-slate-100 text-sm font-medium mb-2">
                   Cedentes Ativos
                 </p>
-                <p className="text-3xl font-bold text-blue-400 mb-1">{metricasCedentes.cedentesAtivos}</p>
-                <p className="text-slate-600 text-sm">
+                <p className="text-3xl font-bold mb-1">{metricasCedentes.cedentesAtivos}</p>
+                <p className="text-slate-100 text-sm">
                   {metricasCedentes.totalCedentes} total
                 </p>
               </div>
             </div>
 
-            <div className="border border-slate-800 shadow-xl bg-slate-900/80 backdrop-blur overflow-hidden relative rounded-2xl transition-all duration-150 hover:shadow-2xl hover:shadow-rose-500/5">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-rose-500/10 to-transparent rounded-full -mr-16 -mt-16" />
+            <div className="border-0 shadow-xl bg-gradient-to-br from-rose-500 to-red-600 text-white overflow-hidden relative rounded-2xl">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
               <div className="p-6 relative z-10">
                 <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-rose-500/10 backdrop-blur-sm flex items-center justify-center border border-rose-500/20">
-                    <AlertTriangle className="w-6 h-6 text-rose-400" />
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <AlertTriangle className="w-6 h-6 text-white" />
                   </div>
                 </div>
-                <p className="text-slate-500 text-sm font-medium mb-2">
+                <p className="text-red-100 text-sm font-medium mb-2">
                   Sacados Críticos
                 </p>
-                <p className="text-3xl font-bold text-rose-400 mb-1">
+                <p className="text-3xl font-bold mb-1">
                   {metricasSacados.percentualCriticos.toFixed(1)}%
                 </p>
-                <p className="text-slate-600 text-sm">
+                <p className="text-red-100 text-sm">
                   {metricasSacados.sacadosCriticos} de {metricasSacados.totalSacados}
                 </p>
               </div>
             </div>
 
-            <div className="border border-slate-800 shadow-xl bg-slate-900/80 backdrop-blur overflow-hidden relative rounded-2xl transition-all duration-150 hover:shadow-2xl hover:shadow-amber-500/5">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-amber-500/10 to-transparent rounded-full -mr-16 -mt-16" />
+            <div className="border-0 shadow-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white overflow-hidden relative rounded-2xl">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
               <div className="p-6 relative z-10">
                 <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-amber-500/10 backdrop-blur-sm flex items-center justify-center border border-amber-500/20">
-                    <TrendingUp className="w-6 h-6 text-amber-400" />
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <TrendingUp className="w-6 h-6 text-white" />
                   </div>
                 </div>
-                <p className="text-slate-500 text-sm font-medium mb-2">
+                <p className="text-orange-100 text-sm font-medium mb-2">
                   Atrito Médio
                 </p>
-                <p className="text-3xl font-bold text-amber-400 mb-1">
+                <p className="text-3xl font-bold mb-1">
                   {Math.round(metricasCedentes.atritoMedio)}
                 </p>
-                <p className="text-slate-600 text-sm">Escala 0–100</p>
+                <p className="text-orange-100 text-sm">Escala 0–100</p>
               </div>
             </div>
 
-            <div className="border border-slate-800 shadow-xl bg-slate-900/80 backdrop-blur overflow-hidden relative rounded-2xl transition-all duration-150 hover:shadow-2xl hover:shadow-purple-500/5">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-purple-500/10 to-transparent rounded-full -mr-16 -mt-16" />
+            <div className="border-0 shadow-xl bg-gradient-to-br from-purple-500 to-purple-600 text-white overflow-hidden relative rounded-2xl">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
               <div className="p-6 relative z-10">
                 <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-purple-500/10 backdrop-blur-sm flex items-center justify-center border border-purple-500/20">
-                    <Lock className="w-6 h-6 text-purple-400" />
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <Lock className="w-6 h-6 text-white" />
                   </div>
                 </div>
-                <p className="text-slate-500 text-sm font-medium mb-2">
+                <p className="text-purple-100 text-sm font-medium mb-2">
                   Limites Bloqueados
                 </p>
-                <p className="text-3xl font-bold text-purple-400 mb-1">
+                <p className="text-3xl font-bold mb-1">
                   {metricasCedentes.limitesBloqueados}
                 </p>
-                <p className="text-slate-600 text-sm">
+                <p className="text-purple-100 text-sm">
                   {alertas.length} alertas ativos
                 </p>
               </div>
