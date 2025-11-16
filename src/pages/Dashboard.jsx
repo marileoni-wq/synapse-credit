@@ -191,11 +191,11 @@ export default function Dashboard() {
           
           const { scoreRisco, tendencia } = calcularScoreRisco(c, sacadosCedente, titulosCedente, interacoesCedente);
           
-          if (!isHealthRuim && (tendencia === 'estavel' && scoreRisco < 50)) {
-            return false; // Only filter out if health is good and risk is low/stable
+          if (tendencia === 'estavel' && scoreRisco < 50) {
+            return false;
           }
           
-          return isHealthRuim || scoreRisco >= 50 || tendencia === 'subindo';
+          return isHealthRuim;
         })
         .sort((a, b) => {
           const sacadosCedenteA = sacadosPorCedente.get(a.id) ?? [];
@@ -208,7 +208,7 @@ export default function Dashboard() {
           const interacoesCedenteB = interacoesPorCedente.get(b.id) ?? [];
           const scoreB = calcularScoreRisco(b, sacadosCedenteB, titulosCedenteB, interacoesCedenteB).scoreRisco;
 
-          return scoreB - scoreA; // Sort by risk score descending
+          return scoreB - scoreA;
         })
         .slice(0, 5),
     [metricasCedentes.cedentesEnriquecidos, sacadosPorCedente, titulos, interacoesPorCedente, calcularScoreRisco]
@@ -236,9 +236,21 @@ export default function Dashboard() {
   );
 
   const cedentesPuxarOperacao = React.useMemo(
-    () =>
-      metricasCedentes.cedentesEnriquecidos
+    () => {
+      const cedentesComAlertaOportunidade = new Set(
+        alertas
+          .filter(a => a.tipo === 'Oportunidade de Expansão' && ['Novo', 'Em Andamento'].includes(a.status))
+          .map(a => a.cedente_id)
+      );
+
+      return metricasCedentes.cedentesEnriquecidos
         .filter((c) => {
+          // Se tem alerta de oportunidade ativo, incluir direto
+          if (cedentesComAlertaOportunidade.has(c.id)) {
+            return true;
+          }
+
+          // Senão, aplicar critérios padrão
           const titulosCedente = titulos.filter(t => t.cedente_id === c.id);
           const valorEmAberto = titulosCedente
             .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
@@ -264,14 +276,24 @@ export default function Dashboard() {
           );
         })
         .sort((a, b) => {
+          // Priorizar cedentes com alerta de oportunidade
+          const aTemAlerta = cedentesComAlertaOportunidade.has(a.id) ? 1 : 0;
+          const bTemAlerta = cedentesComAlertaOportunidade.has(b.id) ? 1 : 0;
+          
+          if (aTemAlerta !== bTemAlerta) {
+            return bTemAlerta - aTemAlerta;
+          }
+
+          // Depois ordenar por sacados saudáveis
           const sacadosA = sacadosPorCedente.get(a.id) ?? [];
           const sacadosB = sacadosPorCedente.get(b.id) ?? [];
           const saudaveisA = sacadosA.filter(s => s.flag_saudavel || s.flag_sacado_saudavel || s.health_sacado === 'Saudável').length;
           const saudaveisB = sacadosB.filter(s => s.flag_saudavel || s.flag_sacado_saudavel || s.health_sacado === 'Saudável').length;
           return saudaveisB - saudaveisA;
         })
-        .slice(0, 5),
-    [metricasCedentes.cedentesEnriquecidos, titulos, sacadosPorCedente, interacoesPorCedente]
+        .slice(0, 5);
+    },
+    [metricasCedentes.cedentesEnriquecidos, titulos, sacadosPorCedente, interacoesPorCedente, alertas]
   );
 
   return (
