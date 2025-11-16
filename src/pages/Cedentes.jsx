@@ -77,7 +77,30 @@ export default function Cedentes() {
     refetchInterval: 20000,
   });
 
-  const cedentes = React.useMemo(() => recalcularHealthCedentes(cedentesRaw, sacados), [cedentesRaw, sacados]);
+  // Recalcular valor em aberto para cada cedente baseado nos títulos
+  const cedentesComValorAtualizado = React.useMemo(() => {
+    return cedentesRaw.map(cedente => {
+      const titulosCedente = titulos.filter(t => t.cedente_id === cedente.id);
+      const valorEmAberto = titulosCedente
+        .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
+        .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+      
+      const percentualLimiteUtilizado = cedente.limite_credito > 0
+        ? (valorEmAberto / cedente.limite_credito) * 100
+        : 0;
+
+      return {
+        ...cedente,
+        valor_em_aberto: valorEmAberto,
+        percentual_limite_utilizado: percentualLimiteUtilizado,
+      };
+    });
+  }, [cedentesRaw, titulos]);
+
+  const cedentes = React.useMemo(() => 
+    recalcularHealthCedentes(cedentesComValorAtualizado, sacados), 
+    [cedentesComValorAtualizado, sacados]
+  );
 
   // Calcular total de sacados críticos considerando a regra de >2 interações críticas
   const totalSacadosCriticos = React.useMemo(() => {
