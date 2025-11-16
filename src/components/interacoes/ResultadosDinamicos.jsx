@@ -38,6 +38,7 @@ const RESULTADOS_POR_AREA = {
     "Cedente sem limite para operar",
     "Pedido de limite extra em andamento",
     "Operação em análise",
+    "NF com erro",
     "Ajuste realizado com sucesso",
     "Em análise técnica",
     "Escalado para equipe especializada",
