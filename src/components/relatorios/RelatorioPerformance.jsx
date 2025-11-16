@@ -2,7 +2,8 @@ import React, { useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { TrendingUp, TrendingDown, Award, AlertCircle } from "lucide-react";
 import { formatarValor } from "@/components/utils/formatters";
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { calcularScorePerformance } from "@/components/utils/metricasUnificadas";
 
 export default function RelatorioPerformance({ cedentes, sacados, titulos, interacoes, filtros }) {
   const cedentesFiltrados = useMemo(() => {
@@ -28,13 +29,8 @@ export default function RelatorioPerformance({ cedentes, sacados, titulos, inter
         const interacoesCriticas = interacoesCedente.filter(i => i.e_critica).length;
         const interacoesPositivas = interacoesCedente.filter(i => i.e_positiva).length;
 
-        // Score de performance (0-100)
-        let scorePerformance = 100;
-        scorePerformance -= (c.media_indice_atrito || 0) * 0.3;
-        scorePerformance -= taxaInadimplencia * 0.5;
-        scorePerformance -= (c.percentual_sacados_criticos || 0) * 0.4;
-        scorePerformance += interacoesPositivas * 2;
-        scorePerformance = Math.max(0, Math.min(100, scorePerformance));
+        // Score unificado
+        const scorePerformance = calcularScorePerformance(c, sacadosCedente, titulosCedente, interacoesCedente);
 
         return {
           id: c.id,
@@ -48,6 +44,7 @@ export default function RelatorioPerformance({ cedentes, sacados, titulos, inter
           interacoesPositivas,
           scorePerformance,
           health: c.health_cedente,
+          limiteBloqueado: c.limite_bloqueado,
         };
       })
       .sort((a, b) => b.scorePerformance - a.scorePerformance);
@@ -76,7 +73,7 @@ export default function RelatorioPerformance({ cedentes, sacados, titulos, inter
           <CardContent className="p-6">
             <TrendingUp className="w-8 h-8 mb-3 opacity-80" />
             <p className="text-blue-100 text-sm font-medium mb-1">Alta Performance</p>
-            <p className="text-4xl font-bold">{topPerformers.length}</p>
+            <p className="text-4xl font-bold">{rankingCedentes.filter(c => c.scorePerformance >= 70).length}</p>
             <p className="text-blue-100 text-xs mt-2">Score &gt; 70</p>
           </CardContent>
         </Card>
@@ -156,7 +153,10 @@ export default function RelatorioPerformance({ cedentes, sacados, titulos, inter
               <tbody>
                 {rankingCedentes.map((c, idx) => (
                   <tr key={c.id} className={`border-b border-slate-100 hover:bg-slate-50 ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'}`}>
-                    <td className="p-4 font-semibold text-slate-900">{c.nome}</td>
+                    <td className="p-4 font-semibold text-slate-900">
+                      {c.nome}
+                      {c.limiteBloqueado && <span className="ml-2 text-rose-600 text-xs">🔒</span>}
+                    </td>
                     <td className="p-4 text-center">
                       <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${
                         c.scorePerformance >= 70 ? 'bg-emerald-100 text-emerald-700' :

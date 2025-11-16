@@ -1,13 +1,16 @@
+
 import React, { useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { MessageSquare, CheckSquare, Clock, TrendingUp, Users } from "lucide-react";
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { format, parseISO } from "date-fns";
-import { ptBR } from "date-fns/locale";
-
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+import { calcularEficienciaOperacional } from "@/components/utils/metricasUnificadas";
 
 export default function RelatorioComunicacaoInterna({ notas, tarefas, cedentes, sacados, filtros }) {
+  const eficiencia = useMemo(
+    () => calcularEficienciaOperacional(notas, tarefas),
+    [notas, tarefas]
+  );
+
   const metricas = useMemo(() => {
     const notasFiltradas = notas.filter(n => {
       if (filtros.cedenteFilter !== 'todos') {
@@ -34,19 +37,10 @@ export default function RelatorioComunicacaoInterna({ notas, tarefas, cedentes, 
     const tarefasConcluidas = tarefasFiltradas.filter(t => t.status === 'Concluída').length;
     const tarefasAndamento = tarefasFiltradas.filter(t => t.status === 'Em Andamento').length;
     
-    const taxaConclusao = totalTarefas > 0 ? (tarefasConcluidas / totalTarefas) * 100 : 0;
-
     const tarefasVencidas = tarefasFiltradas.filter(t => {
       if (!t.data_vencimento || t.status === 'Concluída') return false;
       return new Date(t.data_vencimento) < new Date();
     }).length;
-
-    const tempoMedioConclusao = tarefasFiltradas
-      .filter(t => t.status === 'Concluída' && t.data_conclusao)
-      .reduce((acc, t) => {
-        const dias = (new Date(t.data_conclusao) - new Date(t.created_date)) / (1000 * 60 * 60 * 24);
-        return acc + dias;
-      }, 0) / (tarefasConcluidas || 1);
 
     return {
       totalNotas,
@@ -56,10 +50,10 @@ export default function RelatorioComunicacaoInterna({ notas, tarefas, cedentes, 
       tarefasConcluidas,
       tarefasAndamento,
       tarefasVencidas,
-      taxaConclusao,
-      tempoMedioConclusao,
+      taxaConclusao: eficiencia.taxaConclusao,
+      tempoMedioConclusao: eficiencia.tempoMedioConclusao,
     };
-  }, [notas, tarefas, filtros]);
+  }, [notas, tarefas, filtros, eficiencia]);
 
   const distribuicaoNotasPorTipo = useMemo(() => {
     const notasFiltradas = filtros.cedenteFilter === 'todos' 

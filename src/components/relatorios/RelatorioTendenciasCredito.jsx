@@ -1,54 +1,21 @@
+
 import React, { useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { TrendingUp, TrendingDown, DollarSign, AlertTriangle } from "lucide-react";
+import { TrendingUp, TrendingDown, DollarSign, AlertTriangle, Lock } from "lucide-react";
 import { formatarValor } from "@/components/utils/formatters";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { format, parseISO, startOfMonth, eachMonthOfInterval, subMonths } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { calcularTendenciasTemporais, calcularMetricasCedentes } from "@/components/utils/metricasUnificadas";
 
 export default function RelatorioTendenciasCredito({ cedentes, sacados, titulos, interacoes, alertas, filtros }) {
-  const tendenciasTemporais = useMemo(() => {
-    const meses = eachMonthOfInterval({
-      start: subMonths(new Date(), 5),
-      end: new Date()
-    });
+  const metricasCedentes = useMemo(
+    () => calcularMetricasCedentes(cedentes, sacados, interacoes),
+    [cedentes, sacados, interacoes]
+  );
 
-    return meses.map(mes => {
-      const mesStr = format(mes, 'yyyy-MM');
-      
-      const titulosMes = titulos.filter(t => {
-        const vencimento = parseISO(t.data_vencimento);
-        return format(startOfMonth(vencimento), 'yyyy-MM') === mesStr;
-      });
-
-      const valorAberto = titulosMes
-        .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
-        .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
-
-      const titulosAtrasados = titulosMes.filter(t => t.status === 'Em Atraso').length;
-      const taxaInadimplencia = titulosMes.length > 0 ? (titulosAtrasados / titulosMes.length) * 100 : 0;
-
-      const interacoesMes = interacoes.filter(i => {
-        const created = new Date(i.created_date);
-        return format(startOfMonth(created), 'yyyy-MM') === mesStr;
-      });
-
-      const interacoesCriticas = interacoesMes.filter(i => i.e_critica).length;
-
-      const alertasMes = alertas.filter(a => {
-        const created = new Date(a.created_date);
-        return format(startOfMonth(created), 'yyyy-MM') === mesStr && a.prioridade === 'Alta';
-      }).length;
-
-      return {
-        mes: format(mes, 'MMM/yy', { locale: ptBR }),
-        valorAberto: valorAberto / 1000,
-        taxaInadimplencia,
-        interacoesCriticas,
-        alertasAlta: alertasMes,
-      };
-    });
-  }, [titulos, interacoes, alertas]);
+  const tendenciasTemporais = useMemo(
+    () => calcularTendenciasTemporais(titulos, interacoes, alertas),
+    [titulos, interacoes, alertas]
+  );
 
   const metricas = useMemo(() => {
     const totalValorAberto = titulos
@@ -57,11 +24,6 @@ export default function RelatorioTendenciasCredito({ cedentes, sacados, titulos,
 
     const titulosAtrasados = titulos.filter(t => t.status === 'Em Atraso').length;
     const taxaInadimplenciaAtual = titulos.length > 0 ? (titulosAtrasados / titulos.length) * 100 : 0;
-
-    const cedentesCriticos = cedentes.filter(c => c.health_cedente === 'Crítico').length;
-    const exposicaoCritica = cedentes
-      .filter(c => c.health_cedente === 'Crítico')
-      .reduce((sum, c) => sum + (c.valor_em_aberto || 0), 0);
 
     const alertasAlta = alertas.filter(a => a.prioridade === 'Alta' && ['Novo', 'Em Andamento'].includes(a.status)).length;
 
@@ -72,15 +34,16 @@ export default function RelatorioTendenciasCredito({ cedentes, sacados, titulos,
     return {
       totalValorAberto,
       taxaInadimplenciaAtual,
-      cedentesCriticos,
-      exposicaoCritica,
+      cedentesCriticos: metricasCedentes.cedentesCriticos,
+      exposicaoCritica: metricasCedentes.exposicaoCritica,
+      limitesBloqueados: metricasCedentes.limitesBloqueados,
       alertasAlta,
       crescimentoCarteira,
     };
-  }, [titulos, cedentes, alertas, tendenciasTemporais]);
+  }, [titulos, alertas, tendenciasTemporais, metricasCedentes]);
 
   const concentracaoRisco = useMemo(() => {
-    return cedentes
+    return metricasCedentes.cedentesEnriquecidos
       .sort((a, b) => (b.valor_em_aberto || 0) - (a.valor_em_aberto || 0))
       .slice(0, 10)
       .map(c => ({
@@ -88,12 +51,13 @@ export default function RelatorioTendenciasCredito({ cedentes, sacados, titulos,
         exposicao: (c.valor_em_aberto || 0) / 1000,
         health: c.health_cedente,
         percCriticos: c.percentual_sacados_criticos || 0,
+        bloqueado: c.limite_bloqueado,
       }));
-  }, [cedentes]);
+  }, [metricasCedentes.cedentesEnriquecidos]);
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
         <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white">
           <CardContent className="p-6">
             <DollarSign className="w-8 h-8 mb-3 opacity-80" />
@@ -136,6 +100,15 @@ export default function RelatorioTendenciasCredito({ cedentes, sacados, titulos,
             <p className="text-purple-100 text-xs mt-2">Requerem ação imediata</p>
           </CardContent>
         </Card>
+
+        <Card className="border-0 shadow-xl bg-gradient-to-br from-slate-600 to-slate-700 text-white">
+          <CardContent className="p-6">
+            <Lock className="w-8 h-8 mb-3 opacity-80" />
+            <p className="text-slate-100 text-sm font-medium mb-1">Limites Bloqueados</p>
+            <p className="text-4xl font-bold">{metricas.limitesBloqueados}</p>
+            <p className="text-slate-100 text-xs mt-2">Operações suspensas</p>
+          </CardContent>
+        </Card>
       </div>
 
       <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
@@ -153,10 +126,10 @@ export default function RelatorioTendenciasCredito({ cedentes, sacados, titulos,
               <YAxis stroke="#64748b" style={{ fontSize: 12 }} />
               <Tooltip />
               <Legend />
-              <Line 
-                type="monotone" 
-                dataKey="valorAberto" 
-                stroke="#3b82f6" 
+              <Line
+                type="monotone"
+                dataKey="valorAberto"
+                stroke="#3b82f6"
                 strokeWidth={3}
                 name="Valor Aberto (R$ mil)"
                 dot={{ fill: '#3b82f6', r: 4 }}
@@ -181,10 +154,10 @@ export default function RelatorioTendenciasCredito({ cedentes, sacados, titulos,
               <YAxis stroke="#64748b" style={{ fontSize: 12 }} />
               <Tooltip />
               <Legend />
-              <Line 
-                type="monotone" 
-                dataKey="taxaInadimplencia" 
-                stroke="#ef4444" 
+              <Line
+                type="monotone"
+                dataKey="taxaInadimplencia"
+                stroke="#ef4444"
                 strokeWidth={3}
                 name="Taxa Inadimplência (%)"
                 dot={{ fill: '#ef4444', r: 4 }}

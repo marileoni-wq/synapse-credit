@@ -1,9 +1,9 @@
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { TrendingUp, Building2, AlertTriangle, DollarSign } from "lucide-react";
-import { recalcularHealthCedentes } from "@/components/utils/healthCalculator";
+import { TrendingUp, Building2, AlertTriangle, DollarSign, Lock } from "lucide-react";
 import { formatarValor } from "@/components/utils/formatters";
+import { calcularMetricasCedentes, calcularMetricasSacados, calcularMetricasTitulos } from "@/components/utils/metricasUnificadas";
 
 import EvolucaoTemporal from "../components/dashboard/EvolucaoTemporal";
 import TopCedentes from "../components/dashboard/TopCedentes";
@@ -12,111 +12,75 @@ import TitulosVencer from "../components/dashboard/TitulosVencer";
 import AnalisePreditiva from "../components/dashboard/AnalisePreditiva";
 
 export default function Dashboard() {
-  const { data: cedentesRaw = [], isLoading: loadingCedentes } = useQuery({
+  const { data: cedentes = [], isLoading: loadingCedentes } = useQuery({
     queryKey: ["cedentes"],
     queryFn: () => base44.entities.Cedente.list(),
+    refetchInterval: 30000, // Atualiza a cada 30s
   });
-
-  const cedentes = React.useMemo(
-    () => recalcularHealthCedentes(cedentesRaw),
-    [cedentesRaw]
-  );
 
   const { data: sacados = [] } = useQuery({
     queryKey: ["sacados"],
     queryFn: () => base44.entities.Sacado.list(),
+    refetchInterval: 30000,
   });
 
   const { data: alertas = [] } = useQuery({
     queryKey: ["alertas"],
     queryFn: () => base44.entities.Alerta.filter({ status: "Novo" }),
+    refetchInterval: 20000,
   });
 
   const { data: interacoes = [] } = useQuery({
     queryKey: ["interacoes"],
     queryFn: () => base44.entities.Interacao.list("-created_date"),
+    refetchInterval: 30000,
   });
 
   const { data: titulos = [] } = useQuery({
     queryKey: ["titulos"],
     queryFn: () => base44.entities.Titulo.list("-data_vencimento"),
+    refetchInterval: 30000,
   });
 
-  const titulosEmAberto = React.useMemo(
-    () =>
-      titulos.filter((t) =>
-        ["Aberto", "Em Atraso"].includes(t.status)
-      ),
+  // Usar métricas unificadas
+  const metricasCedentes = React.useMemo(
+    () => calcularMetricasCedentes(cedentes, sacados, interacoes),
+    [cedentes, sacados, interacoes]
+  );
+
+  const metricasSacados = React.useMemo(
+    () => calcularMetricasSacados(sacados, interacoes),
+    [sacados, interacoes]
+  );
+
+  const metricasTitulos = React.useMemo(
+    () => calcularMetricasTitulos(titulos),
     [titulos]
   );
 
-  const valorTotalAberto = React.useMemo(
-    () =>
-      titulosEmAberto.reduce(
-        (sum, t) =>
-          sum + (t.valor_em_aberto ?? t.valor_nominal ?? 0),
-        0
-      ),
-    [titulosEmAberto]
-  );
-
-  const quantidadeTitulosEmAberto = titulosEmAberto.length;
-
-  const cedentesAtivos = React.useMemo(
-    () =>
-      cedentes.filter(
-        (c) => c.status_atividade === "Ativo"
-      ).length,
-    [cedentes]
-  );
-
-  const sacadosCriticos = React.useMemo(
-    () => sacados.filter((s) => s.flag_critico).length,
-    [sacados]
-  );
-
-  const percentualCriticos =
-    sacados.length > 0 ? (sacadosCriticos / sacados.length) * 100 : 0;
-
-  const atritoTotal = cedentes.reduce(
-    (sum, c) => sum + (c.media_indice_atrito ?? 0),
-    0
-  );
-  const atritoMedio =
-    cedentes.length > 0 ? atritoTotal / cedentes.length : 0;
-
   const interacoesPorCedente = React.useMemo(() => {
     const mapa = new Map();
-
     interacoes.forEach((i) => {
       if (!i.cedente_id) return;
       const existentes = mapa.get(i.cedente_id) ?? [];
       existentes.push(i);
       mapa.set(i.cedente_id, existentes);
     });
-
     return mapa;
   }, [interacoes]);
 
   const cedentesRisco = React.useMemo(
     () =>
-      cedentes
-        .filter(
-          (c) =>
-            c.health_cedente === "Crítico" ||
-            c.health_cedente === "Atenção"
-        )
-        .sort(
-          (a, b) =>
-            (b.media_indice_atrito ?? 0) - (a.media_indice_atrito ?? 0)
-        )
+      metricasCedentes.cedentesEnriquecidos
+        .filter(c => c.health_cedente === "Crítico" || c.health_cedente === "Atenção")
+        .sort((a, b) => (b.media_indice_atrito ?? 0) - (a.media_indice_atrito ?? 0))
         .slice(0, 5),
-    [cedentes]
+    [metricasCedentes.cedentesEnriquecidos]
   );
 
   const cedentesExpansao = React.useMemo(
     () =>
-      cedentes
+      metricasCedentes.cedentesEnriquecidos
         .filter((c) => {
           const atrito = c.media_indice_atrito ?? 0;
           const valorAberto = c.valor_em_aberto ?? 0;
@@ -124,42 +88,34 @@ export default function Dashboard() {
 
           return (
             c.health_cedente === "Saudável" &&
+            !c.limite_bloqueado &&
             atrito < 30 &&
             valorAberto > 100000 &&
             percSacadosCriticos < 10
           );
         })
-        .sort(
-          (a, b) =>
-            (b.valor_em_aberto ?? 0) - (a.valor_em_aberto ?? 0)
-        )
+        .sort((a, b) => (b.valor_em_aberto ?? 0) - (a.valor_em_aberto ?? 0))
         .slice(0, 5),
-    [cedentes]
+    [metricasCedentes.cedentesEnriquecidos]
   );
 
   const cedentesPuxarOperacao = React.useMemo(
     () =>
-      cedentes
+      metricasCedentes.cedentesEnriquecidos
         .filter((c) => {
           const valorAberto = c.valor_em_aberto ?? 0;
           const atrito = c.media_indice_atrito ?? 0;
 
-          const interacoesCedente =
-            interacoesPorCedente.get(c.id) ?? [];
-
-          const interacoesRecentes = interacoesCedente.filter(
-            (i) => {
-              const dias =
-                (new Date().getTime() -
-                  new Date(i.created_date).getTime()) /
-                (1000 * 60 * 60 * 24);
-              return dias <= 60;
-            }
-          );
+          const interacoesCedente = interacoesPorCedente.get(c.id) ?? [];
+          const interacoesRecentes = interacoesCedente.filter(i => {
+            const dias = (new Date().getTime() - new Date(i.created_date).getTime()) / (1000 * 60 * 60 * 24);
+            return dias <= 60;
+          });
 
           return (
             c.status_atividade === "Ativo" &&
             c.health_cedente !== "Crítico" &&
+            !c.limite_bloqueado &&
             valorAberto > 0 &&
             valorAberto < 100000 &&
             interacoesRecentes.length >= 2 &&
@@ -167,14 +123,12 @@ export default function Dashboard() {
           );
         })
         .sort((a, b) => {
-          const interacoesA =
-            (interacoesPorCedente.get(a.id) ?? []).length;
-          const interacoesB =
-            (interacoesPorCedente.get(b.id) ?? []).length;
+          const interacoesA = (interacoesPorCedente.get(a.id) ?? []).length;
+          const interacoesB = (interacoesPorCedente.get(b.id) ?? []).length;
           return interacoesB - interacoesA;
         })
         .slice(0, 5),
-    [cedentes, interacoesPorCedente]
+    [metricasCedentes.cedentesEnriquecidos, interacoesPorCedente]
   );
 
   return (
@@ -208,10 +162,10 @@ export default function Dashboard() {
                   Valor em Aberto
                 </p>
                 <p className="text-3xl font-bold mb-1">
-                  {formatarValor(valorTotalAberto)}
+                  {formatarValor(metricasTitulos.valorAberto)}
                 </p>
                 <p className="text-blue-100 text-sm">
-                  {quantidadeTitulosEmAberto} títulos em aberto
+                  {metricasTitulos.titulosAbertos + metricasTitulos.titulosAtrasados} títulos
                 </p>
               </div>
             </div>
@@ -227,9 +181,9 @@ export default function Dashboard() {
                 <p className="text-slate-100 text-sm font-medium mb-2">
                   Cedentes Ativos
                 </p>
-                <p className="text-3xl font-bold mb-1">{cedentesAtivos}</p>
+                <p className="text-3xl font-bold mb-1">{metricasCedentes.cedentesAtivos}</p>
                 <p className="text-slate-100 text-sm">
-                  {cedentes.length} total
+                  {metricasCedentes.totalCedentes} total
                 </p>
               </div>
             </div>
@@ -246,10 +200,10 @@ export default function Dashboard() {
                   Sacados Críticos
                 </p>
                 <p className="text-3xl font-bold mb-1">
-                  {percentualCriticos.toFixed(1)}%
+                  {metricasSacados.percentualCriticos.toFixed(1)}%
                 </p>
                 <p className="text-red-100 text-sm">
-                  {sacadosCriticos} de {sacados.length}
+                  {metricasSacados.sacadosCriticos} de {metricasSacados.totalSacados}
                 </p>
               </div>
             </div>
@@ -266,7 +220,7 @@ export default function Dashboard() {
                   Atrito Médio
                 </p>
                 <p className="text-3xl font-bold mb-1">
-                  {Math.round(atritoMedio)}
+                  {Math.round(metricasCedentes.atritoMedio)}
                 </p>
                 <p className="text-orange-100 text-sm">Escala 0–100</p>
               </div>
@@ -277,17 +231,17 @@ export default function Dashboard() {
               <div className="p-6 relative z-10">
                 <div className="flex items-start justify-between mb-4">
                   <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                    <AlertTriangle className="w-6 h-6 text-white" />
+                    <Lock className="w-6 h-6 text-white" />
                   </div>
                 </div>
                 <p className="text-purple-100 text-sm font-medium mb-2">
-                  Alertas Ativos
+                  Limites Bloqueados
                 </p>
                 <p className="text-3xl font-bold mb-1">
-                  {alertas.length}
+                  {metricasCedentes.limitesBloqueados}
                 </p>
                 <p className="text-purple-100 text-sm">
-                  Requerem ação
+                  {alertas.length} alertas ativos
                 </p>
               </div>
             </div>
@@ -295,13 +249,13 @@ export default function Dashboard() {
 
           <TitulosVencer
             titulos={titulos}
-            cedentes={cedentes}
-            sacados={sacados}
+            cedentes={metricasCedentes.cedentesEnriquecidos}
+            sacados={metricasSacados.sacadosEnriquecidos}
           />
 
           <AnalisePreditiva
-            cedentes={cedentes}
-            sacados={sacados}
+            cedentes={metricasCedentes.cedentesEnriquecidos}
+            sacados={metricasSacados.sacadosEnriquecidos}
             interacoes={interacoes}
             titulos={titulos}
           />
@@ -332,7 +286,10 @@ export default function Dashboard() {
             />
           </div>
 
-          <DistribuicaoHealth cedentes={cedentes} sacados={sacados} />
+          <DistribuicaoHealth 
+            cedentes={metricasCedentes.cedentesEnriquecidos} 
+            sacados={metricasSacados.sacadosEnriquecidos} 
+          />
         </div>
       </div>
     </div>

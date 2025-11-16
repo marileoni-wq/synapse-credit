@@ -1,26 +1,30 @@
 import React, { useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { TrendingUp, Users, Building2, AlertTriangle, DollarSign, MessageSquare, CheckSquare, Bell } from "lucide-react";
+import { TrendingUp, Users, Building2, AlertTriangle, DollarSign, MessageSquare, CheckSquare, Bell, Lock } from "lucide-react";
 import { formatarValor } from "@/components/utils/formatters";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { calcularMetricasCedentes, calcularMetricasSacados, calcularMetricasTitulos } from "@/components/utils/metricasUnificadas";
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
-export default function DashboardConsolidado({ cedentes, sacados, titulos, interacoes, alertas, notas, tarefas }) {
+export default function DashboardConsolidado({ cedentes, sacados, titulos, interacoes, alertas, notas, tarefas, filtros }) {
+  // Usar métricas unificadas
+  const metricasCedentes = useMemo(
+    () => calcularMetricasCedentes(cedentes, sacados, interacoes),
+    [cedentes, sacados, interacoes]
+  );
+
+  const metricasSacados = useMemo(
+    () => calcularMetricasSacados(sacados, interacoes),
+    [sacados, interacoes]
+  );
+
+  const metricasTitulos = useMemo(
+    () => calcularMetricasTitulos(titulos),
+    [titulos]
+  );
+
   const kpis = useMemo(() => {
-    const totalCedentes = cedentes.length;
-    const cedentesCriticos = cedentes.filter(c => c.health_cedente === 'Crítico').length;
-    
-    const totalSacados = sacados.length;
-    const sacadosCriticos = sacados.filter(s => s.health_sacado === 'Crítico' || s.flag_sacado_critico).length;
-    
-    const valorEmAberto = titulos
-      .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
-      .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
-    
-    const titulosAtrasados = titulos.filter(t => t.status === 'Em Atraso').length;
-    const taxaInadimplencia = titulos.length > 0 ? (titulosAtrasados / titulos.length) * 100 : 0;
-    
     const interacoesCriticas = interacoes.filter(i => i.e_critica).length;
     const alertasAtivos = alertas.filter(a => ['Novo', 'Em Andamento'].includes(a.status)).length;
     
@@ -31,34 +35,34 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
     }).length;
 
     return {
-      totalCedentes,
-      cedentesCriticos,
-      percCedentesCriticos: totalCedentes > 0 ? (cedentesCriticos / totalCedentes) * 100 : 0,
-      totalSacados,
-      sacadosCriticos,
-      percSacadosCriticos: totalSacados > 0 ? (sacadosCriticos / totalSacados) * 100 : 0,
-      valorEmAberto,
-      titulosAtrasados,
-      taxaInadimplencia,
+      totalCedentes: metricasCedentes.totalCedentes,
+      cedentesCriticos: metricasCedentes.cedentesCriticos,
+      percCedentesCriticos: metricasCedentes.percentualCriticos,
+      limitesBloqueados: metricasCedentes.limitesBloqueados,
+      totalSacados: metricasSacados.totalSacados,
+      sacadosCriticos: metricasSacados.sacadosCriticos,
+      percSacadosCriticos: metricasSacados.percentualCriticos,
+      valorEmAberto: metricasTitulos.valorAberto,
+      titulosAtrasados: metricasTitulos.titulosAtrasados,
+      taxaInadimplencia: metricasTitulos.taxaInadimplencia,
+      exposicaoCritica: metricasCedentes.exposicaoCritica,
       interacoesCriticas,
       alertasAtivos,
       tarefasPendentes,
       notasRecentes,
     };
-  }, [cedentes, sacados, titulos, interacoes, alertas, notas, tarefas]);
+  }, [metricasCedentes, metricasSacados, metricasTitulos, interacoes, alertas, notas, tarefas]);
 
   const distribuicaoHealth = useMemo(() => {
-    const healthCounts = {
-      'Saudável': cedentes.filter(c => c.health_cedente === 'Saudável').length,
-      'Atenção': cedentes.filter(c => c.health_cedente === 'Atenção').length,
-      'Crítico': cedentes.filter(c => c.health_cedente === 'Crítico').length,
-    };
-
-    return Object.entries(healthCounts).map(([name, value]) => ({ name, value }));
-  }, [cedentes]);
+    return [
+      { name: 'Saudável', value: metricasCedentes.cedentesSaudaveis, color: COLORS[1] },
+      { name: 'Atenção', value: metricasCedentes.cedentesAtencao, color: COLORS[2] },
+      { name: 'Crítico', value: metricasCedentes.cedentesCriticos, color: COLORS[3] },
+    ];
+  }, [metricasCedentes]);
 
   const topCedentesRisco = useMemo(() => {
-    return cedentes
+    return metricasCedentes.cedentesEnriquecidos
       .filter(c => c.health_cedente === 'Crítico' || c.health_cedente === 'Atenção')
       .sort((a, b) => (b.media_indice_atrito || 0) - (a.media_indice_atrito || 0))
       .slice(0, 10)
@@ -66,8 +70,9 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
         nome: c.nome.length > 20 ? c.nome.substring(0, 20) + '...' : c.nome,
         atrito: c.media_indice_atrito || 0,
         health: c.health_cedente,
+        bloqueado: c.limite_bloqueado,
       }));
-  }, [cedentes]);
+  }, [metricasCedentes.cedentesEnriquecidos]);
 
   return (
     <div className="space-y-6">
@@ -85,6 +90,12 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
               <span className="text-blue-100">Críticos</span>
               <span className="font-bold">{kpis.cedentesCriticos} ({kpis.percCedentesCriticos.toFixed(0)}%)</span>
             </div>
+            {kpis.limitesBloqueados > 0 && (
+              <div className="flex items-center gap-1 mt-2 text-xs bg-white/20 rounded px-2 py-1">
+                <Lock className="w-3 h-3" />
+                <span>{kpis.limitesBloqueados} bloqueados</span>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -117,6 +128,10 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
               <span className="text-orange-100">Inadimplência</span>
               <span className="font-bold">{kpis.taxaInadimplencia.toFixed(1)}%</span>
             </div>
+            <div className="flex items-center justify-between text-xs mt-1">
+              <span className="text-orange-100">Exposição crítica</span>
+              <span className="font-bold">{formatarValor(kpis.exposicaoCritica)}</span>
+            </div>
           </CardContent>
         </Card>
 
@@ -130,7 +145,7 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
               </div>
             </div>
             <div className="flex items-center justify-between text-sm">
-              <span className="text-red-100">Críticos</span>
+              <span className="text-red-100">Int. Críticas</span>
               <span className="font-bold">{kpis.interacoesCriticas}</span>
             </div>
           </CardContent>
@@ -175,7 +190,7 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
                   dataKey="value"
                 >
                   {distribuicaoHealth.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
                 <Tooltip />

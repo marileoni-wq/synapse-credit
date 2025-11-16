@@ -1,7 +1,9 @@
+
 import React, { useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Activity, Users, TrendingUp, AlertTriangle } from "lucide-react";
-import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { Activity, Users, TrendingUp, AlertTriangle, Lock } from "lucide-react";
+import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { calcularMetricasCedentes, calcularMetricasSacados } from "@/components/utils/metricasUnificadas";
 
 const COLORS = {
   'Saudável': '#10b981',
@@ -10,19 +12,29 @@ const COLORS = {
 };
 
 export default function RelatorioSaudeCarteira({ cedentes, sacados, interacoes, filtros }) {
+  const metricasCedentes = useMemo(
+    () => calcularMetricasCedentes(cedentes, sacados, interacoes),
+    [cedentes, sacados, interacoes]
+  );
+
+  const metricasSacados = useMemo(
+    () => calcularMetricasSacados(sacados, interacoes),
+    [sacados, interacoes]
+  );
+
+  const cedentesFiltrados = useMemo(() => {
+    if (filtros.cedenteFilter === 'todos') return metricasCedentes.cedentesEnriquecidos;
+    return metricasCedentes.cedentesEnriquecidos.filter(c => c.id === filtros.cedenteFilter);
+  }, [metricasCedentes.cedentesEnriquecidos, filtros]);
+
+  const sacadosFiltrados = useMemo(() => {
+    if (filtros.cedenteFilter === 'todos') return metricasSacados.sacadosEnriquecidos;
+    return metricasSacados.sacadosEnriquecidos.filter(s => 
+      cedentesFiltrados.some(c => c.id === s.cedente_id)
+    );
+  }, [metricasSacados.sacadosEnriquecidos, cedentesFiltrados, filtros]);
+
   const healthMetrics = useMemo(() => {
-    const cedentesFiltrados = filtros.cedenteFilter === 'todos' 
-      ? cedentes 
-      : cedentes.filter(c => c.id === filtros.cedenteFilter);
-
-    const sacadosFiltrados = filtros.cedenteFilter === 'todos'
-      ? sacados
-      : sacados.filter(s => cedentesFiltrados.some(c => c.id === s.cedente_id));
-
-    const interacoesFiltradas = filtros.cedenteFilter === 'todos'
-      ? interacoes
-      : interacoes.filter(i => cedentesFiltrados.some(c => c.id === i.cedente_id));
-
     const healthCedentes = {
       'Saudável': cedentesFiltrados.filter(c => c.health_cedente === 'Saudável').length,
       'Atenção': cedentesFiltrados.filter(c => c.health_cedente === 'Atenção').length,
@@ -30,17 +42,23 @@ export default function RelatorioSaudeCarteira({ cedentes, sacados, interacoes, 
     };
 
     const healthSacados = {
-      'Saudável': sacadosFiltrados.filter(s => s.health_sacado === 'Saudável' || s.flag_sacado_saudavel).length,
-      'Atenção': sacadosFiltrados.filter(s => s.health_sacado === 'Atenção' || s.flag_sacado_atencao).length,
-      'Crítico': sacadosFiltrados.filter(s => s.health_sacado === 'Crítico' || s.flag_sacado_critico).length,
+      'Saudável': sacadosFiltrados.filter(s => s.is_saudavel_calculado).length,
+      'Atenção': sacadosFiltrados.filter(s => s.is_atencao_calculado).length,
+      'Crítico': sacadosFiltrados.filter(s => s.is_critico_calculado).length,
     };
 
     const atritorMedio = cedentesFiltrados.length > 0
       ? cedentesFiltrados.reduce((sum, c) => sum + (c.media_indice_atrito || 0), 0) / cedentesFiltrados.length
       : 0;
 
+    const interacoesFiltradas = interacoes.filter(i => 
+      cedentesFiltrados.some(c => c.id === i.cedente_id)
+    );
+
     const interacoesCriticasTotal = interacoesFiltradas.filter(i => i.e_critica).length;
     const interacoesPositivasTotal = interacoesFiltradas.filter(i => i.e_positiva).length;
+
+    const limitesBloqueados = cedentesFiltrados.filter(c => c.limite_bloqueado).length;
 
     return {
       healthCedentes,
@@ -50,8 +68,9 @@ export default function RelatorioSaudeCarteira({ cedentes, sacados, interacoes, 
       interacoesPositivasTotal,
       totalCedentes: cedentesFiltrados.length,
       totalSacados: sacadosFiltrados.length,
+      limitesBloqueados,
     };
-  }, [cedentes, sacados, interacoes, filtros]);
+  }, [cedentesFiltrados, sacadosFiltrados, interacoes]);
 
   const dadosHealthCedentes = Object.entries(healthMetrics.healthCedentes).map(([name, value]) => ({
     name,
@@ -66,10 +85,6 @@ export default function RelatorioSaudeCarteira({ cedentes, sacados, interacoes, 
   }));
 
   const distribuicaoAtrito = useMemo(() => {
-    const cedentesFiltrados = filtros.cedenteFilter === 'todos' 
-      ? cedentes 
-      : cedentes.filter(c => c.id === filtros.cedenteFilter);
-
     const faixas = {
       'Baixo (0-30)': 0,
       'Médio (31-60)': 0,
@@ -84,11 +99,11 @@ export default function RelatorioSaudeCarteira({ cedentes, sacados, interacoes, 
     });
 
     return Object.entries(faixas).map(([name, value]) => ({ name, value }));
-  }, [cedentes, filtros]);
+  }, [cedentesFiltrados]);
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
         <Card className="border-0 shadow-xl bg-gradient-to-br from-emerald-600 to-green-700 text-white">
           <CardContent className="p-6">
             <Activity className="w-8 h-8 mb-3 opacity-80" />
@@ -124,6 +139,15 @@ export default function RelatorioSaudeCarteira({ cedentes, sacados, interacoes, 
             <p className="text-blue-100 text-sm font-medium mb-1">Atrito Médio</p>
             <p className="text-4xl font-bold">{healthMetrics.atritorMedio.toFixed(0)}</p>
             <p className="text-blue-100 text-xs mt-2">Índice 0-100</p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-xl bg-gradient-to-br from-purple-600 to-purple-700 text-white">
+          <CardContent className="p-6">
+            <Lock className="w-8 h-8 mb-3 opacity-80" />
+            <p className="text-purple-100 text-sm font-medium mb-1">Bloqueados</p>
+            <p className="text-4xl font-bold">{healthMetrics.limitesBloqueados}</p>
+            <p className="text-purple-100 text-xs mt-2">Limites suspensos</p>
           </CardContent>
         </Card>
       </div>

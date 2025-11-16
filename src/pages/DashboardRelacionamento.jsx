@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BarChart, TrendingUp, Users, AlertCircle, Target, CheckCircle, XCircle } from "lucide-react";
+import { calcularMetricasInteracoes, calcularMetricasCedentes } from "@/components/utils/metricasUnificadas";
 import { calcularMetricasEficiencia } from "@/components/utils/processarResultadosInteracao";
 
 import VisaoMacroCarteira from "../components/relacionamento/VisaoMacroCarteira";
@@ -26,22 +27,32 @@ export default function DashboardRelacionamento() {
   const { data: cedentes = [] } = useQuery({
     queryKey: ['cedentes'],
     queryFn: () => base44.entities.Cedente.list(),
+    refetchInterval: 30000,
   });
 
   const { data: sacados = [] } = useQuery({
     queryKey: ['sacados'],
     queryFn: () => base44.entities.Sacado.list(),
+    refetchInterval: 30000,
   });
 
   const { data: interacoes = [] } = useQuery({
     queryKey: ['interacoes'],
     queryFn: () => base44.entities.Interacao.list('-created_date'),
+    refetchInterval: 20000,
   });
 
   const { data: alertas = [] } = useQuery({
     queryKey: ['alertas'],
     queryFn: () => base44.entities.Alerta.list('-created_date'),
+    refetchInterval: 30000,
   });
+
+  // Calcular métricas unificadas
+  const metricasCedentes = useMemo(
+    () => calcularMetricasCedentes(cedentes, sacados, interacoes),
+    [cedentes, sacados, interacoes]
+  );
 
   const hoje = new Date();
   const periodoMs = parseInt(periodoFilter) * 24 * 60 * 60 * 1000;
@@ -54,15 +65,14 @@ export default function DashboardRelacionamento() {
     return matchPeriodo && matchSetor;
   });
 
-  const cedentesFiltrados = cedentes.filter(c => {
+  const cedentesFiltrados = metricasCedentes.cedentesEnriquecidos.filter(c => {
     return arquetipoFilter === 'todos' || c.arquetipo_sugerido === arquetipoFilter;
   });
 
-  const interacoesCriticasPeriodo = interacoesFiltradas.filter(i => i.e_critica).length;
-  const interacoesPositivasPeriodo = interacoesFiltradas.filter(i => i.e_positiva).length;
-  const taxaPositividade = interacoesFiltradas.length > 0 
-    ? ((interacoesPositivasPeriodo / interacoesFiltradas.length) * 100).toFixed(1)
-    : 0;
+  const metricasInteracoesPeriodo = useMemo(
+    () => calcularMetricasInteracoes(interacoesFiltradas, parseInt(periodoFilter)),
+    [interacoesFiltradas, periodoFilter]
+  );
 
   const cedentesComAlertasAtivos = alertas
     .filter(a => a.status === 'Novo' || a.status === 'Em Andamento')
@@ -153,7 +163,7 @@ export default function DashboardRelacionamento() {
                 <div className="flex items-end">
                   <div className="bg-gradient-to-r from-purple-50 to-blue-50 border-2 border-purple-200 rounded-xl p-3 w-full shadow-sm">
                     <p className="text-xs text-purple-700 font-medium">
-                      {interacoesFiltradas.length} interações no período
+                      {metricasInteracoesPeriodo.totalInteracoes} interações no período
                     </p>
                   </div>
                 </div>
@@ -171,7 +181,7 @@ export default function DashboardRelacionamento() {
                   </div>
                 </div>
                 <p className="text-blue-100 text-sm font-medium mb-2">Interações Totais</p>
-                <p className="text-4xl font-bold">{interacoesFiltradas.length}</p>
+                <p className="text-4xl font-bold">{metricasInteracoesPeriodo.totalInteracoes}</p>
                 <p className="text-blue-100 text-sm">No período selecionado</p>
               </CardContent>
             </Card>
@@ -185,8 +195,8 @@ export default function DashboardRelacionamento() {
                   </div>
                 </div>
                 <p className="text-emerald-100 text-sm font-medium mb-2">Taxa Positividade</p>
-                <p className="text-4xl font-bold">{taxaPositividade}%</p>
-                <p className="text-emerald-100 text-sm">{interacoesPositivasPeriodo} positivas</p>
+                <p className="text-4xl font-bold">{metricasInteracoesPeriodo.taxaPositivas.toFixed(1)}%</p>
+                <p className="text-emerald-100 text-sm">{metricasInteracoesPeriodo.interacoesPositivas} positivas</p>
               </CardContent>
             </Card>
 
@@ -199,8 +209,8 @@ export default function DashboardRelacionamento() {
                   </div>
                 </div>
                 <p className="text-red-100 text-sm font-medium mb-2">Críticas</p>
-                <p className="text-4xl font-bold">{interacoesCriticasPeriodo}</p>
-                <p className="text-red-100 text-sm">Requerem atenção</p>
+                <p className="text-4xl font-bold">{metricasInteracoesPeriodo.interacoesCriticas}</p>
+                <p className="text-red-100 text-sm">{metricasInteracoesPeriodo.taxaCriticas.toFixed(1)}% do total</p>
               </CardContent>
             </Card>
 
