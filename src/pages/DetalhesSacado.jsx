@@ -23,6 +23,8 @@ import { ptBR } from "date-fns/locale";
 import { recalcularValoresAberto } from "@/components/utils/recalcularValorAberto";
 import { calcularHealthSacado } from "@/components/utils/healthCalculator";
 import { formatarValor } from "@/components/utils/formatters";
+import NotasTimeline from "../components/comunicacao/NotasTimeline";
+import TarefasCard from "../components/comunicacao/TarefasCard";
 
 const healthColors = {
   Saudável: "bg-emerald-500 text-white shadow-emerald-500/30",
@@ -337,6 +339,20 @@ export default function DetalhesSacado() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Comunicação Interna */}
+        <div className="grid md:grid-cols-2 gap-6">
+          <TarefasCard 
+            tipoEntidade="Sacado" 
+            entidadeId={sacadoId} 
+            entidadeNome={sacado.nome} 
+          />
+          <NotasTimeline 
+            tipoEntidade="Sacado" 
+            entidadeId={sacadoId} 
+            entidadeNome={sacado.nome} 
+          />
+        </div>
 
         <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
           <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">

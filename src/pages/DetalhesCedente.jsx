@@ -21,6 +21,8 @@ import InsightCedente from "../components/cedentes/InsightCedente";
 import SacadosCedente from "../components/cedentes/SacadosCedente";
 import KPIsCedente from "../components/cedentes/KPIsCedente";
 import AcoesDinamicas from "../components/alertas/AcoesDinamicas";
+import NotasTimeline from "../components/comunicacao/NotasTimeline";
+import TarefasCard from "../components/comunicacao/TarefasCard";
 
 const healthColors = {
   'Saudável': 'bg-green-100 text-green-800 border-green-200',
@@ -181,6 +183,20 @@ export default function DetalhesCedente() {
             </CardContent>
           </Card>
         )}
+
+        {/* Comunicação Interna */}
+        <div className="grid md:grid-cols-2 gap-6">
+          <TarefasCard 
+            tipoEntidade="Cedente" 
+            entidadeId={cedenteId} 
+            entidadeNome={cedente.nome} 
+          />
+          <NotasTimeline 
+            tipoEntidade="Cedente" 
+            entidadeId={cedenteId} 
+            entidadeNome={cedente.nome} 
+          />
+        </div>
 
         {/* Insight */}
         <InsightCedente cedente={cedente} />

@@ -17,6 +17,7 @@ import RecuperarSenha from './pages/RecuperarSenha';
 import RelatoriosFinanceiros from './pages/RelatoriosFinanceiros';
 import VisitasEmLoco from './pages/VisitasEmLoco';
 import DetalhesSacado from './pages/DetalhesSacado';
+import MinhasTarefas from './pages/MinhasTarefas';
 import Layout from './Layout.jsx';
 
 
@@ -40,6 +41,7 @@ export const PAGES = {
     "RelatoriosFinanceiros": RelatoriosFinanceiros,
     "VisitasEmLoco": VisitasEmLoco,
     "DetalhesSacado": DetalhesSacado,
+    "MinhasTarefas": MinhasTarefas,
 }
 
 export const pagesConfig = {
