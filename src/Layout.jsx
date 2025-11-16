@@ -1,3 +1,4 @@
+
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -18,7 +19,8 @@ import {
   BookOpen,
   Shield,
   FileBarChart,
-  MapPin
+  MapPin,
+  Upload
 } from "lucide-react";
 import {
   Sidebar,
@@ -82,6 +84,11 @@ const navigationItems = [
     title: "Visitas em Loco",
     url: createPageUrl("VisitasEmLoco"),
     icon: MapPin,
+  },
+  {
+    title: "Upload Serasa",
+    url: createPageUrl("UploadSerasa"),
+    icon: Upload,
   },
   {
     title: "Guia de Métricas",

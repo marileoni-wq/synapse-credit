@@ -23,6 +23,7 @@ import KPIsCedente from "../components/cedentes/KPIsCedente";
 import AcoesDinamicas from "../components/alertas/AcoesDinamicas";
 import NotasTimeline from "../components/comunicacao/NotasTimeline";
 import TarefasCard from "../components/comunicacao/TarefasCard";
+import CardDadosSerasa from "../components/serasa/CardDadosSerasa";
 
 const healthColors = {
   'Saudável': 'bg-green-100 text-green-800 border-green-200',
@@ -56,7 +57,6 @@ export default function DetalhesCedente() {
     queryFn: () => base44.entities.Interacao.list(),
   });
 
-  // Calcular sacados críticos com a regra de >2 interações críticas
   const sacadosCriticosInfo = React.useMemo(() => {
     const totalSacados = sacados.length;
     const sacadosCriticos = sacados.filter(sacado => {
@@ -182,6 +182,9 @@ export default function DetalhesCedente() {
           cedente={cedente} 
           sacadosCriticosCalculado={sacadosCriticosInfo}
         />
+
+        {/* Dados Serasa */}
+        <CardDadosSerasa tipoEntidade="Cedente" entidadeId={cedenteId} />
 
         {/* Ações Dinâmicas */}
         {mostrarAcoes && (

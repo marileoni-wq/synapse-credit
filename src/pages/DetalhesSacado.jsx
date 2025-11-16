@@ -1,3 +1,4 @@
+
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ import { calcularHealthSacado } from "@/components/utils/healthCalculator";
 import { formatarValor } from "@/components/utils/formatters";
 import NotasTimeline from "../components/comunicacao/NotasTimeline";
 import TarefasCard from "../components/comunicacao/TarefasCard";
+import CardDadosSerasa from "../components/serasa/CardDadosSerasa";
 
 const healthColors = {
   Saudável: "bg-emerald-500 text-white shadow-emerald-500/30",
@@ -339,6 +341,9 @@ export default function DetalhesSacado() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Dados Serasa */}
+        <CardDadosSerasa tipoEntidade="Sacado" entidadeId={sacadoId} />
 
         {/* Comunicação Interna */}
         <div className="grid md:grid-cols-2 gap-6">
