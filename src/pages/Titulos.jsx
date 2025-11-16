@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { FileText, Search, Plus, Trash2, AlertCircle } from "lucide-react";
+import { FileText, Search, Plus, Trash2, AlertCircle, Eye } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,6 +29,10 @@ import { formatarValor, formatarDataBR } from "@/components/utils/formatters";
 import { excluirTituloComConsistencia } from "@/components/utils/consistenciaDados";
 import { toast } from "sonner";
 
+import TitulosAVencer from "../components/titulos/TitulosAVencer";
+import DetalhesTitulo from "../components/titulos/DetalhesTitulo";
+import AlertaCobrancaPreditiva from "../components/titulos/AlertaCobrancaPreditiva";
+
 const statusColors = {
   'Pago': 'bg-emerald-500 text-white shadow-emerald-500/20',
   'Aberto': 'bg-blue-500 text-white shadow-blue-500/20',
@@ -41,6 +45,8 @@ export default function Titulos() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('todos');
   const [tituloExcluindo, setTituloExcluindo] = useState(null);
+  const [tituloDetalhes, setTituloDetalhes] = useState(null);
+  const [alertasPreditivos, setAlertasPreditivos] = useState(null);
 
   const { data: titulos = [], isLoading } = useQuery({
     queryKey: ['titulos'],
@@ -101,6 +107,12 @@ export default function Titulos() {
     .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
     .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
 
+  const handleAlertasParcelas = (alertas) => {
+    if (alertas.length > 0) {
+      setAlertasPreditivos(alertas);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-emerald-50/30 to-slate-50">
       <div className="p-6 md:p-8">
@@ -150,6 +162,11 @@ export default function Titulos() {
               </CardContent>
             </Card>
           </div>
+
+          <TitulosAVencer 
+            onTituloClick={(id) => setTituloDetalhes(id)} 
+            onParcelaAlerta={handleAlertasParcelas}
+          />
 
           <Card className="p-5 bg-white/80 backdrop-blur-sm border-0 shadow-xl">
             <div className="grid md:grid-cols-2 gap-4">
@@ -203,14 +220,24 @@ export default function Titulos() {
                               )}
                             </div>
                           </div>
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={() => setTituloExcluindo(titulo)}
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              onClick={() => setTituloDetalhes(titulo.id)}
+                              className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              onClick={() => setTituloExcluindo(titulo)}
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
                         </div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                           <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-xl p-4">
@@ -279,6 +306,18 @@ export default function Titulos() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <DetalhesTitulo 
+        tituloId={tituloDetalhes} 
+        open={!!tituloDetalhes} 
+        onClose={() => setTituloDetalhes(null)} 
+      />
+
+      <AlertaCobrancaPreditiva
+        alertas={alertasPreditivos}
+        open={!!alertasPreditivos}
+        onClose={() => setAlertasPreditivos(null)}
+      />
     </div>
   );
 }
