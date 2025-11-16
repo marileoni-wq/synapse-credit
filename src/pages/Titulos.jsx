@@ -108,16 +108,10 @@ export default function Titulos() {
     return parcelasAtrasadas.reduce((sum, p) => sum + (p.valor || 0), 0);
   }, [parcelasAtrasadas]);
 
-  // Mapear títulos que têm parcelas atrasadas e calcular valor em atraso por título
-  const parcelasAtrasadasPorTitulo = React.useMemo(() => {
-    const mapa = new Map();
-    parcelasAtrasadas.forEach(p => {
-      if (!p.titulo_id) return;
-      const existentes = mapa.get(p.titulo_id) || [];
-      existentes.push(p);
-      mapa.set(p.titulo_id, existentes);
-    });
-    return mapa;
+  // Mapear títulos que têm parcelas atrasadas
+  const titulosComParcelasAtrasadas = React.useMemo(() => {
+    const titulosIds = new Set(parcelasAtrasadas.map(p => p.titulo_id));
+    return titulosIds;
   }, [parcelasAtrasadas]);
 
   const titulosEnriquecidos = titulos.map(t => {
@@ -127,31 +121,18 @@ export default function Titulos() {
     const dataVenc = new Date(t.data_vencimento);
     const diasParaVencer = Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24));
 
-    // Verificar se título tem parcelas atrasadas
-    const parcelasTitulo = parcelasAtrasadasPorTitulo.get(t.id) || [];
-    const temParcelasAtrasadas = parcelasTitulo.length > 0;
-    
-    // Calcular valor em atraso (soma das parcelas atrasadas)
-    const valorEmAtrasoDoTitulo = parcelasTitulo.reduce((sum, p) => sum + (p.valor || 0), 0);
-
     // Se o título tem parcelas atrasadas, mudar o status para "Em Atraso"
     let statusFinal = t.status;
-    if (temParcelasAtrasadas && t.status !== 'Pago' && t.status !== 'Cancelado') {
+    if (titulosComParcelasAtrasadas.has(t.id) && t.status !== 'Pago' && t.status !== 'Cancelado') {
       statusFinal = 'Em Atraso';
     }
 
-    // Determinar o valor a exibir no card
-    const valorExibir = statusFinal === 'Em Atraso' && temParcelasAtrasadas 
-      ? valorEmAtrasoDoTitulo 
-      : t.valor_nominal;
-
     return {
       ...t,
-      status: statusFinal,
+      status: statusFinal, // Sobrescrever o status se necessário
       cedente_nome: cedente?.nome || 'N/A',
       sacado_nome: sacado?.nome || 'N/A',
       diasParaVencer,
-      valor_exibir: valorExibir,
     };
   });
 
@@ -169,7 +150,7 @@ export default function Titulos() {
 
   const valorEmAtraso = titulosFiltrados
     .filter(t => t.status === 'Em Atraso')
-    .reduce((sum, t) => sum + (parcelasAtrasadasPorTitulo.has(t.id) ? (parcelasAtrasadasPorTitulo.get(t.id)?.reduce((ps, p) => ps + (p.valor || 0), 0) || 0) : (t.valor_nominal || 0)), 0);
+    .reduce((sum, t) => sum + (t.valor_nominal || 0), 0) + valorParcelasAtrasadas;
 
   const handleAlertasParcelas = (alertas) => {
     if (alertas.length > 0) {
@@ -324,10 +305,8 @@ export default function Titulos() {
                             <p className="font-bold text-purple-900 text-sm mt-1 truncate">{titulo.sacado_nome}</p>
                           </div>
                           <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-xl p-4">
-                            <p className="text-xs text-emerald-700 font-medium">
-                              {titulo.status === 'Em Atraso' && parcelasAtrasadasPorTitulo.has(titulo.id) ? 'Valor em Atraso' : 'Valor'}
-                            </p>
-                            <p className="font-bold text-emerald-900 text-sm mt-1">{formatarValor(titulo.valor_exibir)}</p>
+                            <p className="text-xs text-emerald-700 font-medium">Valor</p>
+                            <p className="font-bold text-emerald-900 text-sm mt-1">{formatarValor(titulo.valor_nominal)}</p>
                           </div>
                           <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl p-4">
                             <p className="text-xs text-slate-700 font-medium">Vencimento</p>
