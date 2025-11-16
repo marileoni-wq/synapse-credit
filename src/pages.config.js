@@ -16,6 +16,7 @@ import AdministracaoUsuarios from './pages/AdministracaoUsuarios';
 import RecuperarSenha from './pages/RecuperarSenha';
 import RelatoriosFinanceiros from './pages/RelatoriosFinanceiros';
 import VisitasEmLoco from './pages/VisitasEmLoco';
+import DetalhesSacado from './pages/DetalhesSacado';
 import Layout from './Layout.jsx';
 
 
@@ -38,6 +39,7 @@ export const PAGES = {
     "RecuperarSenha": RecuperarSenha,
     "RelatoriosFinanceiros": RelatoriosFinanceiros,
     "VisitasEmLoco": VisitasEmLoco,
+    "DetalhesSacado": DetalhesSacado,
 }
 
 export const pagesConfig = {
