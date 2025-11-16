@@ -52,16 +52,19 @@ export default function Titulos() {
   const { data: titulos = [], isLoading } = useQuery({
     queryKey: ['titulos'],
     queryFn: () => base44.entities.Titulo.list('-data_vencimento'),
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
   });
 
   const { data: cedentes = [] } = useQuery({
     queryKey: ['cedentes'],
     queryFn: () => base44.entities.Cedente.list(),
+    refetchInterval: 30000,
   });
 
   const { data: sacados = [] } = useQuery({
     queryKey: ['sacados'],
     queryFn: () => base44.entities.Sacado.list(),
+    refetchInterval: 30000,
   });
 
   const excluirTituloMutation = useMutation({
