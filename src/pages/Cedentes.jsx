@@ -37,6 +37,7 @@ import EditarCedenteModal from "../components/cedentes/EditarCedenteModal";
 import { toast } from "sonner";
 import { recalcularHealthCedentes } from "@/components/utils/healthCalculator";
 import { excluirCedenteComConsistencia } from "@/components/utils/consistenciaDados";
+import { formatarValor } from "@/components/utils/formatters";
 
 const healthColors = {
   'Saudável': 'bg-emerald-500 text-white shadow-emerald-500/20',
@@ -77,7 +78,7 @@ export default function Cedentes() {
     refetchInterval: 20000,
   });
 
-  // Recalcular valor em aberto para cada cedente baseado nos títulos
+  // Recalcular valor em aberto e sacados para cada cedente
   const cedentesComValorAtualizado = React.useMemo(() => {
     return cedentesRaw.map(cedente => {
       const titulosCedente = titulos.filter(t => t.cedente_id === cedente.id);
@@ -89,20 +90,33 @@ export default function Cedentes() {
         ? (valorEmAberto / cedente.limite_credito) * 100
         : 0;
 
+      // Calcular sacados únicos vinculados via títulos
+      const sacadosCedente = sacados.filter(s => s.cedente_id === cedente.id);
+      const quantidadeSacados = sacadosCedente.length;
+
+      // Calcular sacados críticos desse cedente
+      const sacadosCriticos = sacadosCedente.filter(sacado => {
+        const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
+        const interacoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
+        return interacoesCriticas > 2 || sacado.flag_critico || sacado.flag_sacado_critico || sacado.health_sacado === 'Crítico';
+      }).length;
+
       return {
         ...cedente,
         valor_em_aberto: valorEmAberto,
         percentual_limite_utilizado: percentualLimiteUtilizado,
+        quantidade_sacados: quantidadeSacados,
+        sacados_criticos: sacadosCriticos,
       };
     });
-  }, [cedentesRaw, titulos]);
+  }, [cedentesRaw, titulos, sacados, interacoes]);
 
   const cedentes = React.useMemo(() => 
     recalcularHealthCedentes(cedentesComValorAtualizado, sacados), 
     [cedentesComValorAtualizado, sacados]
   );
 
-  // Calcular total de sacados críticos considerando a regra de >2 interações críticas
+  // Calcular total de sacados críticos considerando a regra de >2 interacoes críticas
   const totalSacadosCriticos = React.useMemo(() => {
     return sacados.filter(sacado => {
       const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
@@ -317,7 +331,7 @@ export default function Cedentes() {
                           <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-xl p-4">
                             <p className="text-xs text-blue-700 font-medium">Em Aberto</p>
                             <p className="font-bold text-blue-900 text-lg mt-1">
-                              R$ {((cedente.valor_em_aberto || 0) / 1000).toFixed(0)}k
+                              {formatarValor(cedente.valor_em_aberto || 0)}
                             </p>
                           </div>
                           <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-xl p-4">
@@ -335,7 +349,7 @@ export default function Cedentes() {
                           <div className="bg-gradient-to-br from-rose-50 to-rose-100/50 rounded-xl p-4">
                             <p className="text-xs text-rose-700 font-medium">Sacados Críticos</p>
                             <p className="font-bold text-rose-900 text-lg mt-1">
-                              {(cedente.percentual_sacados_criticos || 0).toFixed(0)}%
+                              {cedente.sacados_criticos || 0}
                             </p>
                           </div>
                         </div>
