@@ -57,10 +57,33 @@ export default function Sacados() {
     queryFn: () => base44.entities.Cedente.list(),
   });
 
+  const { data: interacoes = [] } = useQuery({
+    queryKey: ['interacoes'],
+    queryFn: () => base44.entities.Interacao.list(),
+  });
+
   const sacados = React.useMemo(() => 
     recalcularValoresAberto(sacadosRaw, titulos, 'sacado'),
     [sacadosRaw, titulos]
   );
+
+  // Enriquecer sacados com contagem de interações críticas
+  const sacadosEnriquecidos = React.useMemo(() => {
+    return sacados.map(sacado => {
+      const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
+      const interacoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
+      
+      // Se tem mais de 2 interações críticas, forçar status crítico
+      const isCriticoByInteracoes = interacoesCriticas > 2;
+      
+      return {
+        ...sacado,
+        interacoes_criticas_count: interacoesCriticas,
+        is_critico_forcado: isCriticoByInteracoes,
+        flag_critico_real: isCriticoByInteracoes || sacado.flag_critico || sacado.flag_sacado_critico,
+      };
+    });
+  }, [sacados, interacoes]);
 
   const excluirSacadoMutation = useMutation({
     mutationFn: async (sacado) => {
@@ -82,20 +105,20 @@ export default function Sacados() {
     },
   });
 
-  const sacadosFiltrados = sacados.filter(s => {
+  const sacadosFiltrados = sacadosEnriquecidos.filter(s => {
     const matchSearch = s.nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                        s.cedente_nome?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchFlag = flagFilter === 'todos' || 
-                     (flagFilter === 'critico' && s.flag_critico) ||
-                     (flagFilter === 'atencao' && s.flag_atencao) ||
-                     (flagFilter === 'saudavel' && s.flag_saudavel);
+                     (flagFilter === 'critico' && s.flag_critico_real) ||
+                     (flagFilter === 'atencao' && s.flag_atencao && !s.flag_critico_real) ||
+                     (flagFilter === 'saudavel' && s.flag_saudavel && !s.flag_critico_real && !s.flag_atencao);
     return matchSearch && matchFlag;
   });
 
-  const valorTotalAberto = sacados.reduce((sum, s) => sum + (s.valor_em_aberto || 0), 0);
-  const sacadosCriticos = sacados.filter(s => s.flag_critico).length;
-  const sacadosAtencao = sacados.filter(s => s.flag_atencao).length;
-  const sacadosSaudaveis = sacados.filter(s => s.flag_saudavel).length;
+  const valorTotalAberto = sacadosEnriquecidos.reduce((sum, s) => sum + (s.valor_em_aberto || 0), 0);
+  const sacadosCriticos = sacadosEnriquecidos.filter(s => s.flag_critico_real).length;
+  const sacadosAtencao = sacadosEnriquecidos.filter(s => s.flag_atencao && !s.flag_critico_real).length;
+  const sacadosSaudaveis = sacadosEnriquecidos.filter(s => s.flag_saudavel && !s.flag_critico_real && !s.flag_atencao).length;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50">
@@ -121,7 +144,7 @@ export default function Sacados() {
                   </div>
                 </div>
                 <p className="text-sm text-slate-600 font-medium mb-1">Total Sacados</p>
-                <p className="text-4xl font-bold text-slate-900">{sacados.length}</p>
+                <p className="text-4xl font-bold text-slate-900">{sacadosEnriquecidos.length}</p>
               </CardContent>
             </Card>
 
@@ -195,7 +218,7 @@ export default function Sacados() {
               <div className="text-center py-20 text-slate-400">Carregando sacados...</div>
             ) : sacadosFiltrados.length > 0 ? (
               sacadosFiltrados.map((sacado) => {
-                const health = sacado.flag_critico ? 'Crítico' : 
+                const health = sacado.flag_critico_real ? 'Crítico' : 
                              sacado.flag_atencao ? 'Atenção' : 'Saudável';
                 return (
                   <Link key={sacado.id} to={`${createPageUrl('DetalhesSacado')}?id=${sacado.id}`}>
@@ -212,6 +235,11 @@ export default function Sacados() {
                                   {sacado.nome}
                                 </h3>
                                 <p className="text-sm text-slate-600 truncate mt-1">Cedente: {sacado.cedente_nome}</p>
+                                {sacado.is_critico_forcado && (
+                                  <p className="text-xs text-rose-600 font-medium mt-1">
+                                    ⚠️ +{sacado.interacoes_criticas_count} interações críticas
+                                  </p>
+                                )}
                               </div>
                               <div className="flex items-center gap-3 flex-shrink-0">
                                 <Badge className={`${healthColors[health]} border-0 shadow-lg px-4 py-1.5 text-sm font-semibold`}>
