@@ -1,4 +1,3 @@
-
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -13,13 +12,17 @@ import {
   MessageSquare,
   TrendingUp,
   CheckCircle,
+  BarChart3,
+  Clock,
+  DollarSign,
+  Target,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { format } from "date-fns";
+import { format, differenceInDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { recalcularValoresAberto } from "@/components/utils/recalcularValorAberto";
 import { calcularHealthSacado } from "@/components/utils/healthCalculator";
@@ -75,6 +78,11 @@ export default function DetalhesSacado() {
     enabled: !!sacadoId,
   });
 
+  const { data: parcelas = [] } = useQuery({
+    queryKey: ["parcelas"],
+    queryFn: () => base44.entities.Parcela.list(),
+  });
+
   const sacado = React.useMemo(() => {
     if (!sacadoRaw) return null;
     const recalculado = recalcularValoresAberto([sacadoRaw], titulos, "sacado");
@@ -123,6 +131,71 @@ export default function DetalhesSacado() {
     if (!sacado) return "Atenção";
     return calcularHealthSacado(sacado, interacoesSacado);
   }, [sacado, interacoesSacado]);
+
+  // Análise de títulos e parcelas
+  const analiseFinanceira = React.useMemo(() => {
+    const titulosPagos = titulos.filter(t => t.status === 'Pago').length;
+    const titulosAtrasados = titulos.filter(t => t.status === 'Em Atraso').length;
+    const taxaPagamento = titulos.length > 0 ? (titulosPagos / titulos.length) * 100 : 0;
+    
+    const valorPago = titulos
+      .filter(t => t.status === 'Pago')
+      .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    
+    const valorTotal = titulos.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    
+    const titulosComAtraso = titulos.filter(t => 
+      t.flag_pago_com_atraso || t.status === 'Em Atraso'
+    ).length;
+    
+    const percPagosComAtraso = titulos.length > 0 
+      ? (titulosComAtraso / titulos.length) * 100 
+      : 0;
+
+    return {
+      titulosPagos,
+      titulosAtrasados,
+      taxaPagamento,
+      valorPago,
+      valorTotal,
+      percPagosComAtraso,
+    };
+  }, [titulos]);
+
+  // Análise de pontualidade
+  const analisePontualidade = React.useMemo(() => {
+    const hoje = new Date();
+    const parcelasSacado = parcelas.filter(p => {
+      const titulo = titulos.find(t => t.id === p.titulo_id);
+      return titulo && titulo.sacado_id === sacadoId;
+    });
+
+    const proximasParcelas = parcelasSacado
+      .filter(p => ['Aberta', 'Em Atraso'].includes(p.status))
+      .map(p => ({
+        ...p,
+        diasAteVencer: differenceInDays(new Date(p.data_vencimento), hoje)
+      }))
+      .sort((a, b) => a.diasAteVencer - b.diasAteVencer)
+      .slice(0, 3);
+
+    const mediaAtraso = titulos
+      .filter(t => t.atraso_dias > 0)
+      .reduce((sum, t, _, arr) => sum + (t.atraso_dias || 0) / arr.length, 0);
+
+    return {
+      proximasParcelas,
+      mediaAtraso: isNaN(mediaAtraso) ? 0 : mediaAtraso,
+    };
+  }, [parcelas, titulos, sacadoId]);
+
+  // Histórico de pagamentos
+  const historicoPagamentos = React.useMemo(() => {
+    return titulos
+      .filter(t => t.status === 'Pago' && t.data_pagamento)
+      .sort((a, b) => new Date(b.data_pagamento) - new Date(a.data_pagamento))
+      .slice(0, 5);
+  }, [titulos]);
 
   if (isLoading) {
     return (
@@ -273,6 +346,114 @@ export default function DetalhesSacado() {
           </Card>
         </div>
 
+        {/* Análise Financeira Expandida */}
+        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+          <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-green-50 to-transparent">
+            <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-3">
+              <BarChart3 className="w-6 h-6 text-green-600" />
+              Performance de Pagamentos
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="bg-gradient-to-br from-green-50 to-green-100/50 rounded-xl p-4 border border-green-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <CheckCircle className="w-4 h-4 text-green-600" />
+                  <span className="text-xs text-green-700 font-medium">Pagos</span>
+                </div>
+                <p className="text-2xl font-bold text-green-900">
+                  {analiseFinanceira.titulosPagos}
+                </p>
+                <p className="text-xs text-green-700 mt-1">
+                  {analiseFinanceira.taxaPagamento.toFixed(0)}% do total
+                </p>
+              </div>
+
+              <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-xl p-4 border border-blue-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <DollarSign className="w-4 h-4 text-blue-600" />
+                  <span className="text-xs text-blue-700 font-medium">Valor Pago</span>
+                </div>
+                <p className="text-2xl font-bold text-blue-900">
+                  {formatarValor(analiseFinanceira.valorPago)}
+                </p>
+                <p className="text-xs text-blue-700 mt-1">
+                  {((analiseFinanceira.valorPago / analiseFinanceira.valorTotal) * 100 || 0).toFixed(0)}% do total
+                </p>
+              </div>
+
+              <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-xl p-4 border border-amber-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <Clock className="w-4 h-4 text-amber-600" />
+                  <span className="text-xs text-amber-700 font-medium">Com Atraso</span>
+                </div>
+                <p className="text-2xl font-bold text-amber-900">
+                  {analiseFinanceira.percPagosComAtraso.toFixed(0)}%
+                </p>
+                <p className="text-xs text-amber-700 mt-1">Histórico de atrasos</p>
+              </div>
+
+              <div className="bg-gradient-to-br from-purple-50 to-purple-100/50 rounded-xl p-4 border border-purple-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <Target className="w-4 h-4 text-purple-600" />
+                  <span className="text-xs text-purple-700 font-medium">Média Atraso</span>
+                </div>
+                <p className="text-2xl font-bold text-purple-900">
+                  {analisePontualidade.mediaAtraso.toFixed(0)}
+                </p>
+                <p className="text-xs text-purple-700 mt-1">dias</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Próximas Parcelas */}
+        {analisePontualidade.proximasParcelas.length > 0 && (
+          <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+            <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-amber-50 to-transparent">
+              <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-3">
+                <Clock className="w-6 h-6 text-amber-600" />
+                Próximas Parcelas
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-5">
+              <div className="space-y-3">
+                {analisePontualidade.proximasParcelas.map((parcela) => {
+                  const titulo = titulos.find(t => t.id === parcela.titulo_id);
+                  const urgencia = parcela.diasAteVencer < 0 ? 'atrasado' : parcela.diasAteVencer <= 3 ? 'urgente' : 'proximo';
+                  const bgColor = urgencia === 'atrasado' ? 'bg-red-50 border-red-200' : urgencia === 'urgente' ? 'bg-amber-50 border-amber-200' : 'bg-blue-50 border-blue-200';
+                  
+                  return (
+                    <div key={parcela.id} className={`p-4 rounded-lg border ${bgColor}`}>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-bold text-slate-900">{titulo?.numero_titulo}</p>
+                          <p className="text-sm text-slate-600 mt-1">Parcela {parcela.numero_parcela}</p>
+                          <p className="text-xs text-slate-500 mt-1">
+                            Vencimento: {format(new Date(parcela.data_vencimento), 'dd/MM/yyyy', { locale: ptBR })}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-lg text-slate-900">{formatarValor(parcela.valor)}</p>
+                          <Badge className={
+                            urgencia === 'atrasado' ? 'bg-red-500 text-white mt-2' :
+                            urgencia === 'urgente' ? 'bg-amber-500 text-white mt-2' :
+                            'bg-blue-500 text-white mt-2'
+                          }>
+                            {parcela.diasAteVencer < 0 ? `${Math.abs(parcela.diasAteVencer)}d atrasado` : 
+                             parcela.diasAteVencer === 0 ? 'Vence hoje' : 
+                             `${parcela.diasAteVencer} dias`}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
           <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-purple-50 to-transparent">
             <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-3">
@@ -342,6 +523,51 @@ export default function DetalhesSacado() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Últimos Pagamentos */}
+        {historicoPagamentos.length > 0 && (
+          <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+            <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-green-50 to-transparent">
+              <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-3">
+                <CheckCircle className="w-6 h-6 text-green-600" />
+                Últimos Pagamentos
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-5">
+              <div className="space-y-3">
+                {historicoPagamentos.map((titulo) => {
+                  const cedente = cedentes.find(c => c.id === titulo.cedente_id);
+                  return (
+                    <div key={titulo.id} className="p-4 bg-green-50 rounded-lg border border-green-200">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-bold text-slate-900">{titulo.numero_titulo}</p>
+                          <p className="text-sm text-slate-600 mt-1">{cedente?.nome}</p>
+                          <p className="text-xs text-slate-500 mt-1">
+                            Pago em: {format(new Date(titulo.data_pagamento), 'dd/MM/yyyy', { locale: ptBR })}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-lg text-slate-900">{formatarValor(titulo.valor_nominal)}</p>
+                          {titulo.flag_pago_com_atraso && (
+                            <Badge className="bg-amber-100 text-amber-800 mt-2">
+                              Pago com atraso
+                            </Badge>
+                          )}
+                          {titulo.flag_pago_em_dia && (
+                            <Badge className="bg-green-100 text-green-800 mt-2">
+                              Em dia
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Dados Serasa */}
         <CardDadosSerasa tipoEntidade="Sacado" entidadeId={sacadoId} />
