@@ -124,11 +124,23 @@ function calcularHealthSacado(sacado, interacoes = []) {
 
 /**
  * Calcula o health do CEDENTE considerando suas métricas + impacto dos sacados críticos
+ * REGRA ABSOLUTA: Limite bloqueado = Cedente Crítico automaticamente
  * @param {Object} cedente - Objeto cedente com suas métricas
  * @param {Array} sacados - Lista de sacados do cedente (opcional, para análise mais profunda)
  * @returns {string} 'Crítico' | 'Atenção' | 'Saudável'
  */
 function calcularHealthCedente(cedente, sacados = []) {
+  // REGRA ABSOLUTA: Limite bloqueado = Cedente CRÍTICO
+  if (cedente.limite_bloqueado) {
+    return 'Crítico';
+  }
+
+  // REGRA AUTOMÁTICA: Limite 100% utilizado = Bloqueio automático = Crítico
+  const percLimite = cedente.percentual_limite_utilizado || 0;
+  if (percLimite >= 100) {
+    return 'Crítico';
+  }
+
   if (!cedente.interacoes_totais && !cedente.quantidade_sacados) {
     return 'Atenção';
   }
@@ -147,7 +159,7 @@ function calcularHealthCedente(cedente, sacados = []) {
   // 2. PERCENTUAL DE SACADOS CRÍTICOS (peso muito alto)
   const percSacadosCriticos = cedente.percentual_sacados_criticos || 0;
   if (percSacadosCriticos >= 40) {
-    pontosCritico += 4; // Aumentado de 3 para 4
+    pontosCritico += 4;
   } else if (percSacadosCriticos >= 20) {
     pontosAtencao += 2;
   } else if (percSacadosCriticos >= 10) {
@@ -167,7 +179,6 @@ function calcularHealthCedente(cedente, sacados = []) {
       );
       const percValorCritico = (valorSacadosCriticos / cedente.valor_em_aberto) * 100;
       
-      // Se sacados críticos representam parte significativa do valor em aberto
       if (percValorCritico >= 50) {
         pontosCritico += 3;
       } else if (percValorCritico >= 30) {
@@ -196,10 +207,11 @@ function calcularHealthCedente(cedente, sacados = []) {
     pontosAtencao += 1;
   }
 
-  // 6. UTILIZAÇÃO DO LIMITE
-  const percLimite = cedente.percentual_limite_utilizado || 0;
+  // 6. UTILIZAÇÃO DO LIMITE (peso aumentado)
   if (percLimite >= 95) {
-    pontosAtencao += 1;
+    pontosCritico += 2; // Aumentado de 1 para 2
+  } else if (percLimite >= 85) {
+    pontosAtencao += 2;
   }
 
   // 7. ARQUÉTIPO
@@ -217,7 +229,6 @@ function calcularHealthCedente(cedente, sacados = []) {
   }
 
   // DECISÃO FINAL
-  // Regra especial: se tem sacados críticos relevantes, não pode ser saudável
   const temSacadosCriticosRelevantes = (cedente.percentual_sacados_criticos || 0) >= 15;
   
   if (pontosCritico >= 5 || (pontosCritico >= 3 && pontosAtencao >= 2)) {
