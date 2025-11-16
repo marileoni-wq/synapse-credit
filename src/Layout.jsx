@@ -1,4 +1,3 @@
-
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -81,7 +80,7 @@ const navigationItems = [
     icon: MessageSquare,
   },
   {
-    title: "Visitas in Loco", // Changed from "Visitas em Loco" to "Visitas in Loco"
+    title: "Visitas in Loco",
     url: createPageUrl("VisitasEmLoco"),
     icon: MapPin,
   },
@@ -125,12 +124,29 @@ const acoesRapidas = [
 ];
 
 const setorColors = {
-  'CS': 'bg-blue-100 text-blue-800',
+  'CS': 'bg-cyan-100 text-cyan-800',
   'Cobrança': 'bg-amber-100 text-amber-800',
   'Operacional': 'bg-purple-100 text-purple-800',
-  'Crédito': 'bg-green-100 text-green-800',
+  'Crédito': 'bg-emerald-100 text-emerald-800',
   'Gestão': 'bg-slate-100 text-slate-800',
 };
+
+// Ícone SVG da Synapse (letra S estilizada)
+const SynapseIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+    <defs>
+      <linearGradient id="synapseGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#0EA5E9" />
+        <stop offset="100%" stopColor="#1E40AF" />
+      </linearGradient>
+    </defs>
+    <circle cx="8" cy="6" r="2.5" fill="url(#synapseGradient)" />
+    <circle cx="16" cy="10" r="2.5" fill="url(#synapseGradient)" />
+    <circle cx="8" cy="18" r="2.5" fill="url(#synapseGradient)" />
+    <path d="M10 7 L14 9.5" stroke="url(#synapseGradient)" strokeWidth="2.5" strokeLinecap="round" />
+    <path d="M14 11.5 L10 16.5" stroke="url(#synapseGradient)" strokeWidth="2.5" strokeLinecap="round" />
+  </svg>
+);
 
 export default function Layout({ children, currentPageName }) {
   const location = useLocation();
@@ -156,12 +172,12 @@ export default function Layout({ children, currentPageName }) {
   
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center shadow-xl mx-auto mb-4">
-            <TrendingUp className="w-8 h-8 text-white animate-pulse" />
+          <div className="w-16 h-16 bg-gradient-to-br from-cyan-500 to-blue-700 rounded-2xl flex items-center justify-center shadow-xl mx-auto mb-4">
+            <SynapseIcon />
           </div>
-          <p className="text-slate-600">Carregando...</p>
+          <p className="text-slate-300">Carregando...</p>
         </div>
       </div>
     );
@@ -181,8 +197,8 @@ export default function Layout({ children, currentPageName }) {
         <Sidebar className="border-r border-slate-200 bg-white">
           <SidebarHeader className="border-b border-slate-100 p-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-slate-900 to-slate-700 rounded-xl flex items-center justify-center shadow-md">
-                <TrendingUp className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 bg-gradient-to-br from-cyan-500 to-blue-700 rounded-xl flex items-center justify-center shadow-md">
+                <SynapseIcon />
               </div>
               <div>
                 <h2 className="font-semibold text-slate-900 text-lg tracking-tight">Synapse Credit</h2>
@@ -205,7 +221,7 @@ export default function Layout({ children, currentPageName }) {
                           asChild 
                           className={`rounded-lg transition-all duration-200 ${
                             isActive 
-                              ? 'bg-slate-900 text-white hover:bg-slate-800' 
+                              ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:from-cyan-600 hover:to-blue-700' 
                               : 'hover:bg-slate-100 text-slate-700'
                           }`}
                         >
@@ -271,8 +287,8 @@ export default function Layout({ children, currentPageName }) {
           <SidebarFooter className="border-t border-slate-100 p-4">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-9 h-9 bg-slate-200 rounded-full flex items-center justify-center flex-shrink-0">
-                  <span className="text-slate-700 font-semibold text-sm">
+                <div className="w-9 h-9 bg-gradient-to-br from-cyan-100 to-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                  <span className="text-cyan-700 font-semibold text-sm">
                     {user?.full_name?.[0]?.toUpperCase() || 'U'}
                   </span>
                 </div>
@@ -297,7 +313,7 @@ export default function Layout({ children, currentPageName }) {
                   {user.setor}
                 </Badge>
                 {user.is_admin && (
-                  <Badge variant="outline" className="border-blue-300 text-blue-700 text-xs px-2 py-0.5">
+                  <Badge variant="outline" className="border-cyan-300 text-cyan-700 text-xs px-2 py-0.5">
                     <Shield className="w-3 h-3 mr-1" />
                     Admin
                   </Badge>
