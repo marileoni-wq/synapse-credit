@@ -5,7 +5,7 @@ import { Zap, Loader2 } from 'lucide-react';
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-export default function GerarAlertas({ cedentes, onGenerated }) {
+export default function GerarAlertas({ cedentes, sacados, interacoes, onGenerated }) {
   const [gerando, setGerando] = useState(false);
 
   const { data: alertasExistentes = [] } = useQuery({
@@ -18,24 +18,51 @@ export default function GerarAlertas({ cedentes, onGenerated }) {
     const novosAlertas = [];
 
     for (const cedente of cedentes) {
-      // Verificar se já existe alerta ativo para este cedente
       const temAlertaAtivo = alertasExistentes.some(
         a => a.cedente_id === cedente.id && ['Novo', 'Em Andamento'].includes(a.status)
       );
 
-      // RISCO DE CHURN - Cedentes críticos com alto atrito
+      const sacadosCedente = sacados.filter(s => s.cedente_id === cedente.id);
+      
+      // Calcular sacados críticos com regra de >2 interações críticas
+      const sacadosCriticosReais = sacadosCedente.filter(sacado => {
+        const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
+        const interacoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
+        return interacoesCriticas > 2 || sacado.flag_critico || sacado.flag_sacado_critico;
+      }).length;
+
+      const percCriticosReal = sacadosCedente.length > 0 
+        ? (sacadosCriticosReais / sacadosCedente.length) * 100 
+        : 0;
+
+      // CRÍTICO CRÉDITO - Sacados críticos > 30% (com cálculo real)
+      if (!temAlertaAtivo && percCriticosReal > 30) {
+        novosAlertas.push({
+          tipo: 'Crítico Crédito',
+          prioridade: 'Alta',
+          cedente_id: cedente.id,
+          cedente_nome: cedente.nome,
+          descricao: `ATENÇÃO: Cedente ${cedente.nome} possui ${percCriticosReal.toFixed(0)}% de sacados em situação crítica (${sacadosCriticosReais} de ${sacadosCedente.length}). ${sacadosCriticosReais} sacados têm mais de 2 interações críticas ou estão flagados como críticos. Requer revisão imediata de exposição e garantias.`,
+          acao_sugerida: 'Revisão urgente de limites e garantias. Reunião com comitê de crédito para avaliar manutenção de exposição. Considerar redução gradual de novos desembolsos até normalização da carteira.',
+          tipo_contato_sugerido: 'Reunião Executiva',
+          status: 'Novo',
+        });
+      }
+
+      // RISCO DE CHURN - Cedentes críticos com alto atrito e valor relevante
       if (
         !temAlertaAtivo &&
         (cedente.health_cedente === 'Crítico' || cedente.health_cedente === 'Atenção') &&
-        (cedente.media_indice_atrito || 0) > 60 &&
-        (cedente.valor_em_aberto || 0) > 50000
+        (cedente.media_indice_atrito || 0) > 50 &&
+        (cedente.valor_em_aberto || 0) > 50000 &&
+        percCriticosReal < 30
       ) {
         novosAlertas.push({
           tipo: 'Risco de Churn',
           prioridade: cedente.health_cedente === 'Crítico' ? 'Alta' : 'Média',
           cedente_id: cedente.id,
           cedente_nome: cedente.nome,
-          descricao: `Cedente ${cedente.nome} apresenta sinais de risco elevado: health ${cedente.health_cedente}, índice de atrito de ${(cedente.media_indice_atrito || 0).toFixed(0)}, ${(cedente.percentual_sacados_criticos || 0).toFixed(0)}% de sacados críticos e ${cedente.conflitos_totais || 0} conflitos registrados. Valor em aberto: R$ ${((cedente.valor_em_aberto || 0) / 1000).toFixed(0)}k.`,
+          descricao: `Cedente ${cedente.nome} apresenta sinais de risco elevado: health ${cedente.health_cedente}, índice de atrito de ${(cedente.media_indice_atrito || 0).toFixed(0)}, ${percCriticosReal.toFixed(0)}% de sacados críticos e ${cedente.conflitos_totais || 0} conflitos registrados. Valor em aberto: R$ ${((cedente.valor_em_aberto || 0) / 1000).toFixed(0)}k. Relacionamento em risco.`,
           acao_sugerida: getAcaoRisco(cedente),
           tipo_contato_sugerido: getTipoContatoRisco(cedente),
           status: 'Novo',
@@ -48,7 +75,7 @@ export default function GerarAlertas({ cedentes, onGenerated }) {
         cedente.health_cedente === 'Saudável' &&
         (cedente.media_indice_atrito || 0) < 30 &&
         (cedente.valor_em_aberto || 0) > 30000 &&
-        (cedente.percentual_sacados_criticos || 0) < 10 &&
+        percCriticosReal < 10 &&
         cedente.status_atividade === 'Ativo'
       ) {
         novosAlertas.push({
@@ -56,45 +83,29 @@ export default function GerarAlertas({ cedentes, onGenerated }) {
           prioridade: (cedente.valor_em_aberto || 0) > 100000 ? 'Alta' : 'Média',
           cedente_id: cedente.id,
           cedente_nome: cedente.nome,
-          descricao: `Cedente ${cedente.nome} possui perfil excelente para expansão: health saudável, atrito baixo (${(cedente.media_indice_atrito || 0).toFixed(0)}), apenas ${(cedente.percentual_sacados_criticos || 0).toFixed(0)}% de sacados críticos. Arquétipo: ${cedente.arquetipo_sugerido}. Valor atual: R$ ${((cedente.valor_em_aberto || 0) / 1000).toFixed(0)}k.`,
+          descricao: `Cedente ${cedente.nome} possui perfil excelente para expansão: health saudável, atrito baixo (${(cedente.media_indice_atrito || 0).toFixed(0)}), apenas ${percCriticosReal.toFixed(0)}% de sacados críticos. Arquétipo: ${cedente.arquetipo_sugerido}. Valor atual: R$ ${((cedente.valor_em_aberto || 0) / 1000).toFixed(0)}k. Momento ideal para propor crescimento.`,
           acao_sugerida: getAcaoExpansao(cedente),
           tipo_contato_sugerido: getTipoContatoExpansao(cedente),
           status: 'Novo',
         });
       }
 
-      // ATENÇÃO OPERACIONAL - Alto % de problemáticos mas health ainda gerenciável
+      // ATENÇÃO OPERACIONAL - Alto % problemáticos mas health gerenciável
       if (
         !temAlertaAtivo &&
         cedente.health_cedente === 'Atenção' &&
-        (cedente.media_percentual_problematicos || 0) > 15 &&
-        (cedente.media_indice_atrito || 0) < 60
+        (cedente.media_percentual_problematicos || 0) > 20 &&
+        (cedente.media_indice_atrito || 0) < 60 &&
+        percCriticosReal < 25
       ) {
         novosAlertas.push({
           tipo: 'Atenção Operacional',
           prioridade: 'Média',
           cedente_id: cedente.id,
           cedente_nome: cedente.nome,
-          descricao: `Cedente ${cedente.nome} requer atenção operacional: ${(cedente.media_percentual_problematicos || 0).toFixed(0)}% de títulos problemáticos, mas relacionamento ainda gerenciável (atrito ${(cedente.media_indice_atrito || 0).toFixed(0)}). Arquétipo: ${cedente.arquetipo_sugerido}.`,
+          descricao: `Cedente ${cedente.nome} requer atenção operacional: ${(cedente.media_percentual_problematicos || 0).toFixed(0)}% de títulos problemáticos, mas relacionamento ainda gerenciável (atrito ${(cedente.media_indice_atrito || 0).toFixed(0)}). Arquétipo: ${cedente.arquetipo_sugerido}. Intervenção proativa pode prevenir deterioração.`,
           acao_sugerida: getAcaoAtencao(cedente),
           tipo_contato_sugerido: 'Reunião Operacional',
-          status: 'Novo',
-        });
-      }
-
-      // CRÍTICO CRÉDITO - Sacados críticos representam mais de 30%
-      if (
-        !temAlertaAtivo &&
-        (cedente.percentual_sacados_criticos || 0) > 30
-      ) {
-        novosAlertas.push({
-          tipo: 'Crítico Crédito',
-          prioridade: 'Alta',
-          cedente_id: cedente.id,
-          cedente_nome: cedente.nome,
-          descricao: `ATENÇÃO: Cedente ${cedente.nome} possui ${(cedente.percentual_sacados_criticos || 0).toFixed(0)}% de sacados em situação crítica (${cedente.sacados_criticos || 0} de ${cedente.quantidade_sacados || 0}). Requer revisão imediata de exposição e garantias.`,
-          acao_sugerida: 'Revisão urgente de limites e garantias. Reunião com comitê de crédito para avaliar manutenção de exposição. Considerar redução gradual de novos desembolsos até normalização.',
-          tipo_contato_sugerido: 'Reunião Executiva',
           status: 'Novo',
         });
       }
@@ -111,7 +122,7 @@ export default function GerarAlertas({ cedentes, onGenerated }) {
           prioridade: 'Baixa',
           cedente_id: cedente.id,
           cedente_nome: cedente.nome,
-          descricao: `Cedente ${cedente.nome} está inativo mas possui histórico favorável: atrito ${(cedente.media_indice_atrito || 0).toFixed(0)}, health anterior ${cedente.health_cedente}. Arquétipo: ${cedente.arquetipo_sugerido}. Potencial para reativação.`,
+          descricao: `Cedente ${cedente.nome} está inativo mas possui histórico favorável: atrito ${(cedente.media_indice_atrito || 0).toFixed(0)}, health anterior ${cedente.health_cedente}. Arquétipo: ${cedente.arquetipo_sugerido}. Potencial para reativação com abordagem adequada.`,
           acao_sugerida: getAcaoReativacao(cedente),
           tipo_contato_sugerido: 'Follow-up',
           status: 'Novo',
@@ -122,10 +133,10 @@ export default function GerarAlertas({ cedentes, onGenerated }) {
     try {
       if (novosAlertas.length > 0) {
         await base44.entities.Alerta.bulkCreate(novosAlertas);
-        toast.success(`${novosAlertas.length} novo(s) alerta(s) gerado(s)!`);
+        toast.success(`${novosAlertas.length} novo(s) alerta(s) gerado(s) com inteligência aprimorada!`);
         onGenerated();
       } else {
-        toast.info('Nenhum alerta novo para gerar no momento');
+        toast.info('Sistema calibrado: nenhum novo alerta crítico detectado');
       }
     } catch (error) {
       console.error('Erro ao gerar alertas:', error);
@@ -138,18 +149,18 @@ export default function GerarAlertas({ cedentes, onGenerated }) {
   const getAcaoRisco = (cedente) => {
     const arquetipo = cedente.arquetipo_sugerido;
     if (arquetipo === 'Expansão Estruturada') {
-      return 'Reunião executiva urgente para entender desvio do padrão histórico. Apresentar dados objetivos sobre pontos de atrito e co-criar plano de ajuste estruturado com metas claras.';
+      return 'Reunião executiva urgente para entender desvio do padrão histórico. Apresentar dados objetivos sobre pontos de atrito e co-criar plano de ajuste estruturado com metas claras e cronograma definido.';
     }
     if (arquetipo === 'Conservador Consistente') {
-      return 'Contato imediato para demonstrar comprometimento com estabilidade. Evitar mudanças bruscas. Propor ajustes graduais que restaurem sensação de previsibilidade e segurança.';
+      return 'Contato imediato para demonstrar comprometimento com estabilidade. Evitar mudanças bruscas. Propor ajustes graduais que restaurem sensação de previsibilidade e segurança no relacionamento.';
     }
     if (arquetipo === 'Sensível a Condições') {
-      return 'Revisão de condições comerciais. Benchmarking transparente de mercado. Propor estrutura flexível que acomode necessidades sem comprometer margens.';
+      return 'Revisão de condições comerciais. Benchmarking transparente de mercado. Propor estrutura flexível que acomode necessidades sem comprometer margens da instituição.';
     }
     if (arquetipo === 'Crítico em Ajuste') {
-      return 'Intervenção estruturada com escuta ativa das frustrações. Definir limites claros e plano de recuperação com checkpoints semanais. Considerar redução temporária de exposição.';
+      return 'Intervenção estruturada com escuta ativa das frustrações. Definir limites claros e plano de recuperação com checkpoints semanais. Considerar redução temporária de exposição até estabilização.';
     }
-    return 'Contato proativo para diagnóstico detalhado dos pontos de atrito. Propor reunião de alinhamento para ajustes necessários.';
+    return 'Contato proativo para diagnóstico detalhado dos pontos de atrito. Propor reunião de alinhamento para implementar ajustes necessários urgentemente.';
   };
 
   const getTipoContatoRisco = (cedente) => {
@@ -161,15 +172,15 @@ export default function GerarAlertas({ cedentes, onGenerated }) {
   const getAcaoExpansao = (cedente) => {
     const arquetipo = cedente.arquetipo_sugerido;
     if (arquetipo === 'Expansão Estruturada') {
-      return 'Propor projeto de expansão estruturado em fases: análise conjunta de capacidade, definição de metas trimestrais, condições preferenciais para volume incremental. Reforçar histórico de entregas bem-sucedidas.';
+      return 'Propor projeto de expansão estruturado em fases: análise conjunta de capacidade, definição de metas trimestrais, condições preferenciais para volume incremental. Reforçar histórico de entregas bem-sucedidas e apresentar roadmap de crescimento.';
     }
     if (arquetipo === 'Conservador Consistente') {
-      return 'Abordagem gradual: propor aumento modesto de limite com condições estáveis e previsíveis. Enfatizar segurança e continuidade do padrão atual bem-sucedido.';
+      return 'Abordagem gradual: propor aumento modesto de limite (10-15%) com condições estáveis e previsíveis. Enfatizar segurança e continuidade do padrão atual bem-sucedido. Sem surpresas.';
     }
     if (arquetipo === 'Sensível a Condições') {
-      return 'Apresentar proposta de valor para expansão com benefícios escalonados por volume. Mostrar cases similares e vantagens competitivas. Estrutura flexível de condições.';
+      return 'Apresentar proposta de valor para expansão com benefícios escalonados por volume. Mostrar cases similares e vantagens competitivas claras. Estrutura flexível de condições com benchmarking de mercado.';
     }
-    return 'Reunião comercial para apresentar oportunidades de crescimento alinhadas ao perfil e capacidade atual do cedente.';
+    return 'Reunião comercial para apresentar oportunidades de crescimento alinhadas ao perfil e capacidade atual do cedente. Apresentar análise de potencial de mercado.';
   };
 
   const getTipoContatoExpansao = (cedente) => {
@@ -178,27 +189,27 @@ export default function GerarAlertas({ cedentes, onGenerated }) {
   };
 
   const getAcaoAtencao = (cedente) => {
-    return `Reunião operacional para revisar processos e identificar causas dos ${(cedente.media_percentual_problematicos || 0).toFixed(0)}% de títulos problemáticos. Propor melhorias operacionais e treinamento se necessário. Arquétipo ${cedente.arquetipo_sugerido} sugere abordagem ${cedente.arquetipo_sugerido === 'Conservador Consistente' ? 'gradual e educativa' : 'estruturada e baseada em dados'}.`;
+    return `Reunião operacional para revisar processos e identificar causas raízes dos ${(cedente.media_percentual_problematicos || 0).toFixed(0)}% de títulos problemáticos. Propor melhorias operacionais específicas e treinamento se necessário. Arquétipo ${cedente.arquetipo_sugerido} sugere abordagem ${cedente.arquetipo_sugerido === 'Conservador Consistente' ? 'gradual e educativa com acompanhamento próximo' : 'estruturada e baseada em dados com KPIs claros'}.`;
   };
 
   const getAcaoReativacao = (cedente) => {
     const arquetipo = cedente.arquetipo_sugerido;
     if (arquetipo === 'Transacional de Baixo Engajamento') {
-      return 'Contato objetivo via email com proposta comercial direta. Sem reuniões longas. Apresentar benefícios claros e processo simplificado de reativação.';
+      return 'Contato objetivo via email com proposta comercial direta e competitiva. Sem reuniões longas. Apresentar benefícios claros, processo simplificado de reativação e incentivo comercial se aplicável.';
     }
-    return 'Contato de follow-up para entender motivos da inatividade e avaliar interesse em retomada. Abordagem consultiva respeitando histórico positivo anterior.';
+    return 'Contato de follow-up para entender motivos da inatividade e avaliar interesse genuíno em retomada. Abordagem consultiva respeitando histórico positivo anterior e sem pressão comercial.';
   };
 
   return (
     <Button
       onClick={gerarAlertas}
       disabled={gerando || cedentes.length === 0}
-      className="bg-purple-600 hover:bg-purple-700"
+      className="bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 shadow-lg shadow-purple-500/30"
     >
       {gerando ? (
         <>
           <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          Gerando...
+          Analisando...
         </>
       ) : (
         <>

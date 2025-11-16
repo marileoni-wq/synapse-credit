@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Search, Trash2, RefreshCw } from "lucide-react";
+import { AlertTriangle, Search, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -38,7 +38,6 @@ export default function Alertas() {
   const [statusFilter, setStatusFilter] = useState('Novo');
   const [alertaSelecionado, setAlertaSelecionado] = useState(null);
   const [prioridadeExcluir, setPrioridadeExcluir] = useState(null);
-  const [atualizando, setAtualizando] = useState(false);
 
   const { data: alertas = [], isLoading, refetch } = useQuery({
     queryKey: ['alertas', statusFilter],
@@ -53,6 +52,16 @@ export default function Alertas() {
   const { data: cedentes = [] } = useQuery({
     queryKey: ['cedentes'],
     queryFn: () => base44.entities.Cedente.list(),
+  });
+
+  const { data: sacados = [] } = useQuery({
+    queryKey: ['sacados'],
+    queryFn: () => base44.entities.Sacado.list(),
+  });
+
+  const { data: interacoes = [] } = useQuery({
+    queryKey: ['interacoes'],
+    queryFn: () => base44.entities.Interacao.list(),
   });
 
   const excluirEmMassaMutation = useMutation({
@@ -72,13 +81,6 @@ export default function Alertas() {
       setPrioridadeExcluir(null);
     },
   });
-
-  const handleAtualizar = async () => {
-    setAtualizando(true);
-    await refetch();
-    toast.success('Alertas atualizados!');
-    setAtualizando(false);
-  };
 
   const alertasFiltrados = alertas.filter(a => {
     const matchSearch = a.cedente_nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -114,18 +116,12 @@ export default function Alertas() {
                 <p className="text-slate-600 mt-1">Inteligência acionável • Atualização em tempo real</p>
               </div>
             </div>
-            <div className="flex gap-2">
-              <Button
-                onClick={handleAtualizar}
-                disabled={atualizando}
-                variant="outline"
-                className="border-slate-300 hover:bg-slate-100"
-              >
-                <RefreshCw className={`w-4 h-4 mr-2 ${atualizando ? 'animate-spin' : ''}`} />
-                Atualizar
-              </Button>
-              <GerarAlertas cedentes={cedentes} onGenerated={refetch} />
-            </div>
+            <GerarAlertas 
+              cedentes={cedentes} 
+              sacados={sacados}
+              interacoes={interacoes}
+              onGenerated={refetch} 
+            />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
