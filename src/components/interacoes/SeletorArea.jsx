@@ -22,12 +22,12 @@ const selectedColorClasses = {
   purple: 'border-purple-500 bg-purple-100 text-purple-900 ring-2 ring-purple-500',
 };
 
-export default function SeletorArea({ area, setArea }) {
+export default function SeletorArea({ areaResponsavel, setAreaResponsavel }) {
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
       {areas.map((a) => {
         const Icon = a.icon;
-        const isSelected = area === a.nome;
+        const isSelected = areaResponsavel === a.nome;
         const baseClass = colorClasses[a.color];
         const selectedClass = selectedColorClasses[a.color];
 
@@ -35,7 +35,7 @@ export default function SeletorArea({ area, setArea }) {
           <button
             key={a.nome}
             type="button"
-            onClick={() => setArea(a.nome)}
+            onClick={() => setAreaResponsavel(a.nome)}
             className={`
               p-4 rounded-lg border-2 transition-all duration-200 flex flex-col items-center gap-2
               ${isSelected ? selectedClass : baseClass}
