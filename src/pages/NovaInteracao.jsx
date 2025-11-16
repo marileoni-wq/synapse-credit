@@ -29,6 +29,7 @@ import SeletorArea from "../components/interacoes/SeletorArea";
 import CheckboxGroupDinamico from "../components/interacoes/CheckboxGroupDinamico";
 import SeletorClimaDinamico from "../components/interacoes/SeletorClimaDinamico";
 import ResultadosDinamicos from "../components/interacoes/ResultadosDinamicos";
+import CamposVisitaAgendada from "../components/interacoes/CamposVisitaAgendada";
 
 export default function NovaInteracao() {
   const navigate = useNavigate();
@@ -44,6 +45,12 @@ export default function NovaInteracao() {
   const [resultados, setResultados] = useState([]);
   const [impactos, setImpactos] = useState([]);
   const [observacao, setObservacao] = useState('');
+  const [dadosVisita, setDadosVisita] = useState({
+    data: '',
+    hora: '',
+    local: '',
+    responsaveis: []
+  });
 
   const [modalCedente, setModalCedente] = useState(false);
   const [modalSacado, setModalSacado] = useState(false);
@@ -97,24 +104,39 @@ export default function NovaInteracao() {
 
   const criarInteracaoMutation = useMutation({
     mutationFn: async (data) => {
-      // Primeiro cria a interação
       const interacao = await base44.entities.Interacao.create(data);
       
-      // Verifica se a interação indica bloqueio de limite
       const indicaBloqueio = data.tipos_interacao?.includes('Bloqueio de limite por risco');
       
       if (indicaBloqueio && data.cedente_id) {
-        // Atualiza o cedente para marcar limite como bloqueado
         await base44.entities.Cedente.update(data.cedente_id, {
           limite_bloqueado: true,
         });
+      }
+
+      // Se for visita in loco agendada, criar registro em VisitaEmLoco
+      if (data.tipos_interacao?.includes('Visita in Loco Agendada') && data.dadosVisita) {
+        const visitaData = {
+          cedente_id: data.cedente_id,
+          cedente_nome: data.cedente_nome,
+          data_agendada: data.dadosVisita.data,
+          hora_agendada: data.dadosVisita.hora || null,
+          local_visita: data.dadosVisita.local,
+          responsaveis_visita: data.dadosVisita.responsaveis || [],
+          status: 'Agendada',
+          tipo_resultado: 'Pendente',
+          interacao_origem_id: interacao.id,
+        };
+        
+        await base44.entities.VisitaEmLoco.create(visitaData);
+        queryClient.invalidateQueries({ queryKey: ['visitas'] });
       }
       
       return interacao;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['interacoes'] });
-      queryClient.invalidateQueries({ queryKey: ['cedentes'] }); // Invalidate cedentes in case one was updated
+      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
       toast.success('Interação registrada com sucesso!');
       if (sacadoId && tipoEntidade === 'sacado') {
         navigate(`${createPageUrl('DetalhesSacado')}?id=${sacadoId}`);
@@ -172,6 +194,15 @@ export default function NovaInteracao() {
       return;
     }
 
+    // Validar dados da visita se for visita in loco agendada
+    const isVisitaAgendada = tiposInteracao.includes('Visita in Loco Agendada');
+    if (isVisitaAgendada) {
+      if (!dadosVisita.data || !dadosVisita.local) {
+        toast.error('Preencha a data e o local da visita');
+        return;
+      }
+    }
+
     const cedenteSelecionado = cedentes.find(c => c.id === finalCedenteId);
     const sacadoSelecionado = sacados.find(s => s.id === sacadoId);
 
@@ -194,6 +225,7 @@ export default function NovaInteracao() {
       peso_atrito: pesoAtrito,
       e_critica: eCritica,
       e_positiva: ePositiva,
+      dadosVisita: isVisitaAgendada ? dadosVisita : null,
     });
   };
 
@@ -231,6 +263,7 @@ export default function NovaInteracao() {
     : [];
 
   const entidadeSelecionadaValida = tipoEntidade === 'cedente' ? cedenteId : sacadoId;
+  const isVisitaAgendada = tiposInteracao.includes('Visita in Loco Agendada');
 
   return (
     <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
@@ -493,6 +526,13 @@ export default function NovaInteracao() {
                 selected={tiposInteracao}
                 onChange={setTiposInteracao}
               />
+
+              {isVisitaAgendada && (
+                <CamposVisitaAgendada 
+                  dadosVisita={dadosVisita}
+                  setDadosVisita={setDadosVisita}
+                />
+              )}
 
               <SeletorClimaDinamico
                 area={areaResponsavel}
