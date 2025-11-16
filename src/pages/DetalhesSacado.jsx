@@ -1,6 +1,8 @@
+
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
+import { useSearchParams, Link } from "react-router-dom";
 import {
   ArrowLeft,
   Users,
@@ -17,7 +19,6 @@ import {
   DollarSign,
   Target,
 } from "lucide-react";
-import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -45,8 +46,8 @@ const statusColors = {
 };
 
 export default function DetalhesSacado() {
-  const urlParams = new URLSearchParams(window.location.search);
-  const sacadoId = urlParams.get("id");
+  const [searchParams] = useSearchParams();
+  const sacadoId = searchParams.get("id");
 
   const { data: sacadoRaw, isLoading } = useQuery({
     queryKey: ["sacado", sacadoId],
@@ -196,6 +197,14 @@ export default function DetalhesSacado() {
       .sort((a, b) => new Date(b.data_pagamento) - new Date(a.data_pagamento))
       .slice(0, 5);
   }, [titulos]);
+
+  if (!sacadoId) {
+    return (
+      <div className="p-8 bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50 min-h-screen">
+        <p className="text-slate-400">ID do sacado não fornecido</p>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
