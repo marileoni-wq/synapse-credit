@@ -209,7 +209,7 @@ function calcularHealthCedente(cedente, sacados = []) {
 
   // 6. UTILIZAÇÃO DO LIMITE (peso aumentado)
   if (percLimite >= 95) {
-    pontosCritico += 2; // Aumentado de 1 para 2
+    pontosCritico += 2;
   } else if (percLimite >= 85) {
     pontosAtencao += 2;
   }
@@ -266,13 +266,20 @@ function recalcularHealthSacados(sacados, interacoes = []) {
 /**
  * Recalcula health de todos os cedentes
  * Considera o impacto dos sacados críticos
+ * IMPORTANTE: Garante que limite_bloqueado seja true quando limite >= 100%
  */
 function recalcularHealthCedentes(cedentes, todosSacados = []) {
   return cedentes.map(cedente => {
     const sacadosCedente = todosSacados.filter(s => s.cedente_id === cedente.id);
+    const percLimite = cedente.percentual_limite_utilizado || 0;
+    
+    // Garantir que limite_bloqueado seja true quando >= 100%
+    const limiteBloqueado = cedente.limite_bloqueado === true || percLimite >= 100;
+    
     return {
       ...cedente,
-      health_cedente: calcularHealthCedente(cedente, sacadosCedente)
+      limite_bloqueado: limiteBloqueado,
+      health_cedente: calcularHealthCedente({ ...cedente, limite_bloqueado: limiteBloqueado }, sacadosCedente)
     };
   });
 }
