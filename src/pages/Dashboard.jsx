@@ -15,7 +15,7 @@ export default function Dashboard() {
   const { data: cedentes = [], isLoading: loadingCedentes } = useQuery({
     queryKey: ["cedentes"],
     queryFn: () => base44.entities.Cedente.list(),
-    refetchInterval: 30000, // Atualiza a cada 30s
+    refetchInterval: 30000,
   });
 
   const { data: sacados = [] } = useQuery({
@@ -42,7 +42,6 @@ export default function Dashboard() {
     refetchInterval: 30000,
   });
 
-  // Usar métricas unificadas
   const metricasCedentes = React.useMemo(
     () => calcularMetricasCedentes(cedentes, sacados, interacoes),
     [cedentes, sacados, interacoes]
@@ -103,42 +102,26 @@ export default function Dashboard() {
     () =>
       metricasCedentes.cedentesEnriquecidos
         .filter((c) => {
-          const valorAberto = c.valor_em_aberto ?? 0;
-          const atrito = c.media_indice_atrito ?? 0;
           const percLimite = c.percentual_limite_utilizado || 0;
           const percSacadosSaudaveis = c.percentual_sacados_saudaveis || 0;
 
           const interacoesCedente = interacoesPorCedente.get(c.id) ?? [];
-          const interacoesRecentes = interacoesCedente.filter(i => {
-            const dias = (new Date().getTime() - new Date(i.created_date).getTime()) / (1000 * 60 * 60 * 24);
-            return dias <= 60;
-          });
-
-          // Verificar títulos em dia (sem atraso)
-          const titulosCedente = titulos.filter(t => t.cedente_id === c.id);
-          const titulosAtrasados = titulosCedente.filter(t => t.status === 'Em Atraso').length;
-          const taxaAtraso = titulosCedente.length > 0 ? (titulosAtrasados / titulosCedente.length) * 100 : 0;
 
           return (
             c.status_atividade === "Ativo" &&
-            (c.health_cedente === "Saudável" || c.health_cedente === "Atenção") &&
             !c.limite_bloqueado &&
-            percLimite < 70 && // Limite liberado com espaço
-            percSacadosSaudaveis >= 70 && // Maioria dos sacados saudáveis
-            taxaAtraso < 5 && // Pagamento em dia (menos de 5% de atraso)
-            valorAberto > 0 &&
-            valorAberto < 150000 &&
-            interacoesRecentes.length >= 2 &&
-            atrito < 50
+            percLimite < 100 &&
+            percSacadosSaudaveis > 0 &&
+            interacoesCedente.length >= 1
           );
         })
         .sort((a, b) => {
-          const scoreA = (a.percentual_sacados_saudaveis || 0) - (a.percentual_limite_utilizado || 0);
-          const scoreB = (b.percentual_sacados_saudaveis || 0) - (b.percentual_limite_utilizado || 0);
+          const scoreA = (a.percentual_sacados_saudaveis || 0);
+          const scoreB = (b.percentual_sacados_saudaveis || 0);
           return scoreB - scoreA;
         })
         .slice(0, 5),
-    [metricasCedentes.cedentesEnriquecidos, interacoesPorCedente, titulos]
+    [metricasCedentes.cedentesEnriquecidos, interacoesPorCedente]
   );
 
   return (
@@ -289,7 +272,7 @@ export default function Dashboard() {
             />
             <TopCedentes
               title="Puxar Operação"
-              subtitle="Limite liberado + sacados saudáveis + pagamento em dia"
+              subtitle="Limite disponível + sacados saudáveis + engajados"
               cedentes={cedentesPuxarOperacao}
               tipo="puxar"
               loading={loadingCedentes}
