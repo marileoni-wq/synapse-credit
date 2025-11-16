@@ -1,4 +1,3 @@
-
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -186,7 +185,6 @@ export default function Layout({ children, currentPageName }) {
               </div>
               <div>
                 <h2 className="font-semibold text-slate-900 text-lg tracking-tight">Synapse Credit</h2>
-                <p className="text-xs text-slate-500">Prime Securitizadora</p>
               </div>
             </div>
           </SidebarHeader>
