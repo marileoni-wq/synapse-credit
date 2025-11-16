@@ -107,8 +107,9 @@ export default function NovaInteracao() {
       const interacao = await base44.entities.Interacao.create(data);
       
       const indicaBloqueio = data.tipos_interacao?.includes('Bloqueio de limite por risco');
+      const indicaBloqueioPermamente = data.resultados?.includes('Bloqueio permanente aplicado');
       
-      if (indicaBloqueio && data.cedente_id) {
+      if ((indicaBloqueio || indicaBloqueioPermamente) && data.cedente_id) {
         await base44.entities.Cedente.update(data.cedente_id, {
           limite_bloqueado: true,
         });
@@ -206,9 +207,17 @@ export default function NovaInteracao() {
     const cedenteSelecionado = cedentes.find(c => c.id === finalCedenteId);
     const sacadoSelecionado = sacados.find(s => s.id === sacadoId);
 
-    const pesoAtrito = calcularPesoAtrito(tiposInteracao, clima, resultados, impactos);
-    const eCritica = clima === 'Crítico' || resultados.includes('Cliente ameaçou encerrar relação') || resultados.includes('Cliente efetivamente encerrou relação');
-    const ePositiva = clima === 'Suave' && resultados.includes('Resolvido no primeiro contato');
+    const pesoAtrito = calcularPesoAtrito(tiposInteracao, clima, resultados, impactos, areaResponsavel);
+    const eCritica = clima === 'Crítico' || 
+                     resultados.includes('Cedente ameaçou encerrar relação') || 
+                     resultados.includes('Sacado ameaçou inadimplência') ||
+                     resultados.includes('Risco de cedente identificado') ||
+                     resultados.includes('Entrou em recuperação judicial') ||
+                     resultados.includes('Cedente em deterioração');
+    const ePositiva = (clima === 'Suave' && resultados.includes('Resolvido no primeiro contato')) ||
+                      resultados.includes('Cedente satisfeito com solução') ||
+                      resultados.includes('Pagamento confirmado pelo sacado') ||
+                      resultados.includes('Relacionamento fortalecido');
 
     criarInteracaoMutation.mutate({
       cedente_id: finalCedenteId,
@@ -229,25 +238,56 @@ export default function NovaInteracao() {
     });
   };
 
-  const calcularPesoAtrito = (tipos, climaVal, resultadosVal, impactosVal) => {
+  const calcularPesoAtrito = (tipos, climaVal, resultadosVal, impactosVal, area) => {
     let peso = 0;
 
+    // Peso do clima
     if (climaVal === 'Crítico') peso += 4;
     else if (climaVal === 'Tenso') peso += 2;
     else if (climaVal === 'Neutro') peso += 1;
 
+    // Peso dos tipos de interação
     if (tipos.includes('Conflito / Discussão tensa')) peso += 3;
     if (tipos.includes('Reclamação / Insatisfação')) peso += 2;
-    if (tipos.includes('Dúvida de cobrança')) peso += 1;
+    if (tipos.includes('Dúvida sobre título vencido')) peso += 1;
+    if (tipos.includes('Contestação de cobrança')) peso += 2;
+    if (tipos.includes('Notificação de protesto')) peso += 3;
+    if (tipos.includes('Bloqueio de limite por risco')) peso += 4;
+    if (tipos.includes('Atrito com cedente')) peso += 2;
+    if (tipos.includes('Atrito com sacado')) peso += 2;
 
-    if (resultadosVal.includes('Cliente ameaçou encerrar relação')) peso += 3;
-    if (resultadosVal.includes('Cliente efetivamente encerrou relação')) peso += 5;
-    if (resultadosVal.includes('Escalado internamente')) peso += 1;
+    // Peso dos resultados críticos
+    if (resultadosVal.includes('Cedente ameaçou encerrar relação')) peso += 3;
+    if (resultadosVal.includes('Sacado ameaçou inadimplência')) peso += 3;
+    if (resultadosVal.includes('Risco de cedente identificado')) peso += 4;
+    if (resultadosVal.includes('Risco de sacado identificado')) peso += 3;
+    if (resultadosVal.includes('Entrou em recuperação judicial')) peso += 5;
+    if (resultadosVal.includes('Cedente em deterioração')) peso += 4;
+    if (resultadosVal.includes('Protestos recentes identificados')) peso += 3;
+    if (resultadosVal.includes('Processos relevantes recentes')) peso += 2;
+    if (resultadosVal.includes('Bloqueio permanente aplicado')) peso += 5;
+    if (resultadosVal.includes('Limite negado')) peso += 2;
+    if (resultadosVal.includes('Cedente sem limite para operar')) peso += 3;
+    if (resultadosVal.includes('NF com erro')) peso += 1;
+    if (resultadosVal.includes('Escalado para jurídico')) peso += 2;
+    if (resultadosVal.includes('Escalado para gestão comercial')) peso += 1;
+    if (resultadosVal.includes('Protesto realizado')) peso += 4;
 
+    // Ajuste para resultados positivos
+    if (resultadosVal.includes('Resolvido no primeiro contato')) peso -= 1;
+    if (resultadosVal.includes('Cedente satisfeito com solução')) peso -= 1;
+    if (resultadosVal.includes('Relacionamento fortalecido')) peso -= 2;
+    if (resultadosVal.includes('Pagamento confirmado pelo sacado')) peso -= 1;
+    if (resultadosVal.includes('Limite aprovado')) peso -= 1;
+    if (resultadosVal.includes('Limite ampliado')) peso -= 1;
+    if (resultadosVal.includes('Fomento concedido')) peso -= 1;
+    if (resultadosVal.includes('Aumento de limite liberado')) peso -= 1;
+
+    // Peso dos impactos (se houver na plataforma)
     if (impactosVal.includes('Impacto na confiança do cliente')) peso += 2;
     if (impactosVal.includes('Impacto na percepção de justiça da cobrança')) peso += 1;
 
-    return Math.min(peso, 10);
+    return Math.max(0, Math.min(peso, 10));
   };
 
   const sacadosFiltrados = tipoEntidade === 'cedente' && cedenteId 
