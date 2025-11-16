@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -46,6 +47,16 @@ export default function CadastrarTitulo() {
     enabled: !!cedenteId,
   });
 
+  const { data: titulos = [] } = useQuery({
+    queryKey: ['titulos'],
+    queryFn: () => base44.entities.Titulo.list(),
+  });
+
+  const { data: interacoes = [] } = useQuery({
+    queryKey: ['interacoes'],
+    queryFn: () => base44.entities.Interacao.list(),
+  });
+
   const criarTituloMutation = useMutation({
     mutationFn: async (data) => {
       const valorEmAberto = ['Aberto', 'Em Atraso'].includes(data.status) ? data.valor_nominal : 0;
@@ -57,7 +68,11 @@ export default function CadastrarTitulo() {
       
       const cedente = cedentes.find(c => c.id === data.cedente_id);
       if (cedente) {
-        const novoValorAberto = (cedente.valor_em_aberto || 0) + valorEmAberto;
+        const titulosCedente = titulos.filter(t => t.cedente_id === data.cedente_id);
+        const novoValorAberto = titulosCedente
+          .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
+          .reduce((sum, t) => sum + (t.valor_nominal || 0), 0) + valorEmAberto;
+        
         const novoPercUtilizado = cedente.limite_credito > 0 
           ? (novoValorAberto / cedente.limite_credito) * 100 
           : 0;
@@ -67,6 +82,9 @@ export default function CadastrarTitulo() {
           percentual_limite_utilizado: novoPercUtilizado,
           data_ultima_operacao: new Date().toISOString().split('T')[0]
         });
+
+        // Verificar e gerar alertas automaticamente após criar título
+        await verificarEGerarAlertas(cedente, novoValorAberto, novoPercUtilizado);
       }
 
       const sacado = sacados.find(s => s.id === data.sacado_id);
@@ -84,6 +102,7 @@ export default function CadastrarTitulo() {
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
+      queryClient.invalidateQueries({ queryKey: ['alertas'] });
       toast.success('Título cadastrado com sucesso!');
       navigate(createPageUrl('Titulos'));
     },
@@ -91,6 +110,45 @@ export default function CadastrarTitulo() {
       toast.error('Erro ao cadastrar título');
     },
   });
+
+  const verificarEGerarAlertas = async (cedente, valorEmAberto, percUtilizado) => {
+    try {
+      const alertasExistentes = await base44.entities.Alerta.filter({ 
+        cedente_id: cedente.id, 
+        status: 'Novo' 
+      });
+      
+      const temAlertaAtivo = alertasExistentes.length > 0;
+      
+      // Alerta de limite próximo ou esgotado
+      if (!temAlertaAtivo && percUtilizado >= 85) {
+        await base44.entities.Alerta.create({
+          tipo: percUtilizado >= 100 ? 'Crítico Crédito' : 'Atenção Operacional',
+          prioridade: percUtilizado >= 95 ? 'Alta' : 'Média',
+          cedente_id: cedente.id,
+          cedente_nome: cedente.nome,
+          descricao: percUtilizado >= 100 
+            ? `🔒 BLOQUEIO DE LIMITE POR RISCO - Cedente ${cedente.nome} atingiu ${percUtilizado.toFixed(0)}% de utilização após novo título. Limite: R$ ${((cedente.limite_credito || 0) / 1000).toFixed(0)}k, em aberto: R$ ${(valorEmAberto / 1000).toFixed(0)}k.`
+            : `⚠️ LIMITE PRÓXIMO DO ESGOTAMENTO - Cedente ${cedente.nome} está com ${percUtilizado.toFixed(0)}% do limite utilizado após novo título.`,
+          acao_sugerida: percUtilizado >= 100
+            ? 'URGENTE: Reunião emergencial com comitê de crédito. Novas operações suspensas até revisão.'
+            : 'Contato urgente para avaliar necessidade de aumento de limite ou redução de exposição.',
+          tipo_contato_sugerido: percUtilizado >= 100 ? 'Reunião Executiva' : 'Reunião Operacional',
+          status: 'Novo',
+        });
+        
+        queryClient.invalidateQueries({ queryKey: ['alertas'] });
+        
+        if (percUtilizado >= 100) {
+          toast.warning('⚠️ Alerta crítico gerado: Limite do cedente esgotado!', {
+            description: 'Um novo alerta foi criado automaticamente na Central de Alertas'
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Erro ao verificar alertas:', error);
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -107,21 +165,6 @@ export default function CadastrarTitulo() {
       valor_nominal: valorNominal,
       data_emissao: dataEmissao || new Date().toISOString().split('T')[0],
       data_vencimento: dataVencimento,
-      status: 'Aberto',
-      atraso_dias: 0,
-      flag_duvida_cobranca: false,
-      flag_conflito: false,
-      flag_cobranca_pesada: false,
-      flag_pago_em_dia: false,
-      flag_pago_com_atraso: false,
-      flag_aberto_atrasado: false,
-      interacao_ponderada: 0,
-    });
-  };
-
-  const handleSavePDF = async (tituloData) => {
-    await criarTituloMutation.mutateAsync({
-      ...tituloData,
       status: 'Aberto',
       atraso_dias: 0,
       flag_duvida_cobranca: false,
@@ -325,7 +368,6 @@ export default function CadastrarTitulo() {
 
           <TabsContent value="pdf">
             <UploadPDFTitulo 
-              onSave={handleSavePDF}
               onCancel={() => navigate(createPageUrl('Titulos'))}
             />
           </TabsContent>
