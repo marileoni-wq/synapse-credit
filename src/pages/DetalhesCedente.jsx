@@ -51,6 +51,29 @@ export default function DetalhesCedente() {
     enabled: !!cedenteId,
   });
 
+  const { data: interacoes = [] } = useQuery({
+    queryKey: ['interacoes'],
+    queryFn: () => base44.entities.Interacao.list(),
+  });
+
+  // Calcular sacados críticos com a regra de >2 interações críticas
+  const sacadosCriticosInfo = React.useMemo(() => {
+    const totalSacados = sacados.length;
+    const sacadosCriticos = sacados.filter(sacado => {
+      const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
+      const interacoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
+      return interacoesCriticas > 2 || sacado.flag_critico || sacado.flag_sacado_critico;
+    }).length;
+    
+    const percentual = totalSacados > 0 ? (sacadosCriticos / totalSacados) * 100 : 0;
+    
+    return {
+      total: sacadosCriticos,
+      percentual,
+      totalSacados
+    };
+  }, [sacados, interacoes]);
+
   if (isLoading) {
     return (
       <div className="p-8 bg-slate-50 min-h-screen flex items-center justify-center">
@@ -155,7 +178,10 @@ export default function DetalhesCedente() {
         </Card>
 
         {/* KPIs */}
-        <KPIsCedente cedente={cedente} />
+        <KPIsCedente 
+          cedente={cedente} 
+          sacadosCriticosCalculado={sacadosCriticosInfo}
+        />
 
         {/* Ações Dinâmicas */}
         {mostrarAcoes && (

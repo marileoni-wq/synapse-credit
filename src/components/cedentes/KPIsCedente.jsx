@@ -2,7 +2,7 @@ import React from 'react';
 import { Card } from "@/components/ui/card";
 import { DollarSign, Users, AlertTriangle, TrendingUp } from 'lucide-react';
 
-export default function KPIsCedente({ cedente }) {
+export default function KPIsCedente({ cedente, sacadosCriticosCalculado }) {
   const kpis = [
     {
       label: 'Valor em Aberto',
@@ -18,8 +18,12 @@ export default function KPIsCedente({ cedente }) {
     },
     {
       label: 'Sacados Críticos',
-      value: `${(cedente.percentual_sacados_criticos || 0).toFixed(0)}%`,
-      subtitle: `${cedente.sacados_criticos || 0} de ${cedente.quantidade_sacados || 0}`,
+      value: sacadosCriticosCalculado 
+        ? `${sacadosCriticosCalculado.percentual.toFixed(0)}%`
+        : `${(cedente.percentual_sacados_criticos || 0).toFixed(0)}%`,
+      subtitle: sacadosCriticosCalculado
+        ? `${sacadosCriticosCalculado.total} de ${sacadosCriticosCalculado.totalSacados}`
+        : `${cedente.sacados_criticos || 0} de ${cedente.quantidade_sacados || 0}`,
       icon: AlertTriangle,
       color: 'red',
     },
