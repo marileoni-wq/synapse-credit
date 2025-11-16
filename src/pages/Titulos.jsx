@@ -67,6 +67,12 @@ export default function Titulos() {
     refetchInterval: 30000,
   });
 
+  const { data: parcelas = [] } = useQuery({
+    queryKey: ['parcelas'],
+    queryFn: () => base44.entities.Parcela.list(),
+    refetchInterval: 30000,
+  });
+
   const excluirTituloMutation = useMutation({
     mutationFn: async (titulo) => {
       await excluirTituloComConsistencia(titulo, cedentes, sacados, titulos);
@@ -99,6 +105,22 @@ export default function Titulos() {
     };
   });
 
+  // Contabilizar parcelas atrasadas em tempo real
+  const parcelasAtrasadas = React.useMemo(() => {
+    const hoje = new Date();
+    return parcelas.filter(p => {
+      if (p.status !== 'Em Atraso') return false;
+      if (!p.data_vencimento) return false;
+      const vencimento = new Date(p.data_vencimento);
+      const diasAtraso = Math.floor((hoje - vencimento) / (1000 * 60 * 60 * 24));
+      return diasAtraso >= 2;
+    });
+  }, [parcelas]);
+
+  const valorParcelasAtrasadas = React.useMemo(() => {
+    return parcelasAtrasadas.reduce((sum, p) => sum + (p.valor || 0), 0);
+  }, [parcelasAtrasadas]);
+
   const titulosFiltrados = titulosEnriquecidos.filter(t => {
     const matchSearch = t.numero_titulo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                        t.cedente_nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -113,7 +135,7 @@ export default function Titulos() {
 
   const valorEmAtraso = titulosFiltrados
     .filter(t => t.status === 'Em Atraso')
-    .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    .reduce((sum, t) => sum + (t.valor_nominal || 0), 0) + valorParcelasAtrasadas;
 
   const handleAlertasParcelas = (alertas) => {
     if (alertas.length > 0) {
@@ -175,6 +197,9 @@ export default function Titulos() {
               <CardContent className="p-6 relative z-10">
                 <p className="text-orange-100 text-sm font-medium mb-2">Valor em Atraso</p>
                 <p className="text-3xl font-bold">{formatarValor(valorEmAtraso)}</p>
+                <p className="text-orange-100 text-sm">
+                  {titulosFiltrados.filter(t => t.status === 'Em Atraso').length} títulos + {parcelasAtrasadas.length} parcelas
+                </p>
               </CardContent>
             </Card>
           </div>

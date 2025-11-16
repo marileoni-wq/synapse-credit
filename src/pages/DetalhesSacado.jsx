@@ -27,6 +27,7 @@ import { formatarValor } from "@/components/utils/formatters";
 import NotasTimeline from "../components/comunicacao/NotasTimeline";
 import TarefasCard from "../components/comunicacao/TarefasCard";
 import CardDadosSerasa from "../components/serasa/CardDadosSerasa";
+import GerenciadorArquivos from "../components/arquivos/GerenciadorArquivos";
 
 const healthColors = {
   Saudável: "bg-emerald-500 text-white shadow-emerald-500/30",
@@ -344,6 +345,13 @@ export default function DetalhesSacado() {
 
         {/* Dados Serasa */}
         <CardDadosSerasa tipoEntidade="Sacado" entidadeId={sacadoId} />
+
+        {/* Gerenciador de Arquivos */}
+        <GerenciadorArquivos 
+          tipoEntidade="Sacado" 
+          entidadeId={sacadoId} 
+          entidadeNome={sacado.nome}
+        />
 
         {/* Comunicação Interna */}
         <div className="grid md:grid-cols-2 gap-6">

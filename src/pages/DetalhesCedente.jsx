@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -24,6 +25,7 @@ import AcoesDinamicas from "../components/alertas/AcoesDinamicas";
 import NotasTimeline from "../components/comunicacao/NotasTimeline";
 import TarefasCard from "../components/comunicacao/TarefasCard";
 import CardDadosSerasa from "../components/serasa/CardDadosSerasa";
+import GerenciadorArquivos from "../components/arquivos/GerenciadorArquivos";
 
 const healthColors = {
   'Saudável': 'bg-green-100 text-green-800 border-green-200',
@@ -185,6 +187,13 @@ export default function DetalhesCedente() {
 
         {/* Dados Serasa */}
         <CardDadosSerasa tipoEntidade="Cedente" entidadeId={cedenteId} />
+
+        {/* Gerenciador de Arquivos */}
+        <GerenciadorArquivos 
+          tipoEntidade="Cedente" 
+          entidadeId={cedenteId} 
+          entidadeNome={cedente.nome}
+        />
 
         {/* Ações Dinâmicas */}
         {mostrarAcoes && (
