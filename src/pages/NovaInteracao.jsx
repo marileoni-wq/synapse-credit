@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -95,9 +96,25 @@ export default function NovaInteracao() {
   });
 
   const criarInteracaoMutation = useMutation({
-    mutationFn: (data) => base44.entities.Interacao.create(data),
+    mutationFn: async (data) => {
+      // Primeiro cria a interação
+      const interacao = await base44.entities.Interacao.create(data);
+      
+      // Verifica se a interação indica bloqueio de limite
+      const indicaBloqueio = data.tipos_interacao?.includes('Bloqueio de limite por risco');
+      
+      if (indicaBloqueio && data.cedente_id) {
+        // Atualiza o cedente para marcar limite como bloqueado
+        await base44.entities.Cedente.update(data.cedente_id, {
+          limite_bloqueado: true,
+        });
+      }
+      
+      return interacao;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['interacoes'] });
+      queryClient.invalidateQueries({ queryKey: ['cedentes'] }); // Invalidate cedentes in case one was updated
       toast.success('Interação registrada com sucesso!');
       if (sacadoId && tipoEntidade === 'sacado') {
         navigate(`${createPageUrl('DetalhesSacado')}?id=${sacadoId}`);
