@@ -1,52 +1,53 @@
-
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { TrendingUp, Building2, AlertTriangle, DollarSign, Lock } from "lucide-react";
+import { TrendingUp, TrendingDown, Users, AlertTriangle, DollarSign, Shield } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { formatarValor } from "@/components/utils/formatters";
 import { calcularMetricasCedentes, calcularMetricasSacados, calcularMetricasTitulos } from "@/components/utils/metricasUnificadas";
 
+import TitulosVencer from "../components/dashboard/TitulosVencer";
+import AnalisePreditiva from "../components/dashboard/AnalisePreditiva";
 import EvolucaoTemporal from "../components/dashboard/EvolucaoTemporal";
 import TopCedentes from "../components/dashboard/TopCedentes";
 import DistribuicaoHealth from "../components/dashboard/DistribuicaoHealth";
-import TitulosVencer from "../components/dashboard/TitulosVencer";
-import AnalisePreditiva from "../components/dashboard/AnalisePreditiva";
 
 export default function Dashboard() {
   const { data: cedentes = [], isLoading: loadingCedentes } = useQuery({
-    queryKey: ["cedentes"],
+    queryKey: ['cedentes'],
     queryFn: () => base44.entities.Cedente.list(),
     refetchInterval: 20000,
   });
 
   const { data: sacados = [] } = useQuery({
-    queryKey: ["sacados"],
+    queryKey: ['sacados'],
     queryFn: () => base44.entities.Sacado.list(),
-    refetchInterval: 20000,
+    refetchInterval: 30000,
   });
 
   const { data: alertas = [] } = useQuery({
-    queryKey: ["alertas"],
-    queryFn: () => base44.entities.Alerta.filter({ status: "Novo" }),
-    refetchInterval: 15000,
+    queryKey: ['alertas'],
+    queryFn: () => base44.entities.Alerta.list(),
+    refetchInterval: 30000,
   });
 
   const { data: interacoes = [] } = useQuery({
-    queryKey: ["interacoes"],
-    queryFn: () => base44.entities.Interacao.list("-created_date"),
-    refetchInterval: 20000,
+    queryKey: ['interacoes'],
+    queryFn: () => base44.entities.Interacao.list(),
+    refetchInterval: 30000,
   });
 
   const { data: titulos = [] } = useQuery({
-    queryKey: ["titulos"],
-    queryFn: () => base44.entities.Titulo.list("-data_vencimento"),
-    refetchInterval: 20000,
+    queryKey: ['titulos'],
+    queryFn: () => base44.entities.Titulo.list(),
+    refetchInterval: 30000,
   });
 
   const { data: parcelas = [] } = useQuery({
-    queryKey: ["parcelas"],
+    queryKey: ['parcelas'],
     queryFn: () => base44.entities.Parcela.list(),
-    refetchInterval: 20000,
+    refetchInterval: 30000,
   });
 
   const metricasCedentes = React.useMemo(
@@ -245,12 +246,10 @@ export default function Dashboard() {
 
       return metricasCedentes.cedentesEnriquecidos
         .filter((c) => {
-          // Se tem alerta de oportunidade ativo, incluir direto
           if (cedentesComAlertaOportunidade.has(c.id)) {
             return true;
           }
 
-          // Senão, aplicar critérios padrão
           const titulosCedente = titulos.filter(t => t.cedente_id === c.id);
           const valorEmAberto = titulosCedente
             .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
@@ -276,7 +275,6 @@ export default function Dashboard() {
           );
         })
         .sort((a, b) => {
-          // Priorizar cedentes com alerta de oportunidade
           const aTemAlerta = cedentesComAlertaOportunidade.has(a.id) ? 1 : 0;
           const bTemAlerta = cedentesComAlertaOportunidade.has(b.id) ? 1 : 0;
           
@@ -284,7 +282,6 @@ export default function Dashboard() {
             return bTemAlerta - aTemAlerta;
           }
 
-          // Depois ordenar por sacados saudáveis
           const sacadosA = sacadosPorCedente.get(a.id) ?? [];
           const sacadosB = sacadosPorCedente.get(b.id) ?? [];
           const saudaveisA = sacadosA.filter(s => s.flag_saudavel || s.flag_sacado_saudavel || s.health_sacado === 'Saudável').length;
@@ -296,166 +293,157 @@ export default function Dashboard() {
     [metricasCedentes.cedentesEnriquecidos, titulos, sacadosPorCedente, interacoesPorCedente, alertas]
   );
 
+  if (loadingCedentes) {
+    return (
+      <div className="p-8 bg-slate-50 min-h-screen flex items-center justify-center">
+        <p className="text-slate-500 text-sm">Carregando dados...</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-50">
-      <div className="p-6 md:p-8">
-        <div className="max-w-7xl mx-auto space-y-8">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-700 flex items-center justify-center shadow-2xl shadow-indigo-500/30">
-              <TrendingUp className="w-8 h-8 text-white" />
-            </div>
+    <div className="min-h-screen bg-slate-50">
+      <div className="border-b border-slate-200/60 bg-white">
+        <div className="max-w-[1600px] mx-auto px-8 py-6">
+          <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-4xl font-bold text-slate-900 tracking-tight">
-                Dashboard Executivo
-              </h1>
-              <p className="text-slate-600 mt-1">
-                Visão consolidada: Crédito, Relacionamento e Risco
-              </p>
+              <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">Dashboard Executivo</h1>
+              <p className="text-sm text-slate-500 mt-1">Visão consolidada de risco e oportunidades</p>
             </div>
+            <Badge className="bg-slate-900 text-white text-xs px-3 py-1.5 font-medium border-0">
+              Atualização em tempo real
+            </Badge>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-            <div className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative rounded-2xl">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
-              <div className="p-6 relative z-10">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                    <DollarSign className="w-6 h-6 text-white" />
-                  </div>
-                </div>
-                <p className="text-blue-100 text-sm font-medium mb-2">
-                  Valor em Aberto
-                </p>
-                <p className="text-3xl font-bold mb-1">
-                  {formatarValor(valorTotalAberto)}
-                </p>
-                <p className="text-blue-100 text-sm">
-                  {metricasTitulos.titulosAbertos + metricasTitulos.titulosAtrasados} títulos + {parcelasAtrasadas.length} parcelas
-                </p>
-              </div>
-            </div>
-
-            <div className="border-0 shadow-xl bg-gradient-to-br from-slate-700 to-slate-800 text-white overflow-hidden relative rounded-2xl">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
-              <div className="p-6 relative z-10">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                    <Building2 className="w-6 h-6 text-white" />
-                  </div>
-                </div>
-                <p className="text-slate-100 text-sm font-medium mb-2">
-                  Cedentes Ativos
-                </p>
-                <p className="text-3xl font-bold mb-1">{metricasCedentes.cedentesAtivos}</p>
-                <p className="text-slate-100 text-sm">
-                  {metricasCedentes.totalCedentes} total
-                </p>
-              </div>
-            </div>
-
-            <div className="border-0 shadow-xl bg-gradient-to-br from-rose-500 to-red-600 text-white overflow-hidden relative rounded-2xl">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
-              <div className="p-6 relative z-10">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                    <AlertTriangle className="w-6 h-6 text-white" />
-                  </div>
-                </div>
-                <p className="text-red-100 text-sm font-medium mb-2">
-                  Sacados Críticos
-                </p>
-                <p className="text-3xl font-bold mb-1">
-                  {metricasSacados.percentualCriticos.toFixed(1)}%
-                </p>
-                <p className="text-red-100 text-sm">
-                  {metricasSacados.sacadosCriticos} de {metricasSacados.totalSacados}
-                </p>
-              </div>
-            </div>
-
-            <div className="border-0 shadow-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white overflow-hidden relative rounded-2xl">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
-              <div className="p-6 relative z-10">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                    <TrendingUp className="w-6 h-6 text-white" />
-                  </div>
-                </div>
-                <p className="text-orange-100 text-sm font-medium mb-2">
-                  Atrito Médio
-                </p>
-                <p className="text-3xl font-bold mb-1">
-                  {Math.round(metricasCedentes.atritoMedio)}
-                </p>
-                <p className="text-orange-100 text-sm">Escala 0–100</p>
-              </div>
-            </div>
-
-            <div className="border-0 shadow-xl bg-gradient-to-br from-purple-500 to-purple-600 text-white overflow-hidden relative rounded-2xl">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
-              <div className="p-6 relative z-10">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                    <Lock className="w-6 h-6 text-white" />
-                  </div>
-                </div>
-                <p className="text-purple-100 text-sm font-medium mb-2">
-                  Limites Bloqueados
-                </p>
-                <p className="text-3xl font-bold mb-1">
-                  {metricasCedentes.limitesBloqueados}
-                </p>
-                <p className="text-purple-100 text-sm">
-                  {alertas.length} alertas ativos
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <TitulosVencer
-            titulos={titulos}
-            cedentes={metricasCedentes.cedentesEnriquecidos}
-            sacados={metricasSacados.sacadosEnriquecidos}
-          />
-
-          <AnalisePreditiva
-            cedentes={metricasCedentes.cedentesEnriquecidos}
-            sacados={metricasSacados.sacadosEnriquecidos}
-            interacoes={interacoes}
-            titulos={titulos}
-          />
-
-          <EvolucaoTemporal data={interacoes} />
-
-          <div className="grid lg:grid-cols-3 gap-6">
-            <TopCedentes
-              title="Cedentes em Risco"
-              subtitle="Prioridade máxima - ação imediata"
-              cedentes={cedentesRisco}
-              tipo="risco"
-              loading={loadingCedentes}
-            />
-            <TopCedentes
-              title="Expansão Estruturada"
-              subtitle="Saudáveis + alto volume + baixo atrito"
-              cedentes={cedentesExpansao}
-              tipo="expansao"
-              loading={loadingCedentes}
-            />
-            <TopCedentes
-              title="Puxar Operação"
-              subtitle="Limite disponível + sacados saudáveis + engajados"
-              cedentes={cedentesPuxarOperacao}
-              tipo="puxar"
-              loading={loadingCedentes}
-            />
-          </div>
-
-          <DistribuicaoHealth 
-            cedentes={metricasCedentes.cedentesEnriquecidos} 
-            sacados={metricasSacados.sacadosEnriquecidos} 
-          />
         </div>
+      </div>
+
+      <div className="max-w-[1600px] mx-auto px-8 py-8 space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <Card className="bg-white border border-slate-200/60 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">
+                    Valor em Aberto
+                  </p>
+                  <p className="text-2xl font-semibold text-slate-900 mb-1">
+                    {formatarValor(valorTotalAberto)}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {metricasTitulos.quantidadeAberta} títulos + {parcelasAtrasadas.length} parcelas
+                  </p>
+                </div>
+                <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
+                  <DollarSign className="w-5 h-5 text-slate-700" strokeWidth={1.5} />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white border border-slate-200/60 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">
+                    Cedentes Ativos
+                  </p>
+                  <p className="text-2xl font-semibold text-slate-900 mb-1">
+                    {metricasCedentes.total}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {metricasCedentes.criticos} em situação crítica
+                  </p>
+                </div>
+                <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
+                  <Users className="w-5 h-5 text-slate-700" strokeWidth={1.5} />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white border border-slate-200/60 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">
+                    Sacados Críticos
+                  </p>
+                  <p className="text-2xl font-semibold text-slate-900 mb-1">
+                    {metricasSacados.criticos}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    de {metricasSacados.total} sacados totais
+                  </p>
+                </div>
+                <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5 text-slate-700" strokeWidth={1.5} />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white border border-slate-200/60 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">
+                    Índice Médio de Atrito
+                  </p>
+                  <p className="text-2xl font-semibold text-slate-900 mb-1">
+                    {(metricasCedentes.mediaAtrito || 0).toFixed(1)}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Escala 0-100 pontos
+                  </p>
+                </div>
+                <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
+                  <TrendingDown className="w-5 h-5 text-slate-700" strokeWidth={1.5} />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white border border-slate-200/60 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">
+                    Limites Bloqueados
+                  </p>
+                  <p className="text-2xl font-semibold text-slate-900 mb-1">
+                    {metricasCedentes.limitesBloqueados}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Requer atenção imediata
+                  </p>
+                </div>
+                <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
+                  <Shield className="w-5 h-5 text-slate-700" strokeWidth={1.5} />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <TitulosVencer titulos={titulos} cedentes={cedentes} />
+
+        <AnalisePreditiva 
+          cedentes={cedentes} 
+          sacados={sacados} 
+          titulos={titulos} 
+          interacoes={interacoes} 
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <EvolucaoTemporal />
+          <DistribuicaoHealth cedentes={cedentes} sacados={sacados} />
+        </div>
+
+        <TopCedentes 
+          cedentesRisco={cedentesRisco}
+          cedentesExpansao={cedentesExpansao}
+          cedentesPuxarOperacao={cedentesPuxarOperacao}
+        />
       </div>
     </div>
   );

@@ -1,4 +1,3 @@
-
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -81,7 +80,7 @@ const navigationItems = [
     icon: MessageSquare,
   },
   {
-    title: "Visitas in Loco", // Changed from "Visitas em Loco" to "Visitas in Loco"
+    title: "Visitas in Loco",
     url: createPageUrl("VisitasEmLoco"),
     icon: MapPin,
   },
@@ -102,34 +101,30 @@ const acoesRapidas = [
     title: "Registrar Interação",
     url: createPageUrl("NovaInteracao"),
     icon: Plus,
-    color: "green",
   },
   {
     title: "Cadastrar Cedente",
     url: createPageUrl("CadastrarCedente"),
     icon: UserPlus,
-    color: "blue",
   },
   {
     title: "Cadastrar Sacado",
     url: createPageUrl("CadastrarSacado"),
     icon: UsersRound,
-    color: "purple",
   },
   {
     title: "Cadastrar Título",
     url: createPageUrl("CadastrarTitulo"),
     icon: FilePlus,
-    color: "green",
   },
 ];
 
 const setorColors = {
-  'CS': 'bg-blue-100 text-blue-800',
-  'Cobrança': 'bg-amber-100 text-amber-800',
-  'Operacional': 'bg-purple-100 text-purple-800',
-  'Crédito': 'bg-green-100 text-green-800',
-  'Gestão': 'bg-slate-100 text-slate-800',
+  'CS': 'bg-blue-50 text-blue-700 border border-blue-200',
+  'Cobrança': 'bg-slate-50 text-slate-700 border border-slate-200',
+  'Operacional': 'bg-slate-50 text-slate-700 border border-slate-200',
+  'Crédito': 'bg-slate-50 text-slate-700 border border-slate-200',
+  'Gestão': 'bg-slate-50 text-slate-700 border border-slate-200',
 };
 
 export default function Layout({ children, currentPageName }) {
@@ -158,10 +153,10 @@ export default function Layout({ children, currentPageName }) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center shadow-xl mx-auto mb-4">
-            <TrendingUp className="w-8 h-8 text-white animate-pulse" />
+          <div className="w-16 h-16 bg-slate-900 rounded-lg flex items-center justify-center shadow-sm mx-auto mb-4">
+            <TrendingUp className="w-8 h-8 text-white" />
           </div>
-          <p className="text-slate-600">Carregando...</p>
+          <p className="text-slate-600 text-sm font-medium">Carregando...</p>
         </div>
       </div>
     );
@@ -177,22 +172,23 @@ export default function Layout({ children, currentPageName }) {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-slate-50">
-        <Sidebar className="border-r border-slate-200 bg-white">
-          <SidebarHeader className="border-b border-slate-100 p-6">
+      <div className="min-h-screen flex w-full bg-white">
+        <Sidebar className="border-r border-slate-200/60 bg-slate-50">
+          <SidebarHeader className="border-b border-slate-200/60 px-6 py-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-slate-900 to-slate-700 rounded-xl flex items-center justify-center shadow-md">
+              <div className="w-9 h-9 bg-slate-900 rounded-lg flex items-center justify-center">
                 <TrendingUp className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h2 className="font-semibold text-slate-900 text-lg tracking-tight">Synapse Credit</h2>
+                <h2 className="font-semibold text-slate-900 text-base tracking-tight">Synapse Credit</h2>
+                <p className="text-[10px] text-slate-500 uppercase tracking-wider">Risk Intelligence</p>
               </div>
             </div>
           </SidebarHeader>
           
-          <SidebarContent className="p-3">
+          <SidebarContent className="px-3 py-4">
             <SidebarGroup>
-              <SidebarGroupLabel className="text-xs font-medium text-slate-500 uppercase tracking-wider px-3 py-2 mb-1">
+              <SidebarGroupLabel className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider px-3 py-2 mb-1">
                 Módulos
               </SidebarGroupLabel>
               <SidebarGroupContent>
@@ -203,15 +199,15 @@ export default function Layout({ children, currentPageName }) {
                       <SidebarMenuItem key={item.title}>
                         <SidebarMenuButton 
                           asChild 
-                          className={`rounded-lg transition-all duration-200 ${
+                          className={`rounded-md transition-all duration-200 mb-0.5 ${
                             isActive 
-                              ? 'bg-slate-900 text-white hover:bg-slate-800' 
-                              : 'hover:bg-slate-100 text-slate-700'
+                              ? 'bg-slate-900 text-white hover:bg-slate-800 shadow-sm' 
+                              : 'hover:bg-white text-slate-700 hover:shadow-sm'
                           }`}
                         >
                           <Link to={item.url} className="flex items-center gap-3 px-3 py-2.5">
-                            <item.icon className="w-4 h-4" />
-                            <span className="font-medium text-sm">{item.title}</span>
+                            <item.icon className="w-[18px] h-[18px]" strokeWidth={1.5} />
+                            <span className="font-medium text-[13px]">{item.title}</span>
                           </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
@@ -221,8 +217,8 @@ export default function Layout({ children, currentPageName }) {
               </SidebarGroupContent>
             </SidebarGroup>
 
-            <SidebarGroup>
-              <SidebarGroupLabel className="text-xs font-medium text-slate-500 uppercase tracking-wider px-3 py-2 mb-1">
+            <SidebarGroup className="mt-4">
+              <SidebarGroupLabel className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider px-3 py-2 mb-1">
                 Ações Rápidas
               </SidebarGroupLabel>
               <SidebarGroupContent>
@@ -231,11 +227,11 @@ export default function Layout({ children, currentPageName }) {
                     <SidebarMenuItem key={acao.title}>
                       <SidebarMenuButton 
                         asChild 
-                        className={`rounded-lg hover:bg-${acao.color}-50 text-${acao.color}-700 transition-all duration-200`}
+                        className="rounded-md hover:bg-white text-slate-700 hover:shadow-sm transition-all duration-200 mb-0.5"
                       >
                         <Link to={acao.url} className="flex items-center gap-3 px-3 py-2.5">
-                          <acao.icon className="w-4 h-4" />
-                          <span className="font-medium text-sm">{acao.title}</span>
+                          <acao.icon className="w-[18px] h-[18px]" strokeWidth={1.5} />
+                          <span className="font-medium text-[13px]">{acao.title}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -245,8 +241,8 @@ export default function Layout({ children, currentPageName }) {
             </SidebarGroup>
 
             {user?.is_admin && (
-              <SidebarGroup>
-                <SidebarGroupLabel className="text-xs font-medium text-slate-500 uppercase tracking-wider px-3 py-2 mb-1">
+              <SidebarGroup className="mt-4">
+                <SidebarGroupLabel className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider px-3 py-2 mb-1">
                   Administração
                 </SidebarGroupLabel>
                 <SidebarGroupContent>
@@ -254,11 +250,11 @@ export default function Layout({ children, currentPageName }) {
                     <SidebarMenuItem>
                       <SidebarMenuButton 
                         asChild 
-                        className="rounded-lg hover:bg-slate-100 text-slate-700 transition-all duration-200"
+                        className="rounded-md hover:bg-white text-slate-700 hover:shadow-sm transition-all duration-200"
                       >
                         <Link to={createPageUrl("AdministracaoUsuarios")} className="flex items-center gap-3 px-3 py-2.5">
-                          <Shield className="w-4 h-4" />
-                          <span className="font-medium text-sm">Usuários</span>
+                          <Shield className="w-[18px] h-[18px]" strokeWidth={1.5} />
+                          <span className="font-medium text-[13px]">Usuários</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -268,50 +264,52 @@ export default function Layout({ children, currentPageName }) {
             )}
           </SidebarContent>
 
-          <SidebarFooter className="border-t border-slate-100 p-4">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-9 h-9 bg-slate-200 rounded-full flex items-center justify-center flex-shrink-0">
-                  <span className="text-slate-700 font-semibold text-sm">
-                    {user?.full_name?.[0]?.toUpperCase() || 'U'}
-                  </span>
+          <SidebarFooter className="border-t border-slate-200/60 p-4">
+            <div className="bg-white rounded-lg p-3 border border-slate-200/60 shadow-sm">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-9 h-9 bg-slate-100 rounded-lg flex items-center justify-center flex-shrink-0 border border-slate-200">
+                    <span className="text-slate-700 font-semibold text-sm">
+                      {user?.full_name?.[0]?.toUpperCase() || 'U'}
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-slate-900 text-[13px] truncate">
+                      {user?.full_name || 'Usuário'}
+                    </p>
+                    <p className="text-[11px] text-slate-500 truncate">{user?.email || ''}</p>
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium text-slate-900 text-sm truncate">
-                    {user?.full_name || 'Usuário'}
-                  </p>
-                  <p className="text-xs text-slate-500 truncate">{user?.email || ''}</p>
-                </div>
+                <button
+                  onClick={() => base44.auth.logout()}
+                  className="p-1.5 hover:bg-slate-100 rounded-md transition-colors flex-shrink-0"
+                  title="Sair"
+                >
+                  <LogOut className="w-4 h-4 text-slate-600" strokeWidth={1.5} />
+                </button>
               </div>
-              <button
-                onClick={() => base44.auth.logout()}
-                className="p-2 hover:bg-slate-100 rounded-lg transition-colors flex-shrink-0"
-                title="Sair"
-              >
-                <LogOut className="w-4 h-4 text-slate-600" />
-              </button>
-            </div>
-            {user?.setor && (
-              <div className="flex items-center gap-2">
-                <Badge className={`${setorColors[user.setor]} text-xs px-2 py-0.5`}>
-                  {user.setor}
-                </Badge>
-                {user.is_admin && (
-                  <Badge variant="outline" className="border-blue-300 text-blue-700 text-xs px-2 py-0.5">
-                    <Shield className="w-3 h-3 mr-1" />
-                    Admin
+              {user?.setor && (
+                <div className="flex items-center gap-2 mt-2 pt-2 border-t border-slate-100">
+                  <Badge className={`${setorColors[user.setor]} text-[10px] px-2 py-0.5 font-medium`}>
+                    {user.setor}
                   </Badge>
-                )}
-              </div>
-            )}
+                  {user.is_admin && (
+                    <Badge className="bg-slate-900 text-white text-[10px] px-2 py-0.5 font-medium border-0">
+                      <Shield className="w-2.5 h-2.5 mr-1" />
+                      Admin
+                    </Badge>
+                  )}
+                </div>
+              )}
+            </div>
           </SidebarFooter>
         </Sidebar>
 
-        <main className="flex-1 flex flex-col">
-          <header className="bg-white border-b border-slate-200 px-6 py-4 md:hidden">
+        <main className="flex-1 flex flex-col bg-slate-50">
+          <header className="bg-white border-b border-slate-200/60 px-6 py-4 md:hidden">
             <div className="flex items-center gap-4">
-              <SidebarTrigger className="hover:bg-slate-100 p-2 rounded-lg transition-colors" />
-              <h1 className="text-lg font-semibold text-slate-900">Synapse Credit</h1>
+              <SidebarTrigger className="hover:bg-slate-100 p-2 rounded-md transition-colors" />
+              <h1 className="text-base font-semibold text-slate-900">Synapse Credit</h1>
             </div>
           </header>
 
