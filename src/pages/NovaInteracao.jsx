@@ -1,476 +1,513 @@
-import React, { useState } from "react";
+page NovaInteracao:
+
+import React from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, MessageSquare, Save, Plus } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  Users,
+  Building2,
+  TrendingDown,
+  AlertTriangle,
+  FileText,
+  Calendar,
+  MessageSquare,
+  TrendingUp,
+  CheckCircle,
+} from "lucide-react";
+import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { toast } from "sonner";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { recalcularValoresAberto } from "@/components/utils/recalcularValorAberto";
+import { calcularHealthSacado } from "@/components/utils/healthCalculator";
+import { formatarValor } from "@/components/utils/formatters";
 
-import SeletorArea from "../components/interacoes/SeletorArea";
-import CheckboxGroupDinamico from "../components/interacoes/CheckboxGroupDinamico";
-import SeletorClimaDinamico from "../components/interacoes/SeletorClimaDinamico";
-import ResultadosDinamicos from "../components/interacoes/ResultadosDinamicos";
+const healthColors: Record<string, string> = {
+  Saudável: "bg-emerald-500 text-white shadow-emerald-500/30",
+  Atenção: "bg-amber-500 text-white shadow-amber-500/30",
+  Crítico: "bg-rose-500 text-white shadow-rose-500/30",
+};
 
-export default function NovaInteracao() {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
+const statusColors: Record<string, string> = {
+  Pago: "bg-green-100 text-green-800 border-green-200",
+  Aberto: "bg-blue-100 text-blue-800 border-blue-200",
+  "Em Atraso": "bg-red-100 text-red-800 border-red-200",
+};
 
-  const [cedenteId, setCedenteId] = useState('');
-  const [sacadoId, setSacadoId] = useState('');
-  const [tituloId, setTituloId] = useState('');
-  const [areaResponsavel, setAreaResponsavel] = useState('');
-  const [tiposInteracao, setTiposInteracao] = useState([]);
-  const [clima, setClima] = useState('');
-  const [resultados, setResultados] = useState([]);
-  const [impactos, setImpactos] = useState([]);
-  const [observacao, setObservacao] = useState('');
+export default function DetalhesSacado() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const sacadoId = urlParams.get("id");
 
-  const [modalCedente, setModalCedente] = useState(false);
-  const [modalSacado, setModalSacado] = useState(false);
-  const [novoCedente, setNovoCedente] = useState({ nome: '', documento: '' });
-  const [novoSacado, setNovoSacado] = useState({ nome: '', documento: '' });
-
-  const { data: cedentes = [] } = useQuery({
-    queryKey: ['cedentes'],
-    queryFn: () => base44.entities.Cedente.list(),
-  });
-
-  const { data: sacados = [] } = useQuery({
-    queryKey: ['sacados'],
-    queryFn: () => base44.entities.Sacado.list(),
+  const { data: sacadoRaw, isLoading } = useQuery({
+    queryKey: ["sacado", sacadoId],
+    queryFn: async () => {
+      const sacados = await base44.entities.Sacado.list();
+      return sacados.find((s: any) => s.id === sacadoId);
+    },
+    enabled: !!sacadoId,
   });
 
   const { data: titulos = [] } = useQuery({
-    queryKey: ['titulos'],
-    queryFn: () => base44.entities.Titulo.list(),
+    queryKey: ["titulos", sacadoId],
+    queryFn: () => base44.entities.Titulo.filter({ sacado_id: sacadoId }),
+    enabled: !!sacadoId,
   });
 
-  const criarCedenteMutation = useMutation({
-    mutationFn: (data) => base44.entities.Cedente.create(data),
-    onSuccess: (cedente) => {
-      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
-      setCedenteId(cedente.id);
-      setModalCedente(false);
-      setNovoCedente({ nome: '', documento: '' });
-      toast.success('Cedente criado com sucesso!');
-    },
-    onError: () => {
-      toast.error('Erro ao criar cedente');
-    },
+  const { data: cedentes = [] } = useQuery({
+    queryKey: ["cedentes"],
+    queryFn: () => base44.entities.Cedente.list(),
   });
 
-  const criarSacadoMutation = useMutation({
-    mutationFn: (data) => base44.entities.Sacado.create(data),
-    onSuccess: (sacado) => {
-      queryClient.invalidateQueries({ queryKey: ['sacados'] });
-      setSacadoId(sacado.id);
-      setModalSacado(false);
-      setNovoSacado({ nome: '', documento: '' });
-      toast.success('Sacado criado com sucesso!');
-    },
-    onError: () => {
-      toast.error('Erro ao criar sacado');
-    },
+  const { data: interacoes = [] } = useQuery({
+    queryKey: ["interacoes", sacadoId],
+    queryFn: () =>
+      base44.entities.Interacao.filter(
+        { sacado_id: sacadoId },
+        "-created_date"
+      ),
+    enabled: !!sacadoId,
   });
 
-  const criarInteracaoMutation = useMutation({
-    mutationFn: (data) => base44.entities.Interacao.create(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['interacoes'] });
-      toast.success('Interação registrada com sucesso!');
-      if (sacadoId) {
-        navigate(`${createPageUrl('DetalhesSacado')}?id=${sacadoId}`);
-      } else if (cedenteId) {
-        navigate(`${createPageUrl('DetalhesCedente')}?id=${cedenteId}`);
-      } else {
-        navigate(createPageUrl('ListaInteracoes'));
-      }
-    },
-    onError: () => {
-      toast.error('Erro ao registrar interação');
-    },
-  });
+  const sacado = React.useMemo(() => {
+    if (!sacadoRaw) return null;
+    const recalculado = recalcularValoresAberto([sacadoRaw], titulos, "sacado");
+    return recalculado[0];
+  }, [sacadoRaw, titulos]);
 
-  const handleCriarCedente = () => {
-    if (!novoCedente.nome || !novoCedente.documento) {
-      toast.error('Preencha nome e documento do cedente');
-      return;
-    }
-    criarCedenteMutation.mutate(novoCedente);
-  };
+  const interacoesSacado = React.useMemo(
+    () => interacoes.filter((i: any) => i.sacado_id === sacadoId),
+    [interacoes, sacadoId]
+  );
 
-  const handleCriarSacado = () => {
-    if (!novoSacado.nome || !novoSacado.documento || !cedenteId) {
-      toast.error('Preencha nome, documento e selecione um cedente');
-      return;
-    }
-    const cedente = cedentes.find(c => c.id === cedenteId);
-    criarSacadoMutation.mutate({
-      ...novoSacado,
-      cedente_id: cedenteId,
-      cedente_nome: cedente?.nome,
-    });
-  };
+  const interacoesRecentes = React.useMemo(
+    () =>
+      interacoesSacado.filter((i: any) => {
+        const dias =
+          (new Date().getTime() - new Date(i.created_date).getTime()) /
+          (1000 * 60 * 60 * 24);
+        return dias <= 30;
+      }),
+    [interacoesSacado]
+  );
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const metricasInteracoes = React.useMemo(() => {
+    const total = interacoesSacado.length;
+    const recentes = interacoesRecentes.length;
 
-    if (!cedenteId || !areaResponsavel || tiposInteracao.length === 0 || !clima) {
-      toast.error('Preencha todos os campos obrigatórios (Cedente, Área, Tipos de Interação e Clima)');
-      return;
-    }
+    const criticas = interacoesRecentes.filter((i: any) => i.e_critica).length;
+    const positivas = interacoesRecentes.filter((i: any) => i.e_positiva)
+      .length;
 
-    const cedenteSelecionado = cedentes.find(c => c.id === cedenteId);
-    const sacadoSelecionado = sacados.find(s => s.id === sacadoId);
+    const percCriticas =
+      recentes > 0 ? Math.round((criticas / recentes) * 100) : 0;
+    const percPositivas =
+      recentes > 0 ? Math.round((positivas / recentes) * 100) : 0;
 
-    const pesoAtrito = calcularPesoAtrito(tiposInteracao, clima, resultados, impactos);
-    const eCritica = clima === 'Crítico' || resultados.includes('Cliente ameaçou encerrar relação') || resultados.includes('Cliente efetivamente encerrou relação');
-    const ePositiva = clima === 'Suave' && resultados.includes('Resolvido no primeiro contato');
+    return {
+      total,
+      recentes,
+      criticas,
+      positivas,
+      percCriticas,
+      percPositivas,
+    };
+  }, [interacoesRecentes, interacoesSacado]);
 
-    criarInteracaoMutation.mutate({
-      cedente_id: cedenteId,
-      cedente_nome: cedenteSelecionado?.nome,
-      sacado_id: sacadoId || null,
-      sacado_nome: sacadoSelecionado?.nome || null,
-      titulo_id: tituloId || null,
-      area_responsavel: areaResponsavel,
-      tipos_interacao: tiposInteracao,
-      clima,
-      resultados,
-      impactos,
-      observacao,
-      peso_atrito: pesoAtrito,
-      e_critica: eCritica,
-      e_positiva: ePositiva,
-    });
-  };
+  const health = React.useMemo(() => {
+    if (!sacado) return "Atenção";
+    return calcularHealthSacado(sacado, interacoesSacado);
+  }, [sacado, interacoesSacado]);
 
-  const calcularPesoAtrito = (tipos, climaVal, resultadosVal, impactosVal) => {
-    let peso = 0;
+  if (isLoading) {
+    return (
+      <div className="p-8 bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50 min-h-screen flex items-center justify-center">
+        <p className="text-slate-400">Carregando dados do sacado...</p>
+      </div>
+    );
+  }
 
-    if (climaVal === 'Crítico') peso += 4;
-    else if (climaVal === 'Tenso') peso += 2;
-    else if (climaVal === 'Neutro') peso += 1;
+  if (!sacado) {
+    return (
+      <div className="p-8 bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50 min-h-screen">
+        <p className="text-slate-400">Sacado não encontrado</p>
+      </div>
+    );
+  }
 
-    if (tipos.includes('Conflito / Discussão tensa')) peso += 3;
-    if (tipos.includes('Reclamação / Insatisfação')) peso += 2;
-    if (tipos.includes('Dúvida de cobrança')) peso += 1;
-
-    if (resultadosVal.includes('Cliente ameaçou encerrar relação')) peso += 3;
-    if (resultadosVal.includes('Cliente efetivamente encerrou relação')) peso += 5;
-    if (resultadosVal.includes('Escalado internamente')) peso += 1;
-
-    if (impactosVal.includes('Impacto na confiança do cliente')) peso += 2;
-    if (impactosVal.includes('Impacto na percepção de justiça da cobrança')) peso += 1;
-
-    return Math.min(peso, 10);
-  };
-
-  const sacadosFiltrados = cedenteId 
-    ? sacados.filter(s => s.cedente_id === cedenteId)
-    : [];
-
-  const titulosFiltrados = sacadoId
-    ? titulos.filter(t => t.sacado_id === sacadoId)
-    : cedenteId
-    ? titulos.filter(t => t.cedente_id === cedenteId)
-    : [];
+  const titulosEmAberto = titulos.filter((t: any) =>
+    ["Aberto", "Em Atraso"].includes(t.status)
+  );
 
   return (
-    <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
-      <div className="max-w-4xl mx-auto space-y-6">
+    <div className="p-6 md:p-8 bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50 min-h-screen">
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Header */}
         <div className="flex items-center gap-4">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => navigate(createPageUrl('ListaInteracoes'))}
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
-              <MessageSquare className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
-                Registrar Interação
-              </h1>
-              <p className="text-slate-600 mt-1">Nova interação com cliente</p>
-            </div>
+          <Link to={createPageUrl("Sacados")}>
+            <Button
+              variant="outline"
+              size="icon"
+              className="hover:bg-purple-50 border-purple-200"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Button>
+          </Link>
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-purple-700 flex items-center justify-center shadow-xl shadow-purple-500/20">
+            <Users className="w-7 h-7 text-white" />
           </div>
+          <div className="flex-1">
+            <h1 className="text-4xl font-bold text-slate-900 tracking-tight">
+              {sacado.nome}
+            </h1>
+            <p className="text-slate-600 mt-2 text-lg">{sacado.documento}</p>
+          </div>
+          <Badge
+            className={`${healthColors[health]} border-0 text-base px-4 py-2 shadow-lg`}
+          >
+            {health}
+          </Badge>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <Card className="bg-white border-slate-200">
-            <CardHeader className="border-b border-slate-100 pb-4">
+        {/* Cedente vinculado */}
+        <Link to={`${createPageUrl("DetalhesCedente")}?id=${sacado.cedente_id}`}>
+          <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-md">
+                  <Building2 className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm text-slate-500 font-medium">
+                    Cedente vinculado
+                  </p>
+                  <p className="text-xl font-bold text-slate-900">
+                    {sacado.cedente_nome}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+
+        {/* KPIs principais */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
+            <CardContent className="p-6 relative z-10">
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                  <TrendingDown className="w-6 h-6 text-white" />
+                </div>
+              </div>
+              <p className="text-blue-100 text-sm font-medium mb-2">
+                Valor em Aberto
+              </p>
+              <p className="text-3xl font-bold">
+                {formatarValor(sacado.valor_em_aberto || 0)}
+              </p>
+              <p className="text-blue-100 text-sm">
+                {titulosEmAberto.length} títulos
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
+            <CardContent className="p-6 relative z-10">
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                  <AlertTriangle className="w-6 h-6 text-white" />
+                </div>
+              </div>
+              <p className="text-orange-100 text-sm font-medium mb-2">
+                Índice de Atrito
+              </p>
+              <p className="text-3xl font-bold">
+                {(sacado.indice_atrito || 0).toFixed(0)}
+              </p>
+              <p className="text-orange-100 text-sm">Escala 0-100</p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-xl bg-gradient-to-br from-rose-500 to-red-600 text-white overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
+            <CardContent className="p-6 relative z-10">
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                  <AlertTriangle className="w-6 h-6 text-white" />
+                </div>
+              </div>
+              <p className="text-red-100 text-sm font-medium mb-2">
+                % Problemáticos
+              </p>
+              <p className="text-3xl font-bold">
+                {(sacado.percentual_problematicos || 0).toFixed(0)}%
+              </p>
+              <p className="text-red-100 text-sm">
+                {sacado.titulos_aberto_atrasados || 0} atrasados
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-xl bg-gradient-to-br from-slate-700 to-slate-800 text-white overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
+            <CardContent className="p-6 relative z-10">
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                  <FileText className="w-6 h-6 text-white" />
+                </div>
+              </div>
+              <p className="text-slate-100 text-sm font-medium mb-2">
+                Total de Títulos
+              </p>
+              <p className="text-3xl font-bold">
+                {sacado.quantidade_titulos_total || 0}
+              </p>
+              <p className="text-slate-100 text-sm">
+                {titulosEmAberto.length} em aberto
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Análise de interações */}
+        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+          <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-purple-50 to-transparent">
+            <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-3">
+              <MessageSquare className="w-6 h-6 text-purple-600" />
+              Análise de Interações (Últimos 30 dias)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl p-4 border border-slate-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <MessageSquare className="w-4 h-4 text-slate-600" />
+                  <span className="text-xs text-slate-600 font-medium">
+                    Total
+                  </span>
+                </div>
+                <p className="text-2xl font-bold text-slate-900">
+                  {metricasInteracoes.total}
+                </p>
+                <p className="text-xs text-slate-600 mt-1">
+                  {metricasInteracoes.recentes} recentes
+                </p>
+              </div>
+
+              <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-xl p-4 border border-emerald-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-600" />
+                  <span className="text-xs text-emerald-700 font-medium">
+                    Positivas
+                  </span>
+                </div>
+                <p className="text-2xl font-bold text-emerald-900">
+                  {metricasInteracoes.positivas}
+                </p>
+                <p className="text-xs text-emerald-700 mt-1">
+                  {metricasInteracoes.percPositivas}% do período
+                </p>
+              </div>
+
+              <div className="bg-gradient-to-br from-rose-50 to-rose-100/50 rounded-xl p-4 border border-rose-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-600" />
+                  <span className="text-xs text-rose-700 font-medium">
+                    Críticas
+                  </span>
+                </div>
+                <p className="text-2xl font-bold text-rose-900">
+                  {metricasInteracoes.criticas}
+                </p>
+                <p className="text-xs text-rose-700 mt-1">
+                  {metricasInteracoes.percCriticas}% do período
+                </p>
+              </div>
+
+              <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-xl p-4 border border-blue-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <TrendingUp className="w-4 h-4 text-blue-600" />
+                  <span className="text-xs text-blue-700 font-medium">
+                    Por Título
+                  </span>
+                </div>
+                <p className="text-2xl font-bold text-blue-900">
+                  {(sacado.interacoes_por_titulo || 0).toFixed(1)}
+                </p>
+                <p className="text-xs text-blue-700 mt-1">Média geral</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Títulos em aberto */}
+        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+          <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <FileText className="w-5 h-5 text-blue-600" />
+                Títulos em Aberto
+              </CardTitle>
+              <Badge className="bg-blue-100 text-blue-800 text-base px-3 py-1">
+                {titulosEmAberto.length} título
+                {titulosEmAberto.length !== 1 ? "s" : ""}
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-5">
+            {titulosEmAberto.length > 0 ? (
+              <div className="space-y-3">
+                {titulosEmAberto.map((titulo: any) => {
+                  const cedente = cedentes.find(
+                    (c: any) => c.id === titulo.cedente_id
+                  );
+                  return (
+                    <Card
+                      key={titulo.id}
+                      className="p-4 bg-slate-50 border-slate-200 hover:bg-white hover:shadow-md transition-all"
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            <p className="font-bold text-slate-900">
+                              {titulo.numero_titulo}
+                            </p>
+                            <Badge
+                              className={`${statusColors[titulo.status]} border`}
+                            >
+                              {titulo.status}
+                            </Badge>
+                          </div>
+                          <div className="grid md:grid-cols-3 gap-4 text-sm">
+                            <div className="flex items-center gap-2">
+                              <Building2 className="w-4 h-4 text-slate-400" />
+                              <div>
+                                <p className="text-slate-500 text-xs">
+                                  Cedente
+                                </p>
+                                <p className="font-medium text-slate-900">
+                                  {cedente?.nome || "N/A"}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Calendar className="w-4 h-4 text-slate-400" />
+                              <div>
+                                <p className="text-slate-500 text-xs">
+                                  Vencimento
+                                </p>
+                                <p className="font-medium text-slate-900">
+                                  {format(
+                                    new Date(titulo.data_vencimento),
+                                    "dd/MM/yyyy",
+                                    { locale: ptBR }
+                                  )}
+                                </p>
+                              </div>
+                            </div>
+                            <div>
+                              <p className="text-slate-500 text-xs">Valor</p>
+                              <p className="font-bold text-lg text-slate-900">
+                                {formatarValor(titulo.valor_nominal || 0)}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <FileText className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                <p className="text-slate-400">
+                  Nenhum título em aberto para este sacado
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Blocos adicionais */}
+        <div className="grid md:grid-cols-2 gap-6">
+          <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+            <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
               <CardTitle className="text-lg font-bold text-slate-900">
-                Entidade Relacionada
+                Métricas de Relacionamento
               </CardTitle>
             </CardHeader>
-            <CardContent className="pt-5 space-y-4">
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">
-                  Cedente * <span className="text-red-500">obrigatório</span>
-                </Label>
-                <div className="flex gap-2">
-                  <Select value={cedenteId} onValueChange={setCedenteId}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione o cedente" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {cedentes.map((cedente) => (
-                        <SelectItem key={cedente.id} value={cedente.id}>
-                          {cedente.nome}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => setModalCedente(true)}
-                  >
-                    <Plus className="w-4 h-4" />
-                  </Button>
+            <CardContent className="pt-5">
+              <div className="space-y-4">
+                <div className="bg-slate-50 rounded-lg p-4">
+                  <p className="text-sm text-slate-500 mb-1 font-medium">
+                    Conflitos
+                  </p>
+                  <p className="text-3xl font-bold text-slate-900">
+                    {sacado.soma_conflitos || 0}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-2">
+                    {(sacado.percentual_conflituosos || 0).toFixed(0)}% dos
+                    títulos
+                  </p>
                 </div>
-              </div>
-
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">
-                  Sacado (opcional)
-                </Label>
-                <div className="flex gap-2">
-                  <Select 
-                    value={sacadoId} 
-                    onValueChange={setSacadoId}
-                    disabled={!cedenteId}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder={cedenteId ? "Selecione o sacado" : "Selecione um cedente primeiro"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="sem-sacado">Sem sacado específico</SelectItem>
-                      {sacadosFiltrados.map((sacado) => (
-                        <SelectItem key={sacado.id} value={sacado.id}>
-                          {sacado.nome}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => setModalSacado(true)}
-                    disabled={!cedenteId}
-                  >
-                    <Plus className="w-4 h-4" />
-                  </Button>
+                <div className="bg-amber-50 rounded-lg p-4">
+                  <p className="text-sm text-amber-600 mb-1 font-medium">
+                    Dúvidas de Cobrança
+                  </p>
+                  <p className="text-3xl font-bold text-amber-700">
+                    {sacado.soma_duvidas || 0}
+                  </p>
+                  <p className="text-xs text-amber-600 mt-2">
+                    {(sacado.percentual_titulos_duvida || 0).toFixed(0)}% dos
+                    títulos
+                  </p>
                 </div>
-              </div>
-
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">
-                  Título (opcional)
-                </Label>
-                <Select 
-                  value={tituloId} 
-                  onValueChange={setTituloId}
-                  disabled={!cedenteId}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={cedenteId ? "Selecione o título" : "Selecione um cedente primeiro"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="sem-titulo">Sem título específico</SelectItem>
-                    {titulosFiltrados.map((titulo) => (
-                      <SelectItem key={titulo.id} value={titulo.id}>
-                        {titulo.numero_titulo} - R$ {titulo.valor_nominal?.toFixed(2)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-white border-slate-200">
-            <CardHeader className="border-b border-slate-100 pb-4">
+          <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+            <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
               <CardTitle className="text-lg font-bold text-slate-900">
-                Dados da Interação
+                Comportamento Digital
               </CardTitle>
             </CardHeader>
-            <CardContent className="pt-5 space-y-4">
-              <SeletorArea 
-                areaResponsavel={areaResponsavel}
-                setAreaResponsavel={setAreaResponsavel}
-              />
-
-              <CheckboxGroupDinamico
-                area={areaResponsavel}
-                selected={tiposInteracao}
-                onChange={setTiposInteracao}
-              />
-
-              <SeletorClimaDinamico
-                area={areaResponsavel}
-                clima={clima}
-                setClima={setClima}
-              />
-
-              <ResultadosDinamicos
-                area={areaResponsavel}
-                selected={resultados}
-                onChange={setResultados}
-              />
-
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">
-                  Observações (opcional)
-                </Label>
-                <Textarea
-                  value={observacao}
-                  onChange={(e) => setObservacao(e.target.value)}
-                  placeholder="Detalhes adicionais sobre a interação..."
-                  className="h-24"
-                />
+            <CardContent className="pt-5">
+              <div className="space-y-4">
+                <div className="bg-slate-50 rounded-lg p-4">
+                  <p className="text-sm text-slate-500 mb-2 font-medium">
+                    % Títulos Digitais
+                  </p>
+                  <p className="text-3xl font-bold text-slate-900">
+                    {(sacado.percentual_titulos_digitais || 0).toFixed(0)}%
+                  </p>
+                </div>
+                <div className="bg-slate-50 rounded-lg p-4">
+                  <p className="text-sm text-slate-500 mb-2 font-medium">
+                    Score Digital
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <p className="text-3xl font-bold text-slate-900">
+                      {(sacado.score_digital || 0).toFixed(0)}
+                    </p>
+                    {sacado.flag_digital_suave_ok && (
+                      <Badge className="bg-green-100 text-green-800">
+                        Digital Suave OK
+                      </Badge>
+                    )}
+                  </div>
+                </div>
               </div>
             </CardContent>
           </Card>
-
-          <div className="flex gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate(createPageUrl('ListaInteracoes'))}
-              className="flex-1"
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="submit"
-              disabled={!cedenteId || !areaResponsavel || tiposInteracao.length === 0 || !clima || criarInteracaoMutation.isPending}
-              className="flex-1 bg-blue-600 hover:bg-blue-700"
-            >
-              {criarInteracaoMutation.isPending ? 'Salvando...' : (
-                <>
-                  <Save className="w-4 h-4 mr-2" />
-                  Registrar Interação
-                </>
-              )}
-            </Button>
-          </div>
-        </form>
+        </div>
       </div>
-
-      {/* Modal Criar Cedente */}
-      <Dialog open={modalCedente} onOpenChange={setModalCedente}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Criar Novo Cedente</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 pt-4">
-            <div>
-              <Label>Nome *</Label>
-              <Input
-                value={novoCedente.nome}
-                onChange={(e) => setNovoCedente({ ...novoCedente, nome: e.target.value })}
-                placeholder="Nome do cedente"
-              />
-            </div>
-            <div>
-              <Label>Documento (CPF/CNPJ) *</Label>
-              <Input
-                value={novoCedente.documento}
-                onChange={(e) => setNovoCedente({ ...novoCedente, documento: e.target.value })}
-                placeholder="00.000.000/0000-00"
-              />
-            </div>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setModalCedente(false)}
-                className="flex-1"
-              >
-                Cancelar
-              </Button>
-              <Button
-                type="button"
-                onClick={handleCriarCedente}
-                disabled={criarCedenteMutation.isPending}
-                className="flex-1"
-              >
-                {criarCedenteMutation.isPending ? 'Criando...' : 'Criar Cedente'}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Modal Criar Sacado */}
-      <Dialog open={modalSacado} onOpenChange={setModalSacado}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Criar Novo Sacado</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 pt-4">
-            <div>
-              <Label>Nome *</Label>
-              <Input
-                value={novoSacado.nome}
-                onChange={(e) => setNovoSacado({ ...novoSacado, nome: e.target.value })}
-                placeholder="Nome do sacado"
-              />
-            </div>
-            <div>
-              <Label>Documento (CPF/CNPJ) *</Label>
-              <Input
-                value={novoSacado.documento}
-                onChange={(e) => setNovoSacado({ ...novoSacado, documento: e.target.value })}
-                placeholder="00.000.000/0000-00"
-              />
-            </div>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setModalSacado(false)}
-                className="flex-1"
-              >
-                Cancelar
-              </Button>
-              <Button
-                type="button"
-                onClick={handleCriarSacado}
-                disabled={criarSacadoMutation.isPending}
-                className="flex-1"
-              >
-                {criarSacadoMutation.isPending ? 'Criando...' : 'Criar Sacado'}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
