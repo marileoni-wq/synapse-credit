@@ -215,53 +215,38 @@ export const excluirSacadoComConsistencia = async (sacado, titulos, cedentes) =>
  * Exclui um cedente e todos os dados relacionados
  */
 export const excluirCedenteComConsistencia = async (cedenteId) => {
-  try {
-    // 1. Buscar todos os sacados e títulos do cedente
-    const sacados = await base44.entities.Sacado.filter({ cedente_id: cedenteId });
-    const titulos = await base44.entities.Titulo.filter({ cedente_id: cedenteId });
-    
-    if (sacados.length > 0 || titulos.length > 0) {
-      throw new Error(`Não é possível excluir este cedente pois possui ${titulos.length} título(s) e ${sacados.length} sacado(s) vinculados. Exclua-os primeiro.`);
-    }
-
-    // 2. Excluir interações do cedente
-    const interacoes = await base44.entities.Interacao.filter({ cedente_id: cedenteId });
-    for (const interacao of interacoes) {
-      await base44.entities.Interacao.delete(interacao.id);
-    }
-
-    // 3. Excluir alertas do cedente
-    const alertas = await base44.entities.Alerta.filter({ cedente_id: cedenteId });
-    for (const alerta of alertas) {
-      await base44.entities.Alerta.delete(alerta.id);
-    }
-
-    // 4. Excluir notas do cedente
-    const notas = await base44.entities.Nota.filter({ entidade_id: cedenteId, tipo_entidade: 'Cedente' });
-    for (const nota of notas) {
-      await base44.entities.Nota.delete(nota.id);
-    }
-
-    // 5. Excluir tarefas do cedente
-    const tarefas = await base44.entities.Tarefa.filter({ entidade_id: cedenteId, tipo_entidade: 'Cedente' });
-    for (const tarefa of tarefas) {
-      await base44.entities.Tarefa.delete(tarefa.id);
-    }
-
-    // 6. Excluir visitas do cedente
-    const visitas = await base44.entities.VisitaEmLoco.filter({ cedente_id: cedenteId });
-    for (const visita of visitas) {
-      await base44.entities.VisitaEmLoco.delete(visita.id);
-    }
-
-    // 7. Excluir o cedente
-    await base44.entities.Cedente.delete(cedenteId);
-    
-    return { success: true };
-  } catch (error) {
-    console.error('Erro ao excluir cedente:', error);
-    throw error;
+  // 1. Buscar todos os sacados e títulos do cedente
+  const [sacados, titulos] = await Promise.all([
+    base44.entities.Sacado.filter({ cedente_id: cedenteId }),
+    base44.entities.Titulo.filter({ cedente_id: cedenteId })
+  ]);
+  
+  if (sacados.length > 0 || titulos.length > 0) {
+    throw new Error(`Não é possível excluir este cedente pois possui ${titulos.length} título(s) e ${sacados.length} sacado(s) vinculados. Exclua-os primeiro.`);
   }
+
+  // 2. Buscar todos os dados relacionados
+  const [interacoes, alertas, notas, tarefas, visitas] = await Promise.all([
+    base44.entities.Interacao.filter({ cedente_id: cedenteId }),
+    base44.entities.Alerta.filter({ cedente_id: cedenteId }),
+    base44.entities.Nota.filter({ entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
+    base44.entities.Tarefa.filter({ entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
+    base44.entities.VisitaEmLoco.filter({ cedente_id: cedenteId })
+  ]);
+
+  // 3. Excluir todos os registros relacionados em paralelo
+  const deletions = [
+    ...interacoes.map(i => base44.entities.Interacao.delete(i.id)),
+    ...alertas.map(a => base44.entities.Alerta.delete(a.id)),
+    ...notas.map(n => base44.entities.Nota.delete(n.id)),
+    ...tarefas.map(t => base44.entities.Tarefa.delete(t.id)),
+    ...visitas.map(v => base44.entities.VisitaEmLoco.delete(v.id))
+  ];
+
+  await Promise.all(deletions);
+
+  // 4. Excluir o cedente
+  await base44.entities.Cedente.delete(cedenteId);
 };
 
 /**
