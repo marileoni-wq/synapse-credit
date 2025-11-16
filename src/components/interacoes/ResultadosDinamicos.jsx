@@ -1,50 +1,65 @@
 import React from 'react';
 
+// Resultados adaptados para securitizadoras e FIDCs
 const RESULTADOS_POR_AREA = {
   'CS': [
     "Resolvido no primeiro contato",
     "Visita agendada",
     "Follow-up agendado",
     "Em acompanhamento",
-    "Cliente satisfeito com solução",
+    "Cedente satisfeito com solução",
     "Reclamação registrada - em tratativa",
-    "Oportunidade comercial identificada",
-    "Cliente solicitou proposta de expansão",
-    "Mapeamento de necessidades concluído",
-    "Gerou ajuste em processo/atendimento",
-    "Escalado para gestão",
-    "Cliente ameaçou encerrar relação",
+    "Oportunidade de expansão identificada",
+    "Cedente solicitou aumento de limite",
+    "Mapeamento de volume futuro realizado",
+    "Gerou ajuste em atendimento",
+    "Escalado para gestão comercial",
+    "Cedente ameaçou encerrar relação",
     "Relacionamento fortalecido",
+    "Novo produto apresentado",
   ],
   'Cobrança': [
-    "Pagamento confirmado",
+    "Pagamento confirmado pelo sacado",
     "Acordo de parcelamento firmado",
-    "Cliente solicitou prorrogação",
+    "Sacado solicitou prorrogação",
     "Negociação em andamento",
-    "Cliente contestou cobrança",
+    "Sacado contestou a cobrança",
+    "Contestação analisada - procedente",
+    "Contestação analisada - improcedente",
     "Escalado para jurídico",
-    "Protesto autorizado",
-    "Cliente ameaçou encerrar relação",
+    "Protesto em análise",
+    "Protesto realizado",
+    "Sacado comprometeu-se com pagamento",
+    "Risco de inadimplência identificado",
   ],
   'Operacional': [
     "Erro corrigido imediatamente",
     "Ajuste realizado com sucesso",
     "Em análise técnica",
-    "Escalado para TI",
+    "Escalado para equipe especializada",
     "Processo melhorado",
     "Documentação atualizada",
     "Requer follow-up",
-    "Impacto ao cliente minimizado",
+    "Impacto ao cedente minimizado",
+    "Integração ajustada",
+    "Sistema estabilizado",
   ],
   'Crédito': [
     "Limite aprovado",
+    "Limite ampliado",
+    "Limite reduzido",
+    "Limite mantido",
     "Limite negado",
     "Análise em andamento",
-    "Garantias solicitadas",
+    "Garantias adicionais solicitadas",
+    "Garantias aprovadas",
     "Exposição reduzida",
-    "Bloqueio aplicado",
-    "Condições renegociadas",
+    "Bloqueio aplicado temporariamente",
+    "Bloqueio removido",
+    "Condições comerciais renegociadas",
     "Monitoramento intensificado",
+    "Risco de sacado identificado",
+    "Aprovação com restrições",
   ],
 };
 
@@ -68,32 +83,37 @@ export default function ResultadosDinamicos({ area, selected, onChange }) {
   }
 
   return (
-    <div className="grid md:grid-cols-2 gap-3">
-      {opcoes.map((option) => {
-        const isSelected = selected.includes(option);
-        return (
-          <label
-            key={option}
-            className={`
-              flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all duration-200
-              ${isSelected 
-                ? 'border-blue-500 bg-blue-50' 
-                : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
-              }
-            `}
-          >
-            <input
-              type="checkbox"
-              checked={isSelected}
-              onChange={() => handleToggle(option)}
-              className="mt-1"
-            />
-            <span className={`text-sm leading-relaxed ${isSelected ? 'font-semibold text-blue-900' : 'text-slate-700'}`}>
-              {option}
-            </span>
-          </label>
-        );
-      })}
+    <div>
+      <label className="text-sm font-semibold text-slate-700 mb-3 block">
+        Resultado(s) da Interação <span className="text-xs font-normal text-slate-500">(opcional, selecione uma ou mais)</span>
+      </label>
+      <div className="grid md:grid-cols-2 gap-3 max-h-[400px] overflow-y-auto pr-2">
+        {opcoes.map((option) => {
+          const isSelected = selected.includes(option);
+          return (
+            <label
+              key={option}
+              className={`
+                flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all duration-200
+                ${isSelected 
+                  ? 'border-emerald-500 bg-emerald-50' 
+                  : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                }
+              `}
+            >
+              <input
+                type="checkbox"
+                checked={isSelected}
+                onChange={() => handleToggle(option)}
+                className="mt-1 w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
+              />
+              <span className={`text-sm leading-relaxed ${isSelected ? 'font-semibold text-emerald-900' : 'text-slate-700'}`}>
+                {option}
+              </span>
+            </label>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -1,83 +1,102 @@
 import React from 'react';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
 
-const tiposInteracaoPorArea = {
+const TIPOS_POR_AREA = {
   'CS': [
-    'Dúvida de cobrança',
-    'Reclamação / Insatisfação',
-    'Conflito / Discussão tensa',
-    'Pedido de renegociação',
-    'Reajuste de condição',
-    'Ajuste operacional',
-    'Elogio / Feedback positivo',
-    'Reunião realizada',
-    'Reunião cancelada',
-    'Visita in Loco Agendada'
+    "Dúvida operacional",
+    "Solicitação de ajuste",
+    "Reclamação / Insatisfação",
+    "Feedback positivo",
+    "Solicitação de expansão de limite",
+    "Reunião comercial",
+    "Visita in Loco Agendada",
+    "Apresentação de novos produtos",
+    "Onboarding de novo cedente",
+    "Treinamento operacional",
   ],
   'Cobrança': [
-    'Dúvida de cobrança',
-    'Reclamação / Insatisfação',
-    'Conflito / Discussão tensa',
-    'Pedido de protesto',
-    'Pedido de renegociação',
-    'Elogio / Feedback positivo'
+    "Cobrança de rotina",
+    "Dúvida sobre título vencido",
+    "Negociação de acordo",
+    "Solicitação de prorrogação",
+    "Contestação de cobrança",
+    "Conflito / Discussão tensa",
+    "Notificação de protesto",
+    "Cliente ameaçou inadimplência",
   ],
   'Operacional': [
-    'Dúvida de cobrança',
-    'Reclamação / Insatisfação',
-    'Ajuste operacional',
-    'Elogio / Feedback positivo'
+    "Ajuste cadastral",
+    "Correção de dados",
+    "Suporte técnico",
+    "Atualização de documentação",
+    "Erro em processamento",
+    "Solicitação de relatório",
+    "Configuração de sistema",
+    "Integração técnica",
   ],
   'Crédito': [
-    'Pedido de renegociação',
-    'Reajuste de condição',
-    'Elogio / Feedback positivo',
-    'Reunião realizada',
-    'Reunião cancelada',
-    'Visita in Loco Agendada'
-  ]
+    "Análise de crédito inicial",
+    "Revisão de limite",
+    "Bloqueio de limite por risco",
+    "Solicitação de garantias",
+    "Análise de concentração",
+    "Monitoramento de exposição",
+    "Reavaliação de sacado",
+    "Ajuste de condições comerciais",
+    "Aprovação de operação estruturada",
+  ],
 };
 
 export default function CheckboxGroupDinamico({ area, selected, onChange }) {
-  const opcoes = tiposInteracaoPorArea[area] || [];
+  const tiposInteracao = TIPOS_POR_AREA[area] || [];
+
+  const handleToggle = (tipo) => {
+    if (selected.includes(tipo)) {
+      onChange(selected.filter(item => item !== tipo));
+    } else {
+      onChange([...selected, tipo]);
+    }
+  };
 
   if (!area) {
     return (
-      <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
-        <p className="text-sm text-slate-600">
-          Selecione uma área responsável para ver os tipos de interação disponíveis
-        </p>
+      <div className="text-center py-8 text-slate-500">
+        Selecione uma área primeiro
       </div>
     );
   }
 
-  const handleToggle = (item) => {
-    if (selected.includes(item)) {
-      onChange(selected.filter(i => i !== item));
-    } else {
-      onChange([...selected, item]);
-    }
-  };
-
   return (
     <div>
-      <Label className="text-sm font-semibold text-slate-700 mb-3 block">
-        Tipos de Interação * <span className="text-red-500">obrigatório</span>
-      </Label>
-      <div className="space-y-3 p-4 bg-slate-50 rounded-lg border border-slate-200">
-        {opcoes.map((item) => (
-          <label 
-            key={item}
-            className="flex items-center gap-3 cursor-pointer hover:bg-white p-2 rounded transition-colors"
-          >
-            <Checkbox
-              checked={selected.includes(item)}
-              onCheckedChange={() => handleToggle(item)}
-            />
-            <span className="text-sm text-slate-900">{item}</span>
-          </label>
-        ))}
+      <label className="text-sm font-semibold text-slate-700 mb-3 block">
+        Tipo(s) de Interação * <span className="text-red-500">obrigatório</span>
+        <span className="text-xs font-normal text-slate-500 ml-2">(selecione uma ou mais)</span>
+      </label>
+      <div className="grid md:grid-cols-2 gap-3 max-h-[400px] overflow-y-auto pr-2">
+        {tiposInteracao.map((tipo) => {
+          const isSelected = selected.includes(tipo);
+          return (
+            <label
+              key={tipo}
+              className={`
+                flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all duration-200
+                ${isSelected 
+                  ? 'border-blue-500 bg-blue-50' 
+                  : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                }
+              `}
+            >
+              <input
+                type="checkbox"
+                checked={isSelected}
+                onChange={() => handleToggle(tipo)}
+                className="mt-1 w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+              />
+              <span className={`text-sm leading-relaxed ${isSelected ? 'font-semibold text-blue-900' : 'text-slate-700'}`}>
+                {tipo}
+              </span>
+            </label>
+          );
+        })}
       </div>
     </div>
   );

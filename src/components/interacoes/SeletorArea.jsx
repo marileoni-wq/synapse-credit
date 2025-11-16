@@ -1,11 +1,11 @@
 import React from 'react';
-import { Headphones, AlertCircle, Settings, TrendingUp } from 'lucide-react';
+import { Users, AlertCircle, Settings, FileCheck } from 'lucide-react';
 
 const areas = [
-  { nome: 'CS', icon: TrendingUp, color: 'blue' },
+  { nome: 'CS', icon: Users, color: 'blue' },
   { nome: 'Cobrança', icon: AlertCircle, color: 'red' },
   { nome: 'Operacional', icon: Settings, color: 'slate' },
-  { nome: 'Crédito', icon: Headphones, color: 'purple' },
+  { nome: 'Crédito', icon: FileCheck, color: 'purple' },
 ];
 
 const colorClasses = {
@@ -24,28 +24,33 @@ const selectedColorClasses = {
 
 export default function SeletorArea({ areaResponsavel, setAreaResponsavel }) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-      {areas.map((a) => {
-        const Icon = a.icon;
-        const isSelected = areaResponsavel === a.nome;
-        const baseClass = colorClasses[a.color];
-        const selectedClass = selectedColorClasses[a.color];
+    <div>
+      <label className="text-sm font-semibold text-slate-700 mb-3 block">
+        Área Responsável * <span className="text-red-500">obrigatório</span>
+      </label>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {areas.map((a) => {
+          const Icon = a.icon;
+          const isSelected = areaResponsavel === a.nome;
+          const baseClass = colorClasses[a.color];
+          const selectedClass = selectedColorClasses[a.color];
 
-        return (
-          <button
-            key={a.nome}
-            type="button"
-            onClick={() => setAreaResponsavel(a.nome)}
-            className={`
-              p-4 rounded-lg border-2 transition-all duration-200 flex flex-col items-center gap-2
-              ${isSelected ? selectedClass : baseClass}
-            `}
-          >
-            <Icon className="w-6 h-6" />
-            <span className="font-semibold text-sm">{a.nome}</span>
-          </button>
-        );
-      })}
+          return (
+            <button
+              key={a.nome}
+              type="button"
+              onClick={() => setAreaResponsavel(a.nome)}
+              className={`
+                p-4 rounded-lg border-2 transition-all duration-200 flex flex-col items-center gap-2
+                ${isSelected ? selectedClass : baseClass}
+              `}
+            >
+              <Icon className="w-6 h-6" />
+              <span className="font-semibold text-sm">{a.nome}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
