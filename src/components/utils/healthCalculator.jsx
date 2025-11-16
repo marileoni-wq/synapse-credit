@@ -15,6 +15,14 @@ function calcularHealthSacado(sacado, interacoes = []) {
   let pontosCritico = 0;
   let pontosAtencao = 0;
 
+  // REGRA ABSOLUTA: Mais de 2 interações críticas = Sacado Crítico (independente do setor)
+  const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
+  const totalInteracoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
+  
+  if (totalInteracoesCriticas > 2) {
+    return 'Crítico';
+  }
+
   // 1. ÍNDICE DE ATRITO DO SACADO (peso alto)
   const atrito = sacado.indice_atrito || 0;
   if (atrito >= 70) {
@@ -40,17 +48,16 @@ function calcularHealthSacado(sacado, interacoes = []) {
   }
 
   // 4. INTERAÇÕES CRÍTICAS RECENTES (últimos 30 dias)
-  const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
   const interacoesRecentes = interacoesSacado.filter(i => {
     const dias = (new Date() - new Date(i.created_date)) / (1000 * 60 * 60 * 24);
     return dias <= 30;
   });
   
-  const interacoesCriticas = interacoesRecentes.filter(i => i.e_critica).length;
+  const interacoesCriticasRecentes = interacoesRecentes.filter(i => i.e_critica).length;
   const totalRecentes = interacoesRecentes.length;
 
   if (totalRecentes > 0) {
-    const percCriticas = (interacoesCriticas / totalRecentes) * 100;
+    const percCriticas = (interacoesCriticasRecentes / totalRecentes) * 100;
     if (percCriticas >= 50) {
       pontosCritico += 3;
     } else if (percCriticas >= 25) {
