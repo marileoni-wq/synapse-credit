@@ -12,7 +12,8 @@ import {
   Target,
   BarChart3,
   CheckCircle,
-  Info
+  Info,
+  Lock
 } from "lucide-react";
 
 export default function GuiaMetricas() {
@@ -88,16 +89,18 @@ export default function GuiaMetricas() {
                     <ul className="pl-6 space-y-1 text-slate-600">
                       <li><strong>Saudável:</strong> Baixo atrito, poucos conflitos, bom histórico, sem sinais de deterioração</li>
                       <li><strong>Atenção:</strong> Sinais mistos, atrito moderado, conflitos pontuais, ou dados ainda insuficientes com bandeiras amarelas</li>
-                      <li><strong>Crítico:</strong> Alto atrito, muitos conflitos, sacados problemáticos, alertas recorrentes, piora de crédito</li>
+                      <li><strong>Crítico:</strong> Alto atrito, muitos conflitos, sacados problemáticos, alertas recorrentes, piora de crédito, ou limite bloqueado</li>
                     </ul>
                   </div>
                 </div>
 
                 <div className="space-y-2 text-sm text-slate-700">
-                  <p><strong>• Índice de Atrito do Cedente:</strong> Média dos índices de atrito dos sacados (0-10). Quanto maior, mais tensão no relacionamento.</p>
-                  <p><strong>• % Sacados Críticos:</strong> Percentual de sacados com problemas graves vinculados ao cedente.</p>
-                  <p><strong>• Valor em Aberto:</strong> Soma dos valores de títulos ainda não pagos.</p>
-                  <p><strong>• % Limite Utilizado:</strong> Percentual do limite de crédito já comprometido.</p>
+                  <p><strong>• Limite de Crédito:</strong> Valor máximo aprovado para operações do cedente.</p>
+                  <p><strong>• Limite Bloqueado:</strong> Flag crítica que força status "Crítico" automaticamente. Ativada quando limite atinge 100% de utilização ou por decisão de crédito/risco.</p>
+                  <p><strong>• Índice de Atrito do Cedente:</strong> Média dos índices de atrito dos sacados (0-100). Quanto maior, mais tensão no relacionamento.</p>
+                  <p><strong>• % Sacados Críticos:</strong> Percentual de sacados com health "Crítico" vinculados ao cedente. Considera a regra de >2 interações críticas.</p>
+                  <p><strong>• Valor em Aberto:</strong> Soma dos valores de títulos ainda não pagos (status Aberto ou Em Atraso).</p>
+                  <p><strong>• % Limite Utilizado:</strong> Percentual do limite de crédito já comprometido com títulos em aberto.</p>
                   <p><strong>• Conflitos Totais:</strong> Quantidade de interações marcadas como conflito.</p>
                   <p><strong>• Interações Totais:</strong> Todas as interações registradas (CS, Cobrança, Operacional, Crédito).</p>
                 </div>
@@ -105,12 +108,17 @@ export default function GuiaMetricas() {
 
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                 <h4 className="font-bold text-blue-900 mb-2">Lógica de Classificação de Health:</h4>
+                <p className="text-sm text-blue-800 leading-relaxed mb-2">
+                  <strong>REGRA ABSOLUTA:</strong> Se <code>limite_bloqueado = true</code> OU <code>% limite utilizado ≥ 100%</code>, 
+                  o cedente é automaticamente classificado como <strong>Crítico</strong>, independente de outras métricas.
+                </p>
                 <p className="text-sm text-blue-800 leading-relaxed">
-                  O sistema atribui pontos de risco com base em 6 indicadores principais: 
-                  Índice de Atrito (peso alto), % Sacados Críticos (peso alto), 
+                  Caso contrário, o sistema atribui pontos de risco com base em: 
+                  Índice de Atrito (peso alto), % Sacados Críticos (peso muito alto), 
+                  Impacto dos Sacados Críticos no Valor em Aberto (peso alto),
                   Ratio de Conflitos (peso médio), % Títulos Problemáticos (peso médio), 
-                  Utilização de Limite (peso baixo) e Arquétipo (ajuste fino). 
-                  Um cedente é classificado como <strong>Crítico</strong> se acumular ≥5 pontos críticos, 
+                  Utilização de Limite (peso aumentado), Arquétipo e Status de Atividade (ajustes finos). 
+                  Um cedente é classificado como <strong>Crítico</strong> se acumular ≥5 pontos críticos ou ≥3 pontos críticos + ≥2 de atenção, 
                   como <strong>Atenção</strong> se tiver ≥2 pontos de atenção ou ≥1 ponto crítico, 
                   e como <strong>Saudável</strong> nos demais casos.
                 </p>
@@ -129,25 +137,44 @@ export default function GuiaMetricas() {
             <CardContent className="p-6 space-y-4">
               <p className="text-slate-700 leading-relaxed">
                 <strong>O que é:</strong> Representa os pagadores (devedores) vinculados a um cedente específico. 
-                Cada sacado tem títulos a pagar e um histórico de interações.
+                Cada sacado tem títulos a pagar e um histórico de interações próprio.
               </p>
               
               <div className="bg-slate-50 rounded-lg p-4 space-y-3">
                 <h4 className="font-bold text-slate-900">Principais Métricas:</h4>
                 <div className="space-y-2 text-sm text-slate-700">
-                  <p><strong>• Índice de Atrito do Sacado:</strong> Pontuação (0-10) baseada em interações problemáticas, conflitos e comportamento de pagamento.</p>
-                  <p><strong>• % Títulos Problemáticos:</strong> Percentual de títulos com dúvidas, conflitos ou atrasos.</p>
-                  <p><strong>• Valor em Aberto:</strong> Total devido pelo sacado.</p>
-                  <p><strong>• Health:</strong> Herdado do cedente, mas pode ter classificação própria (Crítico/Atenção/Saudável) baseada em métricas individuais.</p>
+                  <p><strong>• Health do Sacado:</strong> Classificação própria (Saudável/Atenção/Crítico) baseada exclusivamente em métricas individuais do sacado, independente do cedente.</p>
+                  <p><strong>• Índice de Atrito do Sacado:</strong> Pontuação (0-100) baseada em interações problemáticas, conflitos, clima das comunicações e peso de atrito acumulado.</p>
+                  <p><strong>• % Títulos Problemáticos:</strong> Percentual de títulos com atraso ou pagos com atraso.</p>
+                  <p><strong>• % Títulos Conflituosos:</strong> Percentual de títulos com flags de conflito.</p>
+                  <p><strong>• % Títulos com Dúvida:</strong> Percentual de títulos com flag de dúvida de cobrança.</p>
+                  <p><strong>• Interações por Título:</strong> Média de interações necessárias por título. Quanto maior, mais custoso o relacionamento.</p>
+                  <p><strong>• Valor em Aberto:</strong> Total devido pelo sacado (soma de títulos Aberto + Em Atraso).</p>
                   <p><strong>• Engajamento:</strong> Nível de interação (Alto/Médio/Baixo) com a plataforma e com cobranças.</p>
                   <p><strong>• Score Digital:</strong> Percentual de títulos pagos via canais digitais (maior = melhor para automação).</p>
                 </div>
               </div>
 
               <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
-                <p className="text-sm text-purple-800">
-                  <strong>Impacto:</strong> Sacados críticos elevam o índice de atrito do cedente e podem gerar alertas 
-                  de risco para ações de cobrança, renegociação ou revisão de crédito.
+                <h4 className="font-bold text-purple-900 mb-2">Lógica de Classificação de Health do Sacado:</h4>
+                <p className="text-sm text-purple-800 leading-relaxed mb-2">
+                  <strong>REGRA ABSOLUTA:</strong> Se o sacado possui <strong>mais de 2 interações críticas</strong> 
+                  (qualquer área, qualquer período), é automaticamente classificado como <strong>Crítico</strong>.
+                </p>
+                <p className="text-sm text-purple-800 leading-relaxed">
+                  Caso contrário, o sistema avalia: Índice de Atrito (peso alto), % Títulos Problemáticos (peso alto), 
+                  % Conflituosos (peso alto), Interações Críticas Recentes (últimos 30 dias, peso muito alto), 
+                  Interações Positivas (reduz risco), % Títulos Atrasados, Engajamento, Interações por Título e % Dúvidas. 
+                  Acumulando ≥5 pontos críticos ou ≥3 críticos + ≥3 atenção = <strong>Crítico</strong>. 
+                  ≥3 pontos atenção ou ≥2 críticos + ≥1 atenção = <strong>Atenção</strong>. Demais casos = <strong>Saudável</strong>.
+                </p>
+              </div>
+
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                <p className="text-sm text-amber-800">
+                  <strong>Impacto no Cedente:</strong> Sacados críticos elevam diretamente o percentual de sacados críticos do cedente, 
+                  aumentando seu risco e podendo impactar seu health. O sistema considera tanto a quantidade quanto o valor em aberto 
+                  dos sacados críticos para avaliar o impacto no cedente.
                 </p>
               </div>
             </CardContent>
@@ -172,10 +199,12 @@ export default function GuiaMetricas() {
                 <div className="space-y-2 text-sm text-slate-700">
                   <p><strong>• Número do Título:</strong> Identificador único (ex.: NF-2025-001234).</p>
                   <p><strong>• Valor Nominal:</strong> Valor a ser pago.</p>
+                  <p><strong>• Valor em Aberto:</strong> Calculado automaticamente baseado no status. Se Pago ou Cancelado = R$ 0,00. Se Aberto ou Em Atraso = Valor Nominal.</p>
                   <p><strong>• Data de Emissão / Vencimento:</strong> Datas relevantes para cálculo de atraso.</p>
-                  <p><strong>• Status:</strong> Pago, Aberto ou Em Atraso.</p>
+                  <p><strong>• Status:</strong> Pago, Aberto, Em Atraso ou Cancelado.</p>
                   <p><strong>• Atraso (dias):</strong> Quantidade de dias após o vencimento.</p>
-                  <p><strong>• Flags:</strong> Indicadores de dúvida, conflito, cobrança pesada, pagamento em dia/atrasado.</p>
+                  <p><strong>• Canal de Pagamento:</strong> Meio utilizado para pagamento (Boleto, Pix, Cartão, etc.).</p>
+                  <p><strong>• Flags Automáticas:</strong> dúvida de cobrança, conflito, cobrança pesada, pago em dia, pago com atraso, aberto atrasado.</p>
                 </div>
               </div>
 
@@ -185,7 +214,8 @@ export default function GuiaMetricas() {
                   quando títulos estão próximos do vencimento.
                 </p>
                 <p className="text-sm text-green-800">
-                  <strong>Impacto:</strong> Títulos atrasados e com conflitos alimentam métricas de atrito e health dos sacados e cedentes.
+                  <strong>Impacto:</strong> Títulos atrasados e com conflitos alimentam métricas de atrito e health dos sacados e cedentes. 
+                  O sistema recalcula automaticamente os valores em aberto ao mudar o status de um título.
                 </p>
               </div>
             </CardContent>
@@ -209,18 +239,30 @@ export default function GuiaMetricas() {
                 <h4 className="font-bold text-slate-900">Principais Campos:</h4>
                 <div className="space-y-2 text-sm text-slate-700">
                   <p><strong>• Área Responsável:</strong> CS, Cobrança, Operacional ou Crédito.</p>
-                  <p><strong>• Tipos de Interação:</strong> Dúvida, Reclamação, Conflito, Elogio, Reunião, etc. (múltipla escolha).</p>
-                  <p><strong>• Clima:</strong> Suave, Neutro, Tenso ou Crítico.</p>
-                  <p><strong>• Resultado:</strong> Resolvido, Em acompanhamento, Escalado, Cliente ameaçou encerrar, etc.</p>
-                  <p><strong>• Impacto Percebido:</strong> Fortaleceu/prejudicou confiança, senso de justiça, segurança operacional, etc.</p>
+                  <p><strong>• Tipos de Interação:</strong> Dúvida, Reclamação, Conflito, Elogio, Reunião, etc. (múltipla escolha dinâmica por área).</p>
+                  <p><strong>• Clima:</strong> Suave, Neutro, Tenso ou Crítico (calculado dinamicamente por área).</p>
+                  <p><strong>• Resultado:</strong> Resolvido, Em acompanhamento, Escalado, Cliente ameaçou encerrar, etc. (múltipla escolha dinâmica).</p>
+                  <p><strong>• Impacto Percebido:</strong> Fortaleceu/prejudicou confiança, senso de justiça, segurança operacional, etc. (múltipla escolha).</p>
                   <p><strong>• Peso de Atrito:</strong> Calculado automaticamente (0-10) com base no clima, tipos e impactos.</p>
+                  <p><strong>• e_critica:</strong> Flag booleana que identifica interações críticas (considera clima, tipos e resultados graves).</p>
+                  <p><strong>• e_positiva:</strong> Flag booleana que identifica interações positivas (elogios, resoluções bem-sucedidas).</p>
                 </div>
               </div>
 
               <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
-                <p className="text-sm text-orange-800">
-                  <strong>Impacto:</strong> Interações tensas e críticas elevam o índice de atrito. 
-                  Interações positivas não anulam as negativas, mas ajudam a balancear a percepção de relacionamento.
+                <h4 className="font-bold text-orange-900 mb-2">Regra das >2 Interações Críticas:</h4>
+                <p className="text-sm text-orange-800 leading-relaxed">
+                  <strong>REGRA ABSOLUTA:</strong> Se um sacado acumula <strong>mais de 2 interações com e_critica = true</strong> 
+                  (independente da área ou período), ele é automaticamente classificado como <strong>Sacado Crítico</strong>. 
+                  Esta regra é prioritária sobre todas as outras métricas de health.
+                </p>
+              </div>
+
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                <p className="text-sm text-red-800">
+                  <strong>Impacto:</strong> Interações tensas e críticas elevam o índice de atrito dos sacados e cedentes. 
+                  Interações positivas ajudam a balancear a percepção de relacionamento, mas não anulam completamente as negativas. 
+                  O sistema recalcula automaticamente as métricas ao criar, editar ou excluir uma interação.
                 </p>
               </div>
             </CardContent>
@@ -259,6 +301,10 @@ export default function GuiaMetricas() {
                     <Badge className="bg-purple-100 text-purple-800">Crítico Crédito</Badge>
                     <p className="text-slate-700">Bloqueio necessário, alto risco de inadimplência, ou decisão de crédito urgente.</p>
                   </div>
+                  <div className="flex gap-3">
+                    <Badge className="bg-rose-100 text-rose-800">Bloqueio de Limite por Risco</Badge>
+                    <p className="text-slate-700">Limite 100% utilizado ou bloqueio manual ativado. Força cedente para status Crítico.</p>
+                  </div>
                 </div>
               </div>
 
@@ -266,7 +312,7 @@ export default function GuiaMetricas() {
                 <p className="text-sm text-red-800">
                   <strong>Como funcionam:</strong> Os alertas são gerados automaticamente quando métricas cruzam limites críticos 
                   ou padrões são detectados. Cada alerta sugere um tipo de contato (Reunião Executiva, Follow-up, Educativo, etc.) 
-                  e uma ação recomendada.
+                  e uma ação recomendada específica para cada setor (CS, Cobrança, Operacional, Crédito).
                 </p>
               </div>
             </CardContent>
@@ -290,7 +336,7 @@ export default function GuiaMetricas() {
                   </h4>
                   <p className="text-sm text-slate-700 pl-7">
                     Classificação de risco (Saudável, Atenção, Crítico) baseada em múltiplos indicadores 
-                    de relacionamento, crédito e comportamento de pagamento.
+                    de relacionamento, crédito e comportamento de pagamento. Sacados e Cedentes têm health separados e independentes.
                   </p>
                 </div>
 
@@ -300,8 +346,8 @@ export default function GuiaMetricas() {
                     Índice de Atrito
                   </h4>
                   <p className="text-sm text-slate-700 pl-7">
-                    Pontuação (0-10) que mede a tensão e o desgaste no relacionamento. 
-                    Calculado com base em interações problemáticas, conflitos e clima das comunicações.
+                    Pontuação (0-100) que mede a tensão e o desgaste no relacionamento. 
+                    Calculado com base em interações problemáticas, conflitos, clima das comunicações e peso de atrito acumulado.
                   </p>
                 </div>
 
@@ -311,7 +357,7 @@ export default function GuiaMetricas() {
                     Títulos Problemáticos
                   </h4>
                   <p className="text-sm text-slate-700 pl-7">
-                    Títulos com flags de dúvida de cobrança, conflito ou cobrança pesada. 
+                    Títulos com atraso ou pagos com atraso. 
                     Indicam potencial problema de relacionamento ou risco de inadimplência.
                   </p>
                 </div>
@@ -319,11 +365,11 @@ export default function GuiaMetricas() {
                 <div className="space-y-3">
                   <h4 className="font-bold text-slate-900 flex items-center gap-2">
                     <AlertTriangle className="w-5 h-5 text-red-600" />
-                    Títulos a Vencer (5 dias)
+                    Interação Crítica
                   </h4>
                   <p className="text-sm text-slate-700 pl-7">
-                    Títulos que vencem nos próximos 5 dias. Sistema gera alertas automáticos 
-                    para ações preventivas de cobrança.
+                    Interação com flag e_critica = true. Considera clima tenso/crítico, conflitos graves, 
+                    ameaças de encerramento. Mais de 2 interações críticas = Sacado Crítico automático.
                   </p>
                 </div>
 
@@ -333,19 +379,41 @@ export default function GuiaMetricas() {
                     Sacado Crítico
                   </h4>
                   <p className="text-sm text-slate-700 pl-7">
-                    Sacado com alto índice de atrito, títulos problemáticos acima de 40%, 
-                    ou histórico recorrente de conflitos e atrasos.
+                    Sacado com >2 interações críticas (regra absoluta) OU alto índice de atrito + 
+                    títulos problemáticos acima de 60% + histórico recorrente de conflitos.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <h4 className="font-bold text-slate-900 flex items-center gap-2">
+                    <Lock className="w-5 h-5 text-red-600" />
+                    Limite Bloqueado
+                  </h4>
+                  <p className="text-sm text-slate-700 pl-7">
+                    Flag crítica que força cedente para status "Crítico". Ativada automaticamente quando 
+                    limite atinge 100% de utilização ou manualmente por decisão de crédito/risco.
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="font-bold text-slate-900 flex items-center gap-2">
                     <MessageSquare className="w-5 h-5 text-green-600" />
-                    Interação
+                    Peso de Atrito
                   </h4>
                   <p className="text-sm text-slate-700 pl-7">
-                    Qualquer contato relevante registrado na plataforma (ligação, e-mail, reunião, 
-                    feedback, conflito, elogio) entre a empresa e cedentes/sacados.
+                    Valor (0-10) calculado automaticamente para cada interação baseado em clima, 
+                    tipos de interação, resultados e impactos percebidos.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <h4 className="font-bold text-slate-900 flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-amber-600" />
+                    Valor em Aberto
+                  </h4>
+                  <p className="text-sm text-slate-700 pl-7">
+                    Soma dos valores nominais de títulos com status "Aberto" ou "Em Atraso". 
+                    Recalculado automaticamente ao mudar status de títulos.
                   </p>
                 </div>
               </div>
@@ -447,7 +515,7 @@ export default function GuiaMetricas() {
                   <strong>Perfil:</strong> Cedente com problemas sérios de relacionamento, crédito ou operação.
                 </p>
                 <p className="text-sm text-red-700">
-                  <strong>Sinais:</strong> Alto atrito, conflitos frequentes, ameaças de churn, deterioração rápida.
+                  <strong>Sinais:</strong> Alto atrito, conflitos frequentes, ameaças de churn, deterioração rápida, limite bloqueado.
                 </p>
                 <p className="text-sm text-red-700">
                   <strong>Ação Recomendada:</strong> Intervenção imediata, reunião executiva, 
@@ -476,7 +544,8 @@ export default function GuiaMetricas() {
                     <h4 className="font-bold text-slate-900">Entrada de Dados</h4>
                     <p className="text-sm text-slate-700">
                       Títulos são cadastrados (manual, PDF com IA, ou upload em massa). 
-                      Cedentes e Sacados são criados ou vinculados automaticamente.
+                      Cedentes e Sacados são criados ou vinculados automaticamente. 
+                      Sistema calcula valor em aberto automaticamente.
                     </p>
                   </div>
                 </div>
@@ -489,7 +558,8 @@ export default function GuiaMetricas() {
                     <h4 className="font-bold text-slate-900">Registro de Interações</h4>
                     <p className="text-sm text-slate-700">
                       Equipes (CS, Cobrança, Operacional, Crédito) registram contatos, conflitos, 
-                      reuniões e feedbacks. Sistema calcula peso de atrito automaticamente.
+                      reuniões e feedbacks. Sistema calcula peso de atrito e flags críticas automaticamente. 
+                      Contador de interações críticas por sacado é atualizado em tempo real.
                     </p>
                   </div>
                 </div>
@@ -501,8 +571,9 @@ export default function GuiaMetricas() {
                   <div>
                     <h4 className="font-bold text-slate-900">Cálculo de Métricas</h4>
                     <p className="text-sm text-slate-700">
-                      Índices de atrito, % títulos problemáticos, health dos sacados e cedentes 
-                      são calculados continuamente com base nos dados acumulados.
+                      Health dos sacados é calculado primeiro (independente, com regra de >2 interações críticas). 
+                      Health dos cedentes é calculado depois, considerando % sacados críticos e suas próprias métricas. 
+                      Limite bloqueado automático quando utilização ≥100%.
                     </p>
                   </div>
                 </div>
@@ -515,7 +586,8 @@ export default function GuiaMetricas() {
                     <h4 className="font-bold text-slate-900">Geração de Alertas</h4>
                     <p className="text-sm text-slate-700">
                       Quando métricas cruzam limites ou padrões são detectados, 
-                      alertas são gerados automaticamente com ações recomendadas.
+                      alertas são gerados automaticamente com ações recomendadas por setor. 
+                      Alertas de "Bloqueio de Limite por Risco" são criados quando limite atinge 100%.
                     </p>
                   </div>
                 </div>
@@ -528,7 +600,8 @@ export default function GuiaMetricas() {
                     <h4 className="font-bold text-slate-900">Dashboard e Decisão</h4>
                     <p className="text-sm text-slate-700">
                       Gestores visualizam KPIs, tendências e alertas no Dashboard. 
-                      Decisões são tomadas com base em dados consolidados e insights comportamentais.
+                      Decisões são tomadas com base em dados consolidados e insights comportamentais. 
+                      Sistema mantém consistência ao excluir ou atualizar registros.
                     </p>
                   </div>
                 </div>
