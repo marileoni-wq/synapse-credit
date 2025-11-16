@@ -1,3 +1,4 @@
+
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -80,7 +81,7 @@ const navigationItems = [
     icon: MessageSquare,
   },
   {
-    title: "Visitas em Loco",
+    title: "Visitas in Loco", // Changed from "Visitas em Loco" to "Visitas in Loco"
     url: createPageUrl("VisitasEmLoco"),
     icon: MapPin,
   },

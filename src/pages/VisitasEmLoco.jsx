@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -63,7 +64,7 @@ export default function VisitasEmLoco() {
               <MapPin className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Visitas em Loco</h1>
+              <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Visitas in Loco</h1>
               <p className="text-slate-600 mt-1">Gestão de visitas presenciais e pareceres técnicos</p>
             </div>
           </div>
