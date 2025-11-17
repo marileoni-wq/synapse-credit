@@ -9,17 +9,21 @@ import {
   TrendingDown,
   AlertTriangle,
   FileText,
+  Calendar,
+  MessageSquare,
+  TrendingUp,
+  CheckCircle,
   BarChart3,
   Clock,
   DollarSign,
   Target,
-  CheckCircle,
 } from "lucide-react";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { differenceInDays } from "date-fns";
+import { format, differenceInDays } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import { recalcularValoresAberto } from "@/components/utils/recalcularValorAberto";
 import { calcularHealthSacado } from "@/components/utils/healthCalculator";
 import { formatarValor } from "@/components/utils/formatters";
@@ -33,27 +37,27 @@ const healthColors = {
   Crítico: "bg-rose-500 text-white shadow-rose-500/30",
 };
 
-// Função segura para formatar datas
-const formatarDataSegura = (data) => {
-  if (!data) return 'N/A';
-  try {
-    const dataObj = new Date(data);
-    if (isNaN(dataObj.getTime())) return 'N/A';
-    return dataObj.toLocaleDateString('pt-BR');
-  } catch {
-    return 'N/A';
-  }
+const statusColors = {
+  Pago: "bg-green-100 text-green-800 border-green-200",
+  Aberto: "bg-blue-100 text-blue-800 border-blue-200",
+  "Em Atraso": "bg-red-100 text-red-800 border-red-200",
 };
 
 export default function DetalhesSacado() {
   const [searchParams] = useSearchParams();
   const sacadoId = searchParams.get("id");
 
-  const { data: sacadoRaw, isLoading: loadingSacado } = useQuery({
+  console.log(" [DetalhesSacado] Iniciando com ID:", sacadoId);
+
+  const { data: sacadoRaw, isLoading: loadingSacado, isError: errorSacado } = useQuery({
     queryKey: ["sacado", sacadoId],
     queryFn: async () => {
+      console.log(" [DetalhesSacado] Buscando sacado...");
       const sacados = await base44.entities.Sacado.list();
-      return sacados.find((s) => s.id === sacadoId);
+      console.log(" [DetalhesSacado] Total de sacados:", sacados?.length);
+      const found = sacados.find((s) => s.id === sacadoId);
+      console.log(" [DetalhesSacado] Sacado encontrado:", found);
+      return found;
     },
     enabled: !!sacadoId,
   });
@@ -61,19 +65,33 @@ export default function DetalhesSacado() {
   const { data: titulos = [], isLoading: loadingTitulos } = useQuery({
     queryKey: ["titulos", sacadoId],
     queryFn: async () => {
+      console.log(" [DetalhesSacado] Buscando títulos...");
       const result = await base44.entities.Titulo.filter({ sacado_id: sacadoId });
+      console.log(" [DetalhesSacado] Títulos encontrados:", result?.length);
       return result || [];
     },
     enabled: !!sacadoId,
   });
 
+  const { data: cedentes = [], isLoading: loadingCedentes } = useQuery({
+    queryKey: ["cedentes"],
+    queryFn: async () => {
+      console.log(" [DetalhesSacado] Buscando cedentes...");
+      const result = await base44.entities.Cedente.list();
+      console.log(" [DetalhesSacado] Cedentes encontrados:", result?.length);
+      return result || [];
+    },
+  });
+
   const { data: interacoes = [], isLoading: loadingInteracoes } = useQuery({
     queryKey: ["interacoes", sacadoId],
     queryFn: async () => {
+      console.log(" [DetalhesSacado] Buscando interações...");
       const result = await base44.entities.Interacao.filter(
         { sacado_id: sacadoId },
         "-created_date"
       );
+      console.log(" [DetalhesSacado] Interações encontradas:", result?.length);
       return result || [];
     },
     enabled: !!sacadoId,
@@ -82,17 +100,28 @@ export default function DetalhesSacado() {
   const { data: parcelas = [], isLoading: loadingParcelas } = useQuery({
     queryKey: ["parcelas"],
     queryFn: async () => {
+      console.log(" [DetalhesSacado] Buscando parcelas...");
       const result = await base44.entities.Parcela.list();
+      console.log(" [DetalhesSacado] Parcelas encontradas:", result?.length);
       return result || [];
     },
   });
 
   const sacado = React.useMemo(() => {
-    if (!sacadoRaw) return null;
+    console.log(" [DetalhesSacado] useMemo sacado - sacadoRaw:", sacadoRaw);
+    console.log(" [DetalhesSacado] useMemo sacado - titulos.length:", titulos?.length);
+    
+    if (!sacadoRaw) {
+      console.log(" [DetalhesSacado] sacadoRaw é null/undefined");
+      return null;
+    }
+    
     try {
       const recalculado = recalcularValoresAberto([sacadoRaw], titulos, "sacado");
+      console.log(" [DetalhesSacado] Sacado recalculado:", recalculado?.[0]);
       return recalculado[0];
-    } catch {
+    } catch (error) {
+      console.error(" [DetalhesSacado] Erro ao recalcular:", error);
       return sacadoRaw;
     }
   }, [sacadoRaw, titulos]);
@@ -101,6 +130,44 @@ export default function DetalhesSacado() {
     () => (interacoes || []).filter((i) => i?.sacado_id === sacadoId),
     [interacoes, sacadoId]
   );
+
+  const interacoesRecentes = React.useMemo(
+    () =>
+      interacoesSacado.filter((i) => {
+        if (!i?.created_date) return false;
+        try {
+          const dias =
+            (new Date().getTime() - new Date(i.created_date).getTime()) /
+            (1000 * 60 * 60 * 24);
+          return dias <= 30;
+        } catch {
+          return false;
+        }
+      }),
+    [interacoesSacado]
+  );
+
+  const metricasInteracoes = React.useMemo(() => {
+    const total = interacoesSacado.length;
+    const recentes = interacoesRecentes.length;
+
+    const criticas = interacoesRecentes.filter((i) => i?.e_critica).length;
+    const positivas = interacoesRecentes.filter((i) => i?.e_positiva).length;
+
+    const percCriticas =
+      recentes > 0 ? Math.round((criticas / recentes) * 100) : 0;
+    const percPositivas =
+      recentes > 0 ? Math.round((positivas / recentes) * 100) : 0;
+
+    return {
+      total,
+      recentes,
+      criticas,
+      positivas,
+      percCriticas,
+      percPositivas,
+    };
+  }, [interacoesRecentes, interacoesSacado]);
 
   const health = React.useMemo(() => {
     if (!sacado) return "Atenção";
@@ -114,6 +181,7 @@ export default function DetalhesSacado() {
   const analiseFinanceira = React.useMemo(() => {
     const titulosSafe = titulos || [];
     const titulosPagos = titulosSafe.filter(t => t?.status === 'Pago').length;
+    const titulosAtrasados = titulosSafe.filter(t => t?.status === 'Em Atraso').length;
     const taxaPagamento = titulosSafe.length > 0 ? (titulosPagos / titulosSafe.length) * 100 : 0;
     
     const valorPago = titulosSafe
@@ -132,6 +200,7 @@ export default function DetalhesSacado() {
 
     return {
       titulosPagos,
+      titulosAtrasados,
       taxaPagamento,
       valorPago,
       valorTotal,
@@ -176,7 +245,28 @@ export default function DetalhesSacado() {
     };
   }, [parcelas, titulos, sacadoId]);
 
-  const isLoading = loadingSacado || loadingTitulos || loadingInteracoes || loadingParcelas;
+  const historicoPagamentos = React.useMemo(() => {
+    const titulosSafe = titulos || [];
+    return titulosSafe
+      .filter(t => t && t.status === 'Pago' && t.data_pagamento)
+      .sort((a, b) => {
+        try {
+          return new Date(b.data_pagamento) - new Date(a.data_pagamento);
+        } catch {
+          return 0;
+        }
+      })
+      .slice(0, 5);
+  }, [titulos]);
+
+  const isLoading = loadingSacado || loadingTitulos || loadingCedentes || loadingInteracoes || loadingParcelas;
+
+  console.log("🔍 [DetalhesSacado] Estados finais:", {
+    isLoading,
+    errorSacado,
+    sacado: !!sacado,
+    sacadoNome: sacado?.nome,
+  });
 
   if (isLoading) {
     return (
@@ -186,7 +276,23 @@ export default function DetalhesSacado() {
     );
   }
 
-  if (!sacadoId || !sacado) {
+  if (!sacadoId) {
+    return (
+      <div className="p-8 bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50 min-h-screen">
+        <Link to={createPageUrl("Sacados")}>
+          <Button variant="outline" size="icon" className="mb-4">
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
+        </Link>
+        <div className="bg-red-50 border border-red-200 rounded-lg p-6">
+          <p className="text-red-800 font-semibold mb-2">ID do sacado não fornecido</p>
+          <p className="text-red-600 text-sm">Adicione ?id=... na URL</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!sacado || errorSacado) {
     return (
       <div className="p-8 bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50 min-h-screen">
         <Link to={createPageUrl("Sacados")}>
@@ -196,7 +302,8 @@ export default function DetalhesSacado() {
         </Link>
         <div className="bg-red-50 border border-red-200 rounded-lg p-6">
           <p className="text-red-800 font-semibold mb-2">Sacado não encontrado</p>
-          <p className="text-red-600 text-sm">Verifique se o ID está correto</p>
+          <p className="text-red-600 text-sm">ID buscado: {sacadoId}</p>
+          <p className="text-red-600 text-sm mt-2">Abra o console (F12) para ver mais detalhes de debug</p>
         </div>
       </div>
     );
@@ -419,7 +526,7 @@ export default function DetalhesSacado() {
                           <p className="font-bold text-slate-900">{titulo?.numero_titulo || 'N/A'}</p>
                           <p className="text-sm text-slate-600 mt-1">Parcela {parcela.numero_parcela}</p>
                           <p className="text-xs text-slate-500 mt-1">
-                            Vencimento: {formatarDataSegura(parcela.data_vencimento)}
+                            Vencimento: {parcela.data_vencimento ? format(new Date(parcela.data_vencimento), 'dd/MM/yyyy', { locale: ptBR }) : 'N/A'}
                           </p>
                         </div>
                         <div className="text-right">
