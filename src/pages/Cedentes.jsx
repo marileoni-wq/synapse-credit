@@ -325,7 +325,7 @@ export default function Cedentes() {
                           <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl p-4">
                             <p className="text-xs text-slate-600 font-medium">Limite</p>
                             <p className="font-bold text-slate-900 text-lg mt-1">
-                              R$ {((cedente.limite_credito || 0) / 1000).toFixed(0)}k
+                              {formatarValor(cedente.limite_credito ?? 0)}
                             </p>
                           </div>
                           <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-xl p-4">
