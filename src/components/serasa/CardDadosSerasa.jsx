@@ -44,7 +44,7 @@ export default function CardDadosSerasa({ tipoEntidade, entidadeId }) {
     );
   }
 
-  if (!dadosSerasa || dadosSerasa.length === 0) {
+  if (dadosSerasa.length === 0) {
     return (
       <Card className="border-dashed">
         <CardContent className="p-6">
@@ -69,14 +69,13 @@ export default function CardDadosSerasa({ tipoEntidade, entidadeId }) {
             <Shield className="w-5 h-5 text-blue-600" />
             Análise Serasa
           </CardTitle>
-          {dadoMaisRecente?.status_analise && (
-            <Badge className={`${statusColors[dadoMaisRecente.status_analise]} border`}>
-              {dadoMaisRecente.status_analise}
-            </Badge>
-          )}
+          <Badge className={`${statusColors[dadoMaisRecente.status_analise]} border`}>
+            {dadoMaisRecente.status_analise}
+          </Badge>
         </div>
       </CardHeader>
       <CardContent className="pt-5 space-y-6">
+        {/* Score e Risco */}
         <div className="grid grid-cols-2 gap-4">
           <div className="p-4 bg-slate-50 rounded-lg">
             <p className="text-sm text-slate-600 mb-1">Score Serasa</p>
@@ -85,17 +84,16 @@ export default function CardDadosSerasa({ tipoEntidade, entidadeId }) {
           </div>
           <div className="p-4 bg-slate-50 rounded-lg">
             <p className="text-sm text-slate-600 mb-1">Classificação de Risco</p>
-            <p className={`text-2xl font-bold ${dadoMaisRecente.classificacao_risco ? riscoColors[dadoMaisRecente.classificacao_risco] : 'text-slate-900'}`}>
-              {dadoMaisRecente.classificacao_risco || "N/A"}
+            <p className={`text-2xl font-bold ${riscoColors[dadoMaisRecente.classificacao_risco]}`}>
+              {dadoMaisRecente.classificacao_risco}
             </p>
-            {dadoMaisRecente.data_consulta && (
-              <p className="text-xs text-slate-500 mt-1">
-                Consulta: {format(new Date(dadoMaisRecente.data_consulta), "dd/MM/yyyy", { locale: ptBR })}
-              </p>
-            )}
+            <p className="text-xs text-slate-500 mt-1">
+              Consulta: {format(new Date(dadoMaisRecente.data_consulta), "dd/MM/yyyy", { locale: ptBR })}
+            </p>
           </div>
         </div>
 
+        {/* Indicadores Críticos */}
         {(dadoMaisRecente.protestos > 0 ||
           dadoMaisRecente.acoes_judiciais > 0 ||
           dadoMaisRecente.falencias_concordatas > 0) && (
@@ -109,7 +107,7 @@ export default function CardDadosSerasa({ tipoEntidade, entidadeId }) {
                 <div className="flex justify-between">
                   <span className="text-red-700">Protestos:</span>
                   <span className="font-semibold text-red-900">
-                    {dadoMaisRecente.protestos} ({formatarValor(dadoMaisRecente.valor_protestos || 0)})
+                    {dadoMaisRecente.protestos} ({formatarValor(dadoMaisRecente.valor_protestos)})
                   </span>
                 </div>
               )}
@@ -117,7 +115,7 @@ export default function CardDadosSerasa({ tipoEntidade, entidadeId }) {
                 <div className="flex justify-between">
                   <span className="text-red-700">Ações Judiciais:</span>
                   <span className="font-semibold text-red-900">
-                    {dadoMaisRecente.acoes_judiciais} ({formatarValor(dadoMaisRecente.valor_acoes_judiciais || 0)})
+                    {dadoMaisRecente.acoes_judiciais} ({formatarValor(dadoMaisRecente.valor_acoes_judiciais)})
                   </span>
                 </div>
               )}
@@ -131,6 +129,7 @@ export default function CardDadosSerasa({ tipoEntidade, entidadeId }) {
           </div>
         )}
 
+        {/* Demais Informações */}
         <div className="space-y-3">
           <p className="text-sm font-medium text-slate-700">Outras Informações</p>
           <div className="grid grid-cols-2 gap-3 text-sm">
@@ -148,11 +147,12 @@ export default function CardDadosSerasa({ tipoEntidade, entidadeId }) {
             </div>
             <div className="flex justify-between">
               <span className="text-slate-600">Valor Pendências:</span>
-              <span className="font-medium text-slate-900">{formatarValor(dadoMaisRecente.valor_pendencias || 0)}</span>
+              <span className="font-medium text-slate-900">{formatarValor(dadoMaisRecente.valor_pendencias)}</span>
             </div>
           </div>
         </div>
 
+        {/* Link para arquivo */}
         {dadoMaisRecente.arquivo_url && (
           <a
             href={dadoMaisRecente.arquivo_url}
@@ -166,6 +166,7 @@ export default function CardDadosSerasa({ tipoEntidade, entidadeId }) {
           </a>
         )}
 
+        {/* Histórico */}
         {temHistorico && (
           <div className="pt-4 border-t border-slate-200">
             <div className="flex items-center gap-2 mb-3">
@@ -176,15 +177,13 @@ export default function CardDadosSerasa({ tipoEntidade, entidadeId }) {
               {dadosSerasa.slice(1, 4).map((dado, idx) => (
                 <div key={idx} className="flex items-center justify-between text-sm p-2 bg-slate-50 rounded">
                   <span className="text-slate-600">
-                    {dado.data_consulta && format(new Date(dado.data_consulta), "dd/MM/yyyy", { locale: ptBR })}
+                    {format(new Date(dado.data_consulta), "dd/MM/yyyy", { locale: ptBR })}
                   </span>
                   <div className="flex items-center gap-3">
-                    <span className="font-medium text-slate-900">Score: {dado.score_serasa || "N/A"}</span>
-                    {dado.classificacao_risco && (
-                      <Badge variant="outline" className="text-xs">
-                        {dado.classificacao_risco}
-                      </Badge>
-                    )}
+                    <span className="font-medium text-slate-900">Score: {dado.score_serasa}</span>
+                    <Badge variant="outline" className="text-xs">
+                      {dado.classificacao_risco}
+                    </Badge>
                   </div>
                 </div>
               ))}

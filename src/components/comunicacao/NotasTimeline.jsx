@@ -47,17 +47,6 @@ const tipoColors = {
   'Alerta': 'bg-red-100 text-red-700',
 };
 
-const formatarDataSegura = (data) => {
-  if (!data) return 'Data não disponível';
-  try {
-    const dataObj = new Date(data);
-    if (isNaN(dataObj.getTime())) return 'Data inválida';
-    return format(dataObj, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
-  } catch {
-    return 'Data inválida';
-  }
-};
-
 export default function NotasTimeline({ tipoEntidade, entidadeId, entidadeNome }) {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
@@ -69,23 +58,21 @@ export default function NotasTimeline({ tipoEntidade, entidadeId, entidadeNome }
 
   const { data: user } = useQuery({
     queryKey: ['user'],
-    queryFn: async () => await base44.auth.me(),
+    queryFn: () => base44.auth.me(),
   });
 
-  const { data: notas = [], isLoading } = useQuery({
+  const { data: notas = [] } = useQuery({
     queryKey: ['notas', tipoEntidade, entidadeId],
-    queryFn: async () => {
-      const result = await base44.entities.Nota.filter(
+    queryFn: () => 
+      base44.entities.Nota.filter(
         { tipo_entidade: tipoEntidade, entidade_id: entidadeId },
         '-created_date'
-      );
-      return result || [];
-    },
+      ),
     enabled: !!entidadeId,
   });
 
   const criarNotaMutation = useMutation({
-    mutationFn: async (data) => await base44.entities.Nota.create(data),
+    mutationFn: (data) => base44.entities.Nota.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notas'] });
       toast.success('Nota adicionada com sucesso!');
@@ -119,16 +106,6 @@ export default function NotasTimeline({ tipoEntidade, entidadeId, entidadeNome }
   };
 
   const notasVisiveis = notas.filter(podeVer);
-
-  if (isLoading) {
-    return (
-      <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
-        <CardContent className="p-6">
-          <p className="text-slate-400 text-center">Carregando notas...</p>
-        </CardContent>
-      </Card>
-    );
-  }
 
   return (
     <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
@@ -242,7 +219,7 @@ export default function NotasTimeline({ tipoEntidade, entidadeId, entidadeNome }
                           )}
                         </div>
                         <p className="text-xs text-slate-500 flex-shrink-0">
-                          {formatarDataSegura(nota.created_date)}
+                          {format(new Date(nota.created_date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
                         </p>
                       </div>
                       <p className="text-slate-700 whitespace-pre-wrap">{nota.conteudo}</p>

@@ -23,6 +23,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { formatarDataBR } from "@/components/utils/formatters";
 
 const categoriaIcons = {
   'Nota Fiscal': FileText,
@@ -50,17 +51,6 @@ const categoriaColors = {
   'Outros Documentos': 'bg-slate-100 text-slate-800',
 };
 
-const formatarDataSegura = (data) => {
-  if (!data) return '';
-  try {
-    const dataObj = new Date(data + 'T00:00:00');
-    if (isNaN(dataObj.getTime())) return '';
-    return dataObj.toLocaleDateString('pt-BR');
-  } catch {
-    return '';
-  }
-};
-
 export default function GerenciadorArquivos({ tipoEntidade, entidadeId, entidadeNome }) {
   const queryClient = useQueryClient();
   const [uploading, setUploading] = useState(false);
@@ -72,19 +62,15 @@ export default function GerenciadorArquivos({ tipoEntidade, entidadeId, entidade
 
   const { data: user } = useQuery({
     queryKey: ['user'],
-    queryFn: async () => await base44.auth.me(),
+    queryFn: () => base44.auth.me(),
   });
 
   const { data: arquivos = [], isLoading } = useQuery({
     queryKey: ['arquivos', tipoEntidade, entidadeId],
-    queryFn: async () => {
-      const result = await base44.entities.Arquivo.filter({ 
-        tipo_entidade: tipoEntidade, 
-        entidade_id: entidadeId 
-      }, '-created_date');
-      return result || [];
-    },
-    enabled: !!entidadeId,
+    queryFn: () => base44.entities.Arquivo.filter({ 
+      tipo_entidade: tipoEntidade, 
+      entidade_id: entidadeId 
+    }, '-created_date'),
   });
 
   const uploadMutation = useMutation({
@@ -119,7 +105,7 @@ export default function GerenciadorArquivos({ tipoEntidade, entidadeId, entidade
   });
 
   const excluirMutation = useMutation({
-    mutationFn: async (id) => await base44.entities.Arquivo.delete(id),
+    mutationFn: (id) => base44.entities.Arquivo.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['arquivos'] });
       toast.success('Arquivo excluído');
@@ -142,16 +128,6 @@ export default function GerenciadorArquivos({ tipoEntidade, entidadeId, entidade
     acc[arquivo.categoria] = (acc[arquivo.categoria] || 0) + 1;
     return acc;
   }, {});
-
-  if (isLoading) {
-    return (
-      <Card className="bg-white border-slate-200">
-        <CardContent className="p-6">
-          <p className="text-slate-400 text-center">Carregando arquivos...</p>
-        </CardContent>
-      </Card>
-    );
-  }
 
   return (
     <Card className="bg-white border-slate-200">
@@ -245,7 +221,9 @@ export default function GerenciadorArquivos({ tipoEntidade, entidadeId, entidade
           </Badge>
         </div>
 
-        {arquivosFiltrados.length > 0 ? (
+        {isLoading ? (
+          <div className="text-center py-8 text-slate-400">Carregando arquivos...</div>
+        ) : arquivosFiltrados.length > 0 ? (
           <div className="grid gap-3">
             {arquivosFiltrados.map((arq) => {
               const Icon = categoriaIcons[arq.categoria] || File;
@@ -262,7 +240,7 @@ export default function GerenciadorArquivos({ tipoEntidade, entidadeId, entidade
                           {arq.categoria}
                         </Badge>
                         <span className="text-xs text-slate-500">
-                          {formatarDataSegura(arq.data_upload)}
+                          {formatarDataBR(arq.data_upload)}
                         </span>
                         {arq.tamanho_bytes && (
                           <span className="text-xs text-slate-500">

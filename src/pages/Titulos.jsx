@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -93,6 +92,21 @@ export default function Titulos() {
     },
   });
 
+  const titulosEnriquecidos = titulos.map(t => {
+    const cedente = cedentes.find(c => c.id === t.cedente_id);
+    const sacado = sacados.find(s => s.id === t.sacado_id);
+    const hoje = new Date();
+    const dataVenc = new Date(t.data_vencimento);
+    const diasParaVencer = Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24));
+
+    return {
+      ...t,
+      cedente_nome: cedente?.nome || 'N/A',
+      sacado_nome: sacado?.nome || 'N/A',
+      diasParaVencer,
+    };
+  });
+
   const parcelasAtrasadas = React.useMemo(() => {
     const hoje = new Date();
     return parcelas.filter(p => {
@@ -107,34 +121,6 @@ export default function Titulos() {
   const valorParcelasAtrasadas = React.useMemo(() => {
     return parcelasAtrasadas.reduce((sum, p) => sum + (p.valor || 0), 0);
   }, [parcelasAtrasadas]);
-
-  // Mapear títulos que têm parcelas atrasadas
-  const titulosComParcelasAtrasadas = React.useMemo(() => {
-    const titulosIds = new Set(parcelasAtrasadas.map(p => p.titulo_id));
-    return titulosIds;
-  }, [parcelasAtrasadas]);
-
-  const titulosEnriquecidos = titulos.map(t => {
-    const cedente = cedentes.find(c => c.id === t.cedente_id);
-    const sacado = sacados.find(s => s.id === t.sacado_id);
-    const hoje = new Date();
-    const dataVenc = new Date(t.data_vencimento);
-    const diasParaVencer = Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24));
-
-    // Se o título tem parcelas atrasadas, mudar o status para "Em Atraso"
-    let statusFinal = t.status;
-    if (titulosComParcelasAtrasadas.has(t.id) && t.status !== 'Pago' && t.status !== 'Cancelado') {
-      statusFinal = 'Em Atraso';
-    }
-
-    return {
-      ...t,
-      status: statusFinal, // Sobrescrever o status se necessário
-      cedente_nome: cedente?.nome || 'N/A',
-      sacado_nome: sacado?.nome || 'N/A',
-      diasParaVencer,
-    };
-  });
 
   const titulosFiltrados = titulosEnriquecidos.filter(t => {
     const matchSearch = t.numero_titulo?.toLowerCase().includes(searchTerm.toLowerCase()) ||

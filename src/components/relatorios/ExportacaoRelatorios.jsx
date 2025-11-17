@@ -44,7 +44,8 @@ export default function ExportacaoRelatorios({ titulos, metricas, filtros }) {
   const exportarPDF = () => {
     setExportando(true);
     try {
-      const pdfContent = `<!DOCTYPE html>
+      const pdfContent = `
+<!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8">
@@ -135,19 +136,18 @@ export default function ExportacaoRelatorios({ titulos, metricas, filtros }) {
     <p>Relatório gerado automaticamente pelo sistema</p>
   </div>
 </body>
-</html>`;
+</html>
+      `;
 
       const blob = new Blob([pdfContent], { type: 'text/html' });
       const url = URL.createObjectURL(blob);
       const printWindow = window.open(url, '_blank');
       
-      if (printWindow) {
-        printWindow.onload = () => {
-          setTimeout(() => {
-            printWindow.print();
-          }, 500);
-        };
-      }
+      printWindow.addEventListener('load', () => {
+        setTimeout(() => {
+          printWindow.print();
+        }, 500);
+      });
 
       toast.success('Preparando PDF para impressão...');
     } catch (error) {

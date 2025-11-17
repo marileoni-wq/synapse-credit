@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Users, Search, DollarSign, AlertTriangle, TrendingUp, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -38,7 +38,6 @@ const healthColors = {
 };
 
 export default function Sacados() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [flagFilter, setFlagFilter] = useState('todos');
@@ -227,77 +226,75 @@ export default function Sacados() {
                 const health = sacado.flag_critico_real ? 'Crítico' : 
                              sacado.flag_atencao ? 'Atenção' : 'Saudável';
                 return (
-                  <Card 
-                    key={sacado.id} 
-                    className="group bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden cursor-pointer"
-                    onClick={() => navigate(`${createPageUrl('DetalhesSacado')}?id=${sacado.id}`)}
-                  >
-                    <CardContent className="p-6">
-                      <div className="flex items-start gap-5">
-                        <div className="w-14 h-14 bg-gradient-to-br from-purple-100 to-purple-200 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
-                          <Users className="w-7 h-7 text-purple-600" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-4 mb-3">
-                            <div className="flex-1 min-w-0">
-                              <h3 className="font-bold text-slate-900 text-xl truncate group-hover:text-purple-600 transition-colors">
-                                {sacado.nome}
-                              </h3>
-                              <p className="text-sm text-slate-600 truncate mt-1">Cedente: {sacado.cedente_nome}</p>
-                              {sacado.is_critico_forcado && (
-                                <p className="text-xs text-rose-600 font-medium mt-1">
-                                  ⚠️ +{sacado.interacoes_criticas_count} interações críticas
+                  <Link key={sacado.id} to={`${createPageUrl('DetalhesSacado')}?id=${sacado.id}`}>
+                    <Card className="group bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden cursor-pointer">
+                      <CardContent className="p-6">
+                        <div className="flex items-start gap-5">
+                          <div className="w-14 h-14 bg-gradient-to-br from-purple-100 to-purple-200 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                            <Users className="w-7 h-7 text-purple-600" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-4 mb-3">
+                              <div className="flex-1 min-w-0">
+                                <h3 className="font-bold text-slate-900 text-xl truncate group-hover:text-purple-600 transition-colors">
+                                  {sacado.nome}
+                                </h3>
+                                <p className="text-sm text-slate-600 truncate mt-1">Cedente: {sacado.cedente_nome}</p>
+                                {sacado.is_critico_forcado && (
+                                  <p className="text-xs text-rose-600 font-medium mt-1">
+                                    ⚠️ +{sacado.interacoes_criticas_count} interações críticas
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-3 flex-shrink-0">
+                                <Badge className={`${healthColors[health]} border-0 shadow-lg px-4 py-1.5 text-sm font-semibold`}>
+                                  {health}
+                                </Badge>
+                                <Button
+                                  variant="outline"
+                                  size="icon"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setSacadoExcluindo(sacado);
+                                  }}
+                                  className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-4">
+                              <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-xl p-4">
+                                <span className="text-xs text-blue-700 font-medium">Valor em aberto</span>
+                                <p className="font-bold text-blue-900 text-lg mt-1">
+                                  {formatarValor(sacado.valor_em_aberto || 0)}
                                 </p>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-3 flex-shrink-0">
-                              <Badge className={`${healthColors[health]} border-0 shadow-lg px-4 py-1.5 text-sm font-semibold`}>
-                                {health}
-                              </Badge>
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={(e) => {
-                                  e.preventDefault(); // Prevents default button behavior (e.g. form submission, though not applicable here, it's good practice)
-                                  e.stopPropagation(); // Stops the event from bubbling up to the Card's onClick
-                                  setSacadoExcluindo(sacado);
-                                }}
-                                className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-4">
-                            <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-xl p-4">
-                              <span className="text-xs text-blue-700 font-medium">Valor em aberto</span>
-                              <p className="font-bold text-blue-900 text-lg mt-1">
-                                {formatarValor(sacado.valor_em_aberto || 0)}
-                              </p>
-                            </div>
-                            <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-xl p-4">
-                              <span className="text-xs text-amber-700 font-medium">Índice atrito</span>
-                              <p className="font-bold text-amber-900 text-lg mt-1">
-                                {(sacado.indice_atrito || 0).toFixed(0)}
-                              </p>
-                            </div>
-                            <div className="bg-gradient-to-br from-rose-50 to-rose-100/50 rounded-xl p-4">
-                              <span className="text-xs text-rose-700 font-medium">% Problemáticos</span>
-                              <p className="font-bold text-rose-900 text-lg mt-1">
-                                {(sacado.percentual_problematicos || 0).toFixed(0)}%
-                              </p>
-                            </div>
-                            <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl p-4">
-                              <span className="text-xs text-slate-700 font-medium">Títulos</span>
-                              <p className="font-bold text-slate-900 text-lg mt-1">
-                                {sacado.quantidade_titulos_total || 0}
-                              </p>
+                              </div>
+                              <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-xl p-4">
+                                <span className="text-xs text-amber-700 font-medium">Índice atrito</span>
+                                <p className="font-bold text-amber-900 text-lg mt-1">
+                                  {(sacado.indice_atrito || 0).toFixed(0)}
+                                </p>
+                              </div>
+                              <div className="bg-gradient-to-br from-rose-50 to-rose-100/50 rounded-xl p-4">
+                                <span className="text-xs text-rose-700 font-medium">% Problemáticos</span>
+                                <p className="font-bold text-rose-900 text-lg mt-1">
+                                  {(sacado.percentual_problematicos || 0).toFixed(0)}%
+                                </p>
+                              </div>
+                              <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl p-4">
+                                <span className="text-xs text-slate-700 font-medium">Títulos</span>
+                                <p className="font-bold text-slate-900 text-lg mt-1">
+                                  {sacado.quantidade_titulos_total || 0}
+                                </p>
+                              </div>
                             </div>
                           </div>
                         </div>
-                      </div>
-                    </CardContent>
-                  </Card>
+                      </CardContent>
+                    </Card>
+                  </Link>
                 );
               })
             ) : (
