@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -46,6 +45,17 @@ const tipoColors = {
   'Email': 'bg-cyan-100 text-cyan-700',
   'Acordo': 'bg-green-100 text-green-700',
   'Alerta': 'bg-red-100 text-red-700',
+};
+
+const formatarDataSegura = (data) => {
+  if (!data) return 'Data não disponível';
+  try {
+    const dataObj = new Date(data);
+    if (isNaN(dataObj.getTime())) return 'Data inválida';
+    return format(dataObj, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
+  } catch {
+    return 'Data inválida';
+  }
 };
 
 export default function NotasTimeline({ tipoEntidade, entidadeId, entidadeNome }) {
@@ -232,7 +242,7 @@ export default function NotasTimeline({ tipoEntidade, entidadeId, entidadeNome }
                           )}
                         </div>
                         <p className="text-xs text-slate-500 flex-shrink-0">
-                          {nota.created_date ? format(new Date(nota.created_date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : 'Data não disponível'}
+                          {formatarDataSegura(nota.created_date)}
                         </p>
                       </div>
                       <p className="text-slate-700 whitespace-pre-wrap">{nota.conteudo}</p>

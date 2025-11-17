@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -21,9 +20,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { formatarDataBR } from "@/components/utils/formatters";
 
 const categoriaIcons = {
   'Nota Fiscal': FileText,
@@ -49,6 +48,17 @@ const categoriaColors = {
   'Balanço Patrimonial': 'bg-cyan-100 text-cyan-800',
   'DRE': 'bg-teal-100 text-teal-800',
   'Outros Documentos': 'bg-slate-100 text-slate-800',
+};
+
+const formatarDataSegura = (data) => {
+  if (!data) return '';
+  try {
+    const dataObj = new Date(data + 'T00:00:00');
+    if (isNaN(dataObj.getTime())) return '';
+    return dataObj.toLocaleDateString('pt-BR');
+  } catch {
+    return '';
+  }
 };
 
 export default function GerenciadorArquivos({ tipoEntidade, entidadeId, entidadeNome }) {
@@ -252,7 +262,7 @@ export default function GerenciadorArquivos({ tipoEntidade, entidadeId, entidade
                           {arq.categoria}
                         </Badge>
                         <span className="text-xs text-slate-500">
-                          {arq.data_upload ? formatarDataBR(arq.data_upload) : 'Data não disponível'}
+                          {formatarDataSegura(arq.data_upload)}
                         </span>
                         {arq.tamanho_bytes && (
                           <span className="text-xs text-slate-500">

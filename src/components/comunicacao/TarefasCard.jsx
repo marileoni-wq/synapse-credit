@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -45,6 +44,17 @@ const statusColors = {
   'Em Andamento': 'bg-blue-100 text-blue-700',
   'Concluída': 'bg-green-100 text-green-700',
   'Cancelada': 'bg-red-100 text-red-700',
+};
+
+const formatarDataSegura = (data) => {
+  if (!data) return '';
+  try {
+    const dataObj = new Date(data + 'T00:00:00');
+    if (isNaN(dataObj.getTime())) return '';
+    return format(dataObj, 'dd/MM/yyyy', { locale: ptBR });
+  } catch {
+    return '';
+  }
 };
 
 export default function TarefasCard({ tipoEntidade, entidadeId, entidadeNome }) {
@@ -205,7 +215,7 @@ export default function TarefasCard({ tipoEntidade, entidadeId, entidadeNome }) 
                           {tarefa.data_vencimento && (
                             <div className="flex items-center gap-1">
                               <Calendar className="w-3 h-3" />
-                              {tarefa.data_vencimento ? format(new Date(tarefa.data_vencimento + 'T00:00:00'), 'dd/MM/yyyy', { locale: ptBR }) : ''}
+                              {formatarDataSegura(tarefa.data_vencimento)}
                             </div>
                           )}
                           {tarefa.setor && (
@@ -247,7 +257,7 @@ export default function TarefasCard({ tipoEntidade, entidadeId, entidadeNome }) 
                           {tarefa.data_conclusao && (
                             <div className="flex items-center gap-1">
                               <Clock className="w-3 h-3" />
-                              Concluída em {tarefa.data_conclusao ? format(new Date(tarefa.data_conclusao + 'T00:00:00'), 'dd/MM/yyyy', { locale: ptBR }) : ''}
+                              Concluída em {formatarDataSegura(tarefa.data_conclusao)}
                             </div>
                           )}
                         </div>
