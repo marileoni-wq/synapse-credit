@@ -96,27 +96,8 @@ export default function CardDadosSerasa({ tipoEntidade, entidadeId }) {
           </div>
         </div>
 
-        {dadoMaisRecente.protestos > 0 && (
-  <div className="flex justify-between">
-    <span className="text-red-700">Protestos:</span>
-    <span className="font-semibold text-red-900">
-      {dadoMaisRecente.protestos} (
-        {formatarValor(dadoMaisRecente?.valor_protestos ?? 0)}
-      )
-    </span>
-  </div>
-)}
-
-         {dadoMaisRecente.acoes_judiciais > 0 && (
-  <div className="flex justify-between">
-    <span className="text-red-700">Ações Judiciais:</span>
-    <span className="font-semibold text-red-900">
-      {dadoMaisRecente.acoes_judiciais} (
-        {formatarValor(dadoMaisRecente?.valor_acoes_judiciais ?? 0)}
-      )
-    </span>
-  </div>
-)}
+        {(dadoMaisRecente.protestos > 0 ||
+          dadoMaisRecente.acoes_judiciais > 0 ||
           dadoMaisRecente.falencias_concordatas > 0) && (
           <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
             <div className="flex items-center gap-2 mb-3">
@@ -126,17 +107,17 @@ export default function CardDadosSerasa({ tipoEntidade, entidadeId }) {
             <div className="grid gap-2 text-sm">
               {dadoMaisRecente.protestos > 0 && (
                 <div className="flex justify-between">
-  <span className="text-slate-600">Valor Pendências:</span>
-  <span className="font-medium text-slate-900">
-    {formatarValor(dadoMaisRecente?.valor_pendencias ?? 0)}
-  </span>
-</div>
+                  <span className="text-red-700">Protestos:</span>
+                  <span className="font-semibold text-red-900">
+                    {dadoMaisRecente.protestos} ({formatarValor(dadoMaisRecente?.valor_protestos ?? 0)})
+                  </span>
+                </div>
               )}
               {dadoMaisRecente.acoes_judiciais > 0 && (
                 <div className="flex justify-between">
                   <span className="text-red-700">Ações Judiciais:</span>
                   <span className="font-semibold text-red-900">
-                    {dadoMaisRecente.acoes_judiciais} ({formatarValor(dadoMaisRecente?.valor_acoes_judiciais)})
+                    {dadoMaisRecente.acoes_judiciais} ({formatarValor(dadoMaisRecente?.valor_acoes_judiciais ?? 0)})
                   </span>
                 </div>
               )}
@@ -167,7 +148,7 @@ export default function CardDadosSerasa({ tipoEntidade, entidadeId }) {
             </div>
             <div className="flex justify-between">
               <span className="text-slate-600">Valor Pendências:</span>
-              <span className="font-medium text-slate-900">{formatarValor(dadoMaisRecente?.valor_pendencias)}</span>
+              <span className="font-medium text-slate-900">{formatarValor(dadoMaisRecente?.valor_pendencias ?? 0)}</span>
             </div>
           </div>
         </div>
