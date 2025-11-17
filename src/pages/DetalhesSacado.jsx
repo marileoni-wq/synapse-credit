@@ -1,3 +1,4 @@
+
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -48,7 +49,7 @@ export default function DetalhesSacado() {
   const [searchParams] = useSearchParams();
   const sacadoId = searchParams.get("id");
 
-  const { data: sacadoRaw, isLoading } = useQuery({
+  const { data: sacadoRaw, isLoading, isError } = useQuery({
     queryKey: ["sacado", sacadoId],
     queryFn: async () => {
       const sacados = await base44.entities.Sacado.list();
@@ -197,14 +198,6 @@ export default function DetalhesSacado() {
       .slice(0, 5);
   }, [titulos]);
 
-  if (!sacadoId) {
-    return (
-      <div className="p-8 bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50 min-h-screen">
-        <p className="text-slate-400">ID do sacado não fornecido</p>
-      </div>
-    );
-  }
-
   if (isLoading) {
     return (
       <div className="p-8 bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50 min-h-screen flex items-center justify-center">
@@ -213,9 +206,14 @@ export default function DetalhesSacado() {
     );
   }
 
-  if (!sacado) {
+  if (!sacado || isError) {
     return (
       <div className="p-8 bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50 min-h-screen">
+        <Link to={createPageUrl("Sacados")}>
+          <Button variant="outline" size="icon" className="mb-4">
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
+        </Link>
         <p className="text-slate-400">Sacado não encontrado</p>
       </div>
     );
@@ -254,25 +252,27 @@ export default function DetalhesSacado() {
           </Badge>
         </div>
 
-        <Link to={`${createPageUrl("DetalhesCedente")}?id=${sacado.cedente_id}`}>
-          <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
-            <CardContent className="p-5">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-md">
-                  <Building2 className="w-6 h-6 text-white" />
+        {sacado.cedente_id && (
+          <Link to={`${createPageUrl("DetalhesCedente")}?id=${sacado.cedente_id}`}>
+            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+              <CardContent className="p-5">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-md">
+                    <Building2 className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-slate-500 font-medium">
+                      Cedente vinculado
+                    </p>
+                    <p className="text-xl font-bold text-slate-900">
+                      {sacado.cedente_nome}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm text-slate-500 font-medium">
-                    Cedente vinculado
-                  </p>
-                  <p className="text-xl font-bold text-slate-900">
-                    {sacado.cedente_nome}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </Link>
+              </CardContent>
+            </Card>
+          </Link>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative">
