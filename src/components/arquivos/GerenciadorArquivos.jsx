@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -20,7 +21,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { formatarDataBR } from "@/components/utils/formatters";
@@ -252,7 +252,7 @@ export default function GerenciadorArquivos({ tipoEntidade, entidadeId, entidade
                           {arq.categoria}
                         </Badge>
                         <span className="text-xs text-slate-500">
-                          {formatarDataBR(arq.data_upload)}
+                          {arq.data_upload ? formatarDataBR(arq.data_upload) : 'Data não disponível'}
                         </span>
                         {arq.tamanho_bytes && (
                           <span className="text-xs text-slate-500">

@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -204,7 +205,7 @@ export default function TarefasCard({ tipoEntidade, entidadeId, entidadeNome }) 
                           {tarefa.data_vencimento && (
                             <div className="flex items-center gap-1">
                               <Calendar className="w-3 h-3" />
-                              {format(new Date(tarefa.data_vencimento), 'dd/MM/yyyy', { locale: ptBR })}
+                              {tarefa.data_vencimento ? format(new Date(tarefa.data_vencimento + 'T00:00:00'), 'dd/MM/yyyy', { locale: ptBR }) : ''}
                             </div>
                           )}
                           {tarefa.setor && (
@@ -246,7 +247,7 @@ export default function TarefasCard({ tipoEntidade, entidadeId, entidadeNome }) 
                           {tarefa.data_conclusao && (
                             <div className="flex items-center gap-1">
                               <Clock className="w-3 h-3" />
-                              Concluída em {format(new Date(tarefa.data_conclusao), 'dd/MM/yyyy', { locale: ptBR })}
+                              Concluída em {tarefa.data_conclusao ? format(new Date(tarefa.data_conclusao + 'T00:00:00'), 'dd/MM/yyyy', { locale: ptBR }) : ''}
                             </div>
                           )}
                         </div>

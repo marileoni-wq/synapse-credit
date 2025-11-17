@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -231,7 +232,7 @@ export default function NotasTimeline({ tipoEntidade, entidadeId, entidadeNome }
                           )}
                         </div>
                         <p className="text-xs text-slate-500 flex-shrink-0">
-                          {format(new Date(nota.created_date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                          {nota.created_date ? format(new Date(nota.created_date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : 'Data não disponível'}
                         </p>
                       </div>
                       <p className="text-slate-700 whitespace-pre-wrap">{nota.conteudo}</p>
