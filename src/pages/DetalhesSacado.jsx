@@ -1,4 +1,3 @@
-
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -30,7 +29,7 @@ import { calcularHealthSacado } from "@/components/utils/healthCalculator";
 import { formatarValor } from "@/components/utils/formatters";
 import NotasTimeline from "../components/comunicacao/NotasTimeline";
 import TarefasCard from "../components/comunicacao/TarefasCard";
-import CardDadosSerasa from "../components/serasa/CardDadosSerasa";
+// import CardDadosSerasa from "../components/serasa/CardDadosSerasa";
 import GerenciadorArquivos from "../components/arquivos/GerenciadorArquivos";
 
 const healthColors = {
@@ -578,8 +577,8 @@ export default function DetalhesSacado() {
           </Card>
         )}
 
-        {/* Dados Serasa */}
-        <CardDadosSerasa tipoEntidade="Sacado" entidadeId={sacadoId} />
+        {/* Dados Serasa - COMENTADO TEMPORARIAMENTE */}
+        {/* <CardDadosSerasa tipoEntidade="Sacado" entidadeId={sacadoId} /> */}
 
         {/* Gerenciador de Arquivos */}
         <GerenciadorArquivos 
