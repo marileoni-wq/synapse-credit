@@ -1,4 +1,3 @@
-
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -24,10 +23,10 @@ import { ptBR } from "date-fns/locale";
 import { recalcularValoresAberto } from "@/components/utils/recalcularValorAberto";
 import { calcularHealthSacado } from "@/components/utils/healthCalculator";
 import { formatarValor } from "@/components/utils/formatters";
-import NotasTimeline from "../components/comunicacao/NotasTimeline";
-import TarefasCard from "../components/comunicacao/TarefasCard";
 import CardDadosSerasa from "../components/serasa/CardDadosSerasa";
 import GerenciadorArquivos from "../components/arquivos/GerenciadorArquivos";
+import TarefasCard from "../components/comunicacao/TarefasCard";
+import NotasTimeline from "../components/comunicacao/NotasTimeline";
 
 const healthColors = {
   Saudável: "bg-emerald-500 text-white shadow-emerald-500/30",
@@ -44,6 +43,7 @@ const statusColors = {
 export default function DetalhesSacado() {
   const urlParams = new URLSearchParams(window.location.search);
   const sacadoId = urlParams.get("id");
+  const [health, setHealth] = React.useState("Atenção");
 
   const { data: sacadoRaw, isLoading } = useQuery({
     queryKey: ["sacado", sacadoId],
@@ -119,9 +119,12 @@ export default function DetalhesSacado() {
     };
   }, [interacoesRecentes, interacoesSacado]);
 
-  const health = React.useMemo(() => {
-    if (!sacado) return "Atenção";
-    return calcularHealthSacado(sacado, interacoesSacado);
+  React.useEffect(() => {
+    if (!sacado) return;
+    
+    calcularHealthSacado(sacado, interacoesSacado).then((resultado) => {
+      setHealth(resultado);
+    });
   }, [sacado, interacoesSacado]);
 
   if (isLoading) {
@@ -343,29 +346,13 @@ export default function DetalhesSacado() {
           </CardContent>
         </Card>
 
-        {/* Dados Serasa */}
         <CardDadosSerasa tipoEntidade="Sacado" entidadeId={sacadoId} />
 
-        {/* Gerenciador de Arquivos */}
         <GerenciadorArquivos 
           tipoEntidade="Sacado" 
           entidadeId={sacadoId} 
           entidadeNome={sacado.nome}
         />
-
-        {/* Comunicação Interna */}
-        <div className="grid md:grid-cols-2 gap-6">
-          <TarefasCard 
-            tipoEntidade="Sacado" 
-            entidadeId={sacadoId} 
-            entidadeNome={sacado.nome} 
-          />
-          <NotasTimeline 
-            tipoEntidade="Sacado" 
-            entidadeId={sacadoId} 
-            entidadeNome={sacado.nome} 
-          />
-        </div>
 
         <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
           <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
@@ -452,6 +439,19 @@ export default function DetalhesSacado() {
             )}
           </CardContent>
         </Card>
+
+        <div className="grid md:grid-cols-2 gap-6">
+          <TarefasCard 
+            tipoEntidade="Sacado" 
+            entidadeId={sacadoId} 
+            entidadeNome={sacado.nome} 
+          />
+          <NotasTimeline 
+            tipoEntidade="Sacado" 
+            entidadeId={sacadoId} 
+            entidadeNome={sacado.nome} 
+          />
+        </div>
 
         <div className="grid md:grid-cols-2 gap-6">
           <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
