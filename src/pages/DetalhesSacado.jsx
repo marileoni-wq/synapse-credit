@@ -49,11 +49,18 @@ export default function DetalhesSacado() {
   const [searchParams] = useSearchParams();
   const sacadoId = searchParams.get("id");
 
+  console.log("🔍 DEBUG - sacadoId:", sacadoId);
+  console.log("🔍 DEBUG - searchParams:", Object.fromEntries(searchParams.entries()));
+
   const { data: sacadoRaw, isLoading, isError } = useQuery({
     queryKey: ["sacado", sacadoId],
     queryFn: async () => {
+      console.log("🔍 DEBUG - Buscando sacado com ID:", sacadoId);
       const sacados = await base44.entities.Sacado.list();
-      return sacados.find((s) => s.id === sacadoId);
+      console.log("🔍 DEBUG - Total de sacados:", sacados.length);
+      const found = sacados.find((s) => s.id === sacadoId);
+      console.log("🔍 DEBUG - Sacado encontrado:", found);
+      return found;
     },
     enabled: !!sacadoId,
   });
@@ -89,6 +96,11 @@ export default function DetalhesSacado() {
     const recalculado = recalcularValoresAberto([sacadoRaw], titulos, "sacado");
     return recalculado[0];
   }, [sacadoRaw, titulos]);
+
+  console.log("🔍 DEBUG - isLoading:", isLoading);
+  console.log("🔍 DEBUG - isError:", isError);
+  console.log("🔍 DEBUG - sacadoRaw:", sacadoRaw);
+  console.log("🔍 DEBUG - sacado final:", sacado);
 
   const interacoesSacado = React.useMemo(
     () => interacoes.filter((i) => i.sacado_id === sacadoId),
@@ -214,7 +226,11 @@ export default function DetalhesSacado() {
             <ArrowLeft className="w-4 h-4" />
           </Button>
         </Link>
-        <p className="text-slate-400">Sacado não encontrado</p>
+        <div className="bg-red-50 border border-red-200 rounded-lg p-6">
+          <p className="text-red-800 font-semibold mb-2">Sacado não encontrado</p>
+          <p className="text-red-600 text-sm">ID buscado: {sacadoId || "nenhum ID fornecido"}</p>
+          <p className="text-red-600 text-sm mt-2">Abra o console do navegador (F12) para mais detalhes</p>
+        </div>
       </div>
     );
   }
@@ -444,8 +460,8 @@ export default function DetalhesSacado() {
                         <div className="text-right">
                           <p className="font-bold text-lg text-slate-900">{formatarValor(parcela.valor)}</p>
                           <Badge className={
-                            urgencia === 'atrasado' ? 'bg-red-500 text-white mt-2' :
-                            urgencia === 'urgente' ? 'bg-amber-500 text-white mt-2' :
+                            urgencia === 'atrasado' ? 'bg-red-500 text-white mt-2' : 
+                            urgencia === 'urgente' ? 'bg-amber-500 text-white mt-2' : 
                             'bg-blue-500 text-white mt-2'
                           }>
                             {parcela.diasAteVencer < 0 ? `${Math.abs(parcela.diasAteVencer)}d atrasado` : 
@@ -454,7 +470,7 @@ export default function DetalhesSacado() {
                           </Badge>
                         </div>
                       </div>
-                    </div>
+                    </Card>
                   );
                 })}
               </div>
