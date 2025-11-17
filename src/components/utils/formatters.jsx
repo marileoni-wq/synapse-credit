@@ -1,11 +1,23 @@
+
 // Formatação de valores monetários (padrão Brasil)
 export const formatarValor = (valor) => {
-  if (!valor && valor !== 0) return 'R$ 0,00';
-  const numero = typeof valor === 'string' ? parseFloat(valor) : valor;
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL'
-  }).format(numero);
+  if (valor === null || valor === undefined || valor === "") {
+    return "R$ 0,00";
+  }
+
+  const num =
+    typeof valor === "string"
+      ? Number(valor.replace(/\./g, "").replace(",", "."))
+      : valor;
+
+  const safeNumber = Number.isFinite(num) ? num : 0;
+
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(safeNumber);
 };
 
 // Formatação de números sem moeda
