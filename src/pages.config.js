@@ -20,6 +20,7 @@ import DetalhesSacado from './pages/DetalhesSacado';
 import MinhasTarefas from './pages/MinhasTarefas';
 import DashboardRelatorios from './pages/DashboardRelatorios';
 import UploadSerasa from './pages/UploadSerasa';
+import GerenciarParcelas from './pages/GerenciarParcelas';
 import __Layout from './Layout.jsx';
 
 
@@ -46,6 +47,7 @@ export const PAGES = {
     "MinhasTarefas": MinhasTarefas,
     "DashboardRelatorios": DashboardRelatorios,
     "UploadSerasa": UploadSerasa,
+    "GerenciarParcelas": GerenciarParcelas,
 }
 
 export const pagesConfig = {

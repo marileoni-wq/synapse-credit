@@ -1,0 +1,248 @@
+import React, { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Upload, FileText, CheckCircle, AlertCircle, Loader2, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { formatarValor, formatarDataBR } from "@/components/utils/formatters";
+
+export default function UploadParcelasIA({ tituloId, onSuccess }) {
+  const [uploading, setUploading] = useState(false);
+  const [extracting, setExtracting] = useState(false);
+  const [parcelasExtraidas, setParcelasExtraidas] = useState([]);
+  const [showPreview, setShowPreview] = useState(false);
+
+  const classificarParcelaAutomaticamente = (parcela) => {
+    const hoje = new Date();
+    const vencimento = new Date(parcela.data_vencimento);
+    
+    if (parcela.data_pagamento) {
+      return 'Paga';
+    }
+    
+    if (vencimento < hoje) {
+      return 'Em Atraso';
+    }
+    
+    return 'Aberta';
+  };
+
+  const calcularDiasAteVencimento = (dataVencimento) => {
+    const hoje = new Date();
+    const vencimento = new Date(dataVencimento);
+    const diffTime = vencimento - hoje;
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays;
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploading(true);
+    setShowPreview(false);
+
+    try {
+      // 1. Upload do arquivo
+      toast.info('Enviando arquivo...');
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+
+      // 2. Extrair dados com IA
+      setExtracting(true);
+      toast.info('IA analisando o arquivo e extraindo parcelas...');
+
+      const schema = {
+        type: "object",
+        properties: {
+          parcelas: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                numero_parcela: { type: "number" },
+                valor: { type: "number" },
+                data_vencimento: { type: "string", format: "date" },
+                data_pagamento: { type: "string", format: "date" }
+              }
+            }
+          }
+        }
+      };
+
+      const resultado = await base44.integrations.Core.ExtractDataFromUploadedFile({
+        file_url,
+        json_schema: schema
+      });
+
+      if (resultado.status === 'success' && resultado.output?.parcelas) {
+        // 3. Classificar automaticamente cada parcela
+        const parcelasClassificadas = resultado.output.parcelas.map(p => ({
+          ...p,
+          titulo_id: tituloId,
+          status: classificarParcelaAutomaticamente(p),
+          dias_ate_vencimento: calcularDiasAteVencimento(p.data_vencimento)
+        }));
+
+        setParcelasExtraidas(parcelasClassificadas);
+        setShowPreview(true);
+        toast.success(`${parcelasClassificadas.length} parcelas extraídas e classificadas!`);
+      } else {
+        toast.error(resultado.details || 'Erro ao extrair dados');
+      }
+    } catch (error) {
+      toast.error('Erro no processamento: ' + error.message);
+    } finally {
+      setUploading(false);
+      setExtracting(false);
+    }
+  };
+
+  const handleConfirmarImportacao = async () => {
+    try {
+      toast.info('Salvando parcelas...');
+      await base44.entities.Parcela.bulkCreate(parcelasExtraidas);
+      toast.success('Parcelas importadas com sucesso!');
+      setShowPreview(false);
+      setParcelasExtraidas([]);
+      if (onSuccess) onSuccess();
+    } catch (error) {
+      toast.error('Erro ao salvar parcelas');
+    }
+  };
+
+  const statusColors = {
+    'Aberta': 'bg-blue-100 text-blue-700',
+    'Paga': 'bg-green-100 text-green-700',
+    'Em Atraso': 'bg-red-100 text-red-700'
+  };
+
+  return (
+    <Card className="bg-white border-slate-200">
+      <CardHeader className="border-b border-slate-100">
+        <CardTitle className="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <Sparkles className="w-5 h-5 text-purple-600" />
+          Upload Inteligente de Parcelas
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="pt-6">
+        <div className="space-y-4">
+          <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+            <p className="text-sm text-purple-800 mb-2">
+              <strong>IA de Extração Automática:</strong>
+            </p>
+            <ul className="text-sm text-purple-700 space-y-1 list-disc list-inside">
+              <li>Faça upload de PDF, Excel ou imagem com dados das parcelas</li>
+              <li>A IA extrai automaticamente: número, valor, vencimento</li>
+              <li>Classificação automática: Em Atraso / Aberta / Paga</li>
+              <li>Revise antes de confirmar a importação</li>
+            </ul>
+          </div>
+
+          <input
+            type="file"
+            id="upload-parcelas-ia"
+            className="hidden"
+            accept=".pdf,.xlsx,.xls,.csv,.jpg,.jpeg,.png"
+            onChange={handleFileUpload}
+            disabled={uploading || extracting}
+          />
+
+          <label htmlFor="upload-parcelas-ia">
+            <Button
+              type="button"
+              className="w-full bg-purple-600 hover:bg-purple-700"
+              disabled={uploading || extracting}
+              asChild
+            >
+              <span>
+                {uploading || extracting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    {extracting ? 'IA analisando...' : 'Enviando arquivo...'}
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-4 h-4 mr-2" />
+                    Selecionar Arquivo
+                  </>
+                )}
+              </span>
+            </Button>
+          </label>
+
+          {showPreview && parcelasExtraidas.length > 0 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-slate-900">
+                  Preview: {parcelasExtraidas.length} parcelas encontradas
+                </h3>
+                <Badge className="bg-purple-100 text-purple-700">
+                  <Sparkles className="w-3 h-3 mr-1" />
+                  Classificadas pela IA
+                </Badge>
+              </div>
+
+              <div className="max-h-96 overflow-y-auto space-y-2">
+                {parcelasExtraidas.map((parcela, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <span className="text-purple-700 font-bold">{parcela.numero_parcela}</span>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-slate-900">{formatarValor(parcela.valor)}</p>
+                        <p className="text-sm text-slate-600">
+                          Vencimento: {formatarDataBR(parcela.data_vencimento)}
+                        </p>
+                        {parcela.data_pagamento && (
+                          <p className="text-sm text-green-600">
+                            Pago em: {formatarDataBR(parcela.data_pagamento)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge className={statusColors[parcela.status]}>
+                        {parcela.status}
+                      </Badge>
+                      {parcela.status === 'Em Atraso' && (
+                        <AlertCircle className="w-4 h-4 text-red-600" />
+                      )}
+                      {parcela.status === 'Paga' && (
+                        <CheckCircle className="w-4 h-4 text-green-600" />
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowPreview(false);
+                    setParcelasExtraidas([]);
+                  }}
+                  className="flex-1"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  onClick={handleConfirmarImportacao}
+                  className="flex-1 bg-green-600 hover:bg-green-700"
+                >
+                  <CheckCircle className="w-4 h-4 mr-2" />
+                  Confirmar Importação
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
