@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -23,6 +22,7 @@ import InputValor from "@/components/ui/InputValor";
 import UploadTitulos from "../components/upload/UploadTitulos";
 import UploadPDFTitulo from "../components/upload/UploadPDFTitulo";
 import CadastrarSacadoModal from "../components/titulos/CadastrarSacadoModal";
+import UploadParcelasIA from "../components/parcelas/UploadParcelasIA";
 
 export default function CadastrarTitulo() {
   const navigate = useNavigate();
@@ -35,6 +35,8 @@ export default function CadastrarTitulo() {
   const [dataEmissao, setDataEmissao] = useState('');
   const [dataVencimento, setDataVencimento] = useState('');
   const [showCadastroSacado, setShowCadastroSacado] = useState(false);
+  const [tituloCriado, setTituloCriado] = useState(null);
+  const [showUploadParcelas, setShowUploadParcelas] = useState(false);
 
   const { data: cedentes = [] } = useQuery({
     queryKey: ['cedentes'],
@@ -98,13 +100,14 @@ export default function CadastrarTitulo() {
 
       return titulo;
     },
-    onSuccess: () => {
+    onSuccess: (titulo) => {
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
       queryClient.invalidateQueries({ queryKey: ['alertas'] });
       toast.success('Título cadastrado com sucesso!');
-      navigate(createPageUrl('Titulos'));
+      setTituloCriado(titulo);
+      setShowUploadParcelas(true);
     },
     onError: () => {
       toast.error('Erro ao cadastrar título');
@@ -364,6 +367,37 @@ export default function CadastrarTitulo() {
                 </Button>
               </div>
             </form>
+
+            {showUploadParcelas && tituloCriado && (
+              <Card className="bg-white border-slate-200 mt-6">
+                <CardHeader className="border-b border-slate-100">
+                  <CardTitle className="text-lg font-bold text-slate-900">
+                    Cadastrar Parcelas do Título
+                  </CardTitle>
+                  <p className="text-sm text-slate-600 mt-1">
+                    Título <strong>{tituloCriado.numero_titulo}</strong> criado com sucesso! 
+                    Agora você pode adicionar as parcelas usando IA.
+                  </p>
+                </CardHeader>
+                <CardContent className="pt-6">
+                  <UploadParcelasIA 
+                    tituloId={tituloCriado.id}
+                    onSuccess={() => {
+                      toast.success('Parcelas cadastradas! Redirecionando...');
+                      setTimeout(() => navigate(createPageUrl('Titulos')), 1500);
+                    }}
+                  />
+                  <div className="mt-4 flex justify-end">
+                    <Button
+                      variant="outline"
+                      onClick={() => navigate(createPageUrl('Titulos'))}
+                    >
+                      Pular e ir para Títulos
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </TabsContent>
 
           <TabsContent value="pdf">
