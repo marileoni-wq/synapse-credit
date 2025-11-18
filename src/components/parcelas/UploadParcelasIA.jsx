@@ -17,7 +17,26 @@ export default function UploadParcelasIA({ tituloId, onSuccess }) {
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
     
-    const vencimento = new Date(parcela.data_vencimento + 'T00:00:00');
+    // Lidar com diferentes formatos de data
+    let vencimento;
+    const dataVencimento = parcela.data_vencimento;
+    
+    // Tentar formato YYYY-MM-DD
+    if (dataVencimento.includes('-')) {
+      vencimento = new Date(dataVencimento + 'T00:00:00');
+    } 
+    // Tentar formato DD/MM/YYYY
+    else if (dataVencimento.includes('/')) {
+      const partes = dataVencimento.split('/');
+      if (partes.length === 3) {
+        // Assumir DD/MM/YYYY e converter para YYYY-MM-DD
+        const [dia, mes, ano] = partes;
+        vencimento = new Date(`${ano}-${mes}-${dia}T00:00:00`);
+      }
+    } else {
+      vencimento = new Date(dataVencimento);
+    }
+    
     vencimento.setHours(0, 0, 0, 0);
     
     if (parcela.data_pagamento) {
