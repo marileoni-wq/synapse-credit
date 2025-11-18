@@ -85,25 +85,6 @@ export default function CadastrarSacado() {
     });
   };
 
-  const podeEditar = user?.setor === 'CS' || user?.setor === 'Operacional' || user?.is_admin;
-
-  if (!podeEditar) {
-    return (
-      <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
-        <div className="max-w-4xl mx-auto text-center py-12">
-          <Shield className="w-16 h-16 text-slate-400 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-slate-900 mb-2">Acesso Restrito</h1>
-          <p className="text-slate-600 mb-4">
-            Cadastro de sacados disponível apenas para CS e Operacional.
-          </p>
-          <Button onClick={() => navigate(createPageUrl('Sacados'))}>
-            Voltar para Sacados
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
       <div className="max-w-4xl mx-auto space-y-6">
