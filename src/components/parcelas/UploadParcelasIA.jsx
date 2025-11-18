@@ -15,7 +15,10 @@ export default function UploadParcelasIA({ tituloId, onSuccess }) {
 
   const classificarParcelaAutomaticamente = (parcela) => {
     const hoje = new Date();
-    const vencimento = new Date(parcela.data_vencimento);
+    hoje.setHours(0, 0, 0, 0);
+    
+    const vencimento = new Date(parcela.data_vencimento + 'T00:00:00');
+    vencimento.setHours(0, 0, 0, 0);
     
     if (parcela.data_pagamento) {
       return 'Paga';
