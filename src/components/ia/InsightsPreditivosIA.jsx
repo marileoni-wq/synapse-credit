@@ -292,21 +292,36 @@ Transforme dados operacionais em insights FÁCEIS DE ENTENDER e AÇÕES PRÁTICA
         </Card>
       </div>
 
-      {/* Oportunidades */}
-      <Card className="border-0 shadow-lg bg-white">
-        <CardContent className="p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <Target className="w-5 h-5 text-green-600" />
-            <h4 className="font-semibold text-slate-900">Oportunidades de Otimização</h4>
+      {/* Oportunidades - MAIS ATRATIVO */}
+      <Card className="border-0 shadow-xl bg-gradient-to-br from-green-50 to-emerald-50 hover:shadow-2xl transition-all duration-300">
+        <CardContent className="p-6">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl flex items-center justify-center shadow-lg">
+              <Target className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h4 className="font-bold text-slate-900 text-xl">Oportunidades de Otimização</h4>
+              <p className="text-sm text-slate-600">Ações práticas para melhorar resultados</p>
+            </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {insights.oportunidades.map((o, idx) => (
-              <div key={idx} className="p-4 bg-green-50 rounded-lg border border-green-200">
-                <p className="text-sm font-semibold text-slate-900 mb-2">{o.descricao}</p>
-                <p className="text-xs text-green-700 mb-2">Potencial: {o.potencial}</p>
-                <div className="pt-2 border-t border-green-200">
-                  <p className="text-xs text-slate-600">
-                    <span className="font-semibold">Ação:</span> {o.acao_sugerida}
+              <div key={idx} className="p-5 bg-white rounded-xl border-2 border-green-200 hover:border-green-400 shadow-md hover:shadow-lg transition-all group">
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="w-8 h-8 bg-green-500 rounded-lg flex items-center justify-center">
+                    <span className="text-white font-bold">{idx + 1}</span>
+                  </div>
+                  <Badge className="bg-green-100 text-green-700 font-semibold">
+                    Oportunidade
+                  </Badge>
+                </div>
+                <p className="text-sm font-bold text-slate-900 mb-2 leading-snug">{o.descricao}</p>
+                <p className="text-xs text-green-700 font-semibold mb-3 bg-green-50 rounded px-2 py-1 inline-block">
+                  💰 Potencial: {o.potencial}
+                </p>
+                <div className="pt-3 border-t-2 border-green-100">
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    <span className="font-bold text-green-600">→ Ação:</span> {o.acao_sugerida}
                   </p>
                 </div>
               </div>
