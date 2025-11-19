@@ -26,6 +26,7 @@ export default function CadastrarCedente() {
 
   const [nome, setNome] = useState('');
   const [documento, setDocumento] = useState('');
+  const [segmentoCedente, setSegmentoCedente] = useState('');
   const [limiteCredito, setLimiteCredito] = useState(0);
   const [emailContato, setEmailContato] = useState('');
   const [telefoneContato, setTelefoneContato] = useState('');
@@ -53,9 +54,15 @@ export default function CadastrarCedente() {
       return;
     }
 
+    if (!segmentoCedente) {
+      toast.error('Segmento do Cedente é obrigatório');
+      return;
+    }
+
     criarCedenteMutation.mutate({
       nome,
       documento,
+      segmento_cedente: segmentoCedente,
       limite_credito: limiteCredito || 0,
       email_contato: emailContato || null,
       telefone_contato: telefoneContato.replace(/\D/g, ''),
@@ -125,6 +132,29 @@ export default function CadastrarCedente() {
                 </div>
               </div>
 
+              <div>
+                <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                  Segmento do Cedente
+                  <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
+                </Label>
+                <Select value={segmentoCedente} onValueChange={setSegmentoCedente}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione o segmento de atividade" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Fabricante">Fabricante</SelectItem>
+                    <SelectItem value="Distribuidor">Distribuidor</SelectItem>
+                    <SelectItem value="Serviço">Serviço</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-slate-500 mt-1">
+                  {segmentoCedente === 'Fabricante' && '🏭 Produz bens físicos. Maior previsibilidade de faturamento.'}
+                  {segmentoCedente === 'Distribuidor' && '📦 Compra e revende produtos. Risco e margem intermediários.'}
+                  {segmentoCedente === 'Serviço' && '🔧 Presta serviços. Mais sensível a cancelamentos de notas.'}
+                  {!segmentoCedente && 'Tipo de atividade econômica principal do cedente'}
+                </p>
+              </div>
+
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
                   <Label className="text-sm font-semibold text-slate-700 mb-2">E-mail de Contato</Label>
@@ -184,7 +214,7 @@ export default function CadastrarCedente() {
 
           <div className="flex gap-3">
             <Button type="button" variant="outline" onClick={() => navigate(createPageUrl('Cedentes'))} className="flex-1">Cancelar</Button>
-            <Button type="submit" disabled={!nome || criarCedenteMutation.isPending} className="flex-1 bg-blue-600 hover:bg-blue-700">
+            <Button type="submit" disabled={!nome || !segmentoCedente || criarCedenteMutation.isPending} className="flex-1 bg-blue-600 hover:bg-blue-700">
               {criarCedenteMutation.isPending ? 'Salvando...' : (<><Save className="w-4 h-4 mr-2" />Cadastrar Cedente</>)}
             </Button>
           </div>
