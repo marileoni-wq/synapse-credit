@@ -271,6 +271,8 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
         dados={dadosParaIA}
         filtros={filtros}
       />
+
+      <AcoesRecomendadas acoes={acoesRecomendadas} titulo="Ações Prioritárias" />
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white">
