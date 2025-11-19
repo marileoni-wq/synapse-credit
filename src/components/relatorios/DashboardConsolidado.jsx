@@ -244,11 +244,11 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
 
   const dadosParaIA = useMemo(() => ({
     resumo: {
-      cedentes_total: metricasCedentes.total,
-      cedentes_criticos: metricasCedentes.criticos,
-      cedentes_atencao: metricasCedentes.atencao,
-      sacados_total: metricasSacados.total,
-      sacados_criticos: metricasSacados.criticos,
+      cedentes_total: metricasCedentes.totalCedentes,
+      cedentes_criticos: metricasCedentes.cedentesCriticos,
+      cedentes_atencao: metricasCedentes.cedentesAtencao,
+      sacados_total: metricasSacados.totalSacados,
+      sacados_criticos: metricasSacados.sacadosCriticos,
       valor_aberto_total: metricasTitulos.valorAberto,
       taxa_inadimplencia: metricasTitulos.taxaInadimplencia,
       alertas_ativos: kpis.alertasAtivos,
@@ -260,8 +260,8 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
       atrito: c.atrito,
       health: c.health
     })),
-    distribuicao_health: dadosPizzaCedentes
-  }), [metricasCedentes, metricasSacados, metricasTitulos, kpis, topCedentesRisco, dadosPizzaCedentes]);
+    distribuicao_health: distribuicaoHealth
+  }), [metricasCedentes, metricasSacados, metricasTitulos, kpis, topCedentesRisco, distribuicaoHealth]);
 
   return (
     <div className="space-y-6">
