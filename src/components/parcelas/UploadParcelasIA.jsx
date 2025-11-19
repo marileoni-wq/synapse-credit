@@ -346,6 +346,9 @@ export default function UploadParcelasIA({ tituloId, onSuccess }) {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-xs text-purple-600 border-purple-300">
+                        IA
+                      </Badge>
                       <Badge className={statusColors[parcela.status]}>
                         {parcela.status}
                       </Badge>
@@ -355,6 +358,49 @@ export default function UploadParcelasIA({ tituloId, onSuccess }) {
                       {parcela.status === 'Paga' && (
                         <CheckCircle className="w-4 h-4 text-green-600" />
                       )}
+                    </div>
+                  </div>
+                ))}
+                {parcelasManuais.map((parcela, idx) => (
+                  <div
+                    key={`manual-${idx}`}
+                    className="p-3 bg-orange-50 rounded-lg border border-orange-200 flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+                        <span className="text-orange-700 font-bold">{parcela.numero_parcela}</span>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-slate-900">{formatarValor(parcela.valor)}</p>
+                        <p className="text-sm text-slate-600">
+                          Vencimento: {formatarDataBR(parcela.data_vencimento)}
+                        </p>
+                        {parcela.data_pagamento && (
+                          <p className="text-sm text-green-600">
+                            Pago em: {formatarDataBR(parcela.data_pagamento)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-xs text-orange-600 border-orange-300">
+                        Manual
+                      </Badge>
+                      <Badge className={statusColors[parcela.status]}>
+                        {parcela.status}
+                      </Badge>
+                      {parcela.status === 'Em Atraso' && (
+                        <AlertCircle className="w-4 h-4 text-red-600" />
+                      )}
+                      {parcela.status === 'Paga' && (
+                        <CheckCircle className="w-4 h-4 text-green-600" />
+                      )}
+                      <button
+                        onClick={() => setParcelasManuais(parcelasManuais.filter((_, i) => i !== idx))}
+                        className="p-1 hover:bg-orange-200 rounded"
+                      >
+                        <X className="w-4 h-4 text-orange-600" />
+                      </button>
                     </div>
                   </div>
                 ))}
