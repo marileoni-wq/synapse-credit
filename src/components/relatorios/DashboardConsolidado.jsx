@@ -4,6 +4,8 @@ import { TrendingUp, Users, Building2, AlertTriangle, DollarSign, MessageSquare,
 import { formatarValor } from "@/components/utils/formatters";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { calcularMetricasCedentes, calcularMetricasSacados, calcularMetricasTitulos } from "@/components/utils/metricasUnificadas";
+import AcoesRecomendadas from "@/components/dashboard/AcoesRecomendadas";
+import { createPageUrl } from "@/utils";
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
@@ -74,8 +76,133 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
       }));
   }, [metricasCedentes.cedentesEnriquecidos]);
 
+  const acoesRecomendadas = useMemo(() => {
+    const acoes = [];
+
+    // Alertas críticos - limites bloqueados
+    if (kpis.limitesBloqueados > 0) {
+      acoes.push({
+        prioridade: 'Urgente',
+        categoria: 'Crédito',
+        icone: 'alerta',
+        titulo: `${kpis.limitesBloqueados} cedente(s) com limite bloqueado`,
+        descricao: 'Estes cedentes não podem operar. Ação imediata necessária para revisar situação e desbloquear ou ajustar limites.',
+        acoes: [
+          { label: 'Ver Cedentes', url: createPageUrl('Cedentes') }
+        ]
+      });
+    }
+
+    // Taxa de inadimplência alta
+    if (kpis.taxaInadimplencia > 15) {
+      acoes.push({
+        prioridade: 'Alta',
+        categoria: 'Cobrança',
+        icone: 'alerta',
+        titulo: `Taxa de inadimplência em ${kpis.taxaInadimplencia.toFixed(1)}%`,
+        descricao: 'Taxa acima do ideal. Revisar títulos atrasados e intensificar ações de cobrança.',
+        detalhes: [
+          `${kpis.titulosAtrasados} títulos atrasados`,
+          `${formatarValor(kpis.valorEmAberto)} em aberto`
+        ],
+        acoes: [
+          { label: 'Ver Títulos', url: createPageUrl('Titulos') },
+          { label: 'Registrar Cobrança', url: createPageUrl('NovaInteracao') }
+        ]
+      });
+    }
+
+    // Cedentes críticos
+    if (kpis.cedentesCriticos > 0) {
+      acoes.push({
+        prioridade: kpis.cedentesCriticos >= 3 ? 'Alta' : 'Média',
+        categoria: 'Relacionamento',
+        icone: 'cliente',
+        titulo: `${kpis.cedentesCriticos} cedente(s) em situação crítica`,
+        descricao: 'Cedentes com health crítico requerem atenção prioritária. Considerar reunião executiva ou visita em loco.',
+        detalhes: [
+          `${kpis.percCedentesCriticos.toFixed(0)}% da carteira`,
+          `${formatarValor(kpis.exposicaoCritica)} de exposição`
+        ],
+        acoes: [
+          { label: 'Ver Cedentes Críticos', url: createPageUrl('Cedentes') },
+          { label: 'Agendar Visita', url: createPageUrl('VisitasEmLoco') }
+        ]
+      });
+    }
+
+    // Interações críticas
+    if (kpis.interacoesCriticas > 5) {
+      acoes.push({
+        prioridade: 'Alta',
+        categoria: 'CS',
+        icone: 'contato',
+        titulo: `${kpis.interacoesCriticas} interações críticas registradas`,
+        descricao: 'Alto volume de interações críticas indica tensão no relacionamento. Revisar casos e criar planos de ação.',
+        acoes: [
+          { label: 'Ver Interações', url: createPageUrl('ListaInteracoes') },
+          { label: 'Gerar Alertas', url: createPageUrl('Alertas') }
+        ]
+      });
+    }
+
+    // Sacados críticos
+    if (kpis.sacadosCriticos > kpis.totalSacados * 0.2) {
+      acoes.push({
+        prioridade: 'Média',
+        categoria: 'Risco',
+        icone: 'cliente',
+        titulo: `${kpis.sacadosCriticos} sacado(s) crítico(s)`,
+        descricao: 'Mais de 20% dos sacados estão críticos. Revisar concentração de risco e considerar limites por sacado.',
+        detalhes: [
+          `${kpis.percSacadosCriticos.toFixed(0)}% do total`,
+        ],
+        acoes: [
+          { label: 'Ver Sacados', url: createPageUrl('Sacados') }
+        ]
+      });
+    }
+
+    // Tarefas pendentes
+    if (kpis.tarefasPendentes > 10) {
+      acoes.push({
+        prioridade: 'Média',
+        categoria: 'Operacional',
+        icone: 'pendencia',
+        titulo: `${kpis.tarefasPendentes} tarefas pendentes`,
+        descricao: 'Alto volume de tarefas pendentes pode indicar gargalo operacional.',
+        acoes: [
+          { label: 'Ver Tarefas', url: createPageUrl('MinhasTarefas') }
+        ]
+      });
+    }
+
+    // Se não há ações críticas, mostrar oportunidades
+    if (acoes.length === 0) {
+      if (kpis.taxaInadimplencia < 5) {
+        acoes.push({
+          prioridade: 'Baixa',
+          categoria: 'Oportunidade',
+          icone: 'oportunidade',
+          titulo: 'Carteira com performance saudável',
+          descricao: 'Taxa de inadimplência baixa e poucos cedentes críticos. Momento ideal para expansão controlada.',
+          acoes: [
+            { label: 'Cadastrar Cedente', url: createPageUrl('CadastrarCedente') }
+          ]
+        });
+      }
+    }
+
+    return acoes.sort((a, b) => {
+      const ordem = { 'Urgente': 0, 'Alta': 1, 'Média': 2, 'Baixa': 3 };
+      return ordem[a.prioridade] - ordem[b.prioridade];
+    });
+  }, [kpis, metricasCedentes]);
+
   return (
     <div className="space-y-6">
+      <AcoesRecomendadas acoes={acoesRecomendadas} />
+      
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white">
           <CardContent className="p-6">

@@ -1,9 +1,10 @@
-
 import React, { useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { MessageSquare, CheckSquare, Clock, TrendingUp, Users } from "lucide-react";
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { calcularEficienciaOperacional } from "@/components/utils/metricasUnificadas";
+import AcoesRecomendadas from "@/components/dashboard/AcoesRecomendadas";
+import { createPageUrl } from "@/utils";
 
 export default function RelatorioComunicacaoInterna({ notas, tarefas, cedentes, sacados, filtros }) {
   const eficiencia = useMemo(
@@ -110,8 +111,116 @@ export default function RelatorioComunicacaoInterna({ notas, tarefas, cedentes, 
     });
   }, [tarefas]);
 
+  const acoesComunicacao = useMemo(() => {
+    const acoes = [];
+
+    // Tarefas vencidas
+    if (metricas.tarefasVencidas > 0) {
+      acoes.push({
+        prioridade: metricas.tarefasVencidas > 5 ? 'Urgente' : 'Alta',
+        categoria: 'Pendências',
+        icone: 'pendencia',
+        titulo: `${metricas.tarefasVencidas} tarefa(s) vencida(s)`,
+        descricao: 'Tarefas vencidas podem impactar relacionamento e operação. Priorizar conclusão imediata.',
+        acoes: [
+          { label: 'Ver Tarefas Vencidas', url: createPageUrl('MinhasTarefas') }
+        ]
+      });
+    }
+
+    // Muitas tarefas pendentes
+    if (metricas.tarefasPendentes > 15) {
+      acoes.push({
+        prioridade: 'Alta',
+        categoria: 'Operacional',
+        icone: 'pendencia',
+        titulo: `${metricas.tarefasPendentes} tarefa(s) pendente(s)`,
+        descricao: 'Alto volume de tarefas pendentes pode indicar gargalo operacional ou falta de priorização.',
+        acoes: [
+          { label: 'Priorizar Tarefas', url: createPageUrl('MinhasTarefas') }
+        ]
+      });
+    }
+
+    // Taxa de conclusão baixa
+    if (metricas.taxaConclusao < 60) {
+      acoes.push({
+        prioridade: 'Média',
+        categoria: 'Eficiência',
+        icone: 'alerta',
+        titulo: `Taxa de conclusão em ${metricas.taxaConclusao.toFixed(0)}%`,
+        descricao: 'Taxa de conclusão abaixo do ideal. Revisar processos e redistribuir tarefas se necessário.',
+        acoes: [
+          { label: 'Análise de Eficiência', url: createPageUrl('MinhasTarefas') }
+        ]
+      });
+    }
+
+    // Tempo médio alto
+    if (metricas.tempoMedioConclusao > 10) {
+      acoes.push({
+        prioridade: 'Média',
+        categoria: 'Agilidade',
+        icone: 'pendencia',
+        titulo: `Tempo médio de ${metricas.tempoMedioConclusao.toFixed(0)} dias`,
+        descricao: 'Tempo médio elevado para conclusão de tarefas. Simplificar processos ou aumentar recursos.',
+        acoes: [
+          { label: 'Otimizar Processos', url: createPageUrl('MinhasTarefas') }
+        ]
+      });
+    }
+
+    // Poucas notas recentes
+    if (metricas.notasRecentes < 5 && metricas.totalNotas > 0) {
+      acoes.push({
+        prioridade: 'Baixa',
+        categoria: 'Comunicação',
+        icone: 'documento',
+        titulo: 'Baixo volume de notas recentes',
+        descricao: 'Poucas notas nos últimos 30 dias pode indicar falta de documentação de interações importantes.',
+        acoes: [
+          { label: 'Documentar Interações', url: createPageUrl('Cedentes') }
+        ]
+      });
+    }
+
+    // Eficiência por setor desbalanceada
+    const setorComBaixaEficiencia = efetividadePorSetor.find(s => s.total > 5 && s.taxa < 50);
+    if (setorComBaixaEficiencia) {
+      acoes.push({
+        prioridade: 'Média',
+        categoria: 'Setorial',
+        icone: 'alerta',
+        titulo: `Setor ${setorComBaixaEficiencia.setor} com baixa eficiência`,
+        descricao: `Taxa de conclusão em ${setorComBaixaEficiencia.taxa.toFixed(0)}%. Revisar alocação de recursos neste setor.`,
+        acoes: [
+          { label: 'Análise Setorial', url: createPageUrl('MinhasTarefas') }
+        ]
+      });
+    }
+
+    // Oportunidade - alta eficiência
+    if (metricas.taxaConclusao > 80 && metricas.tarefasVencidas === 0) {
+      acoes.push({
+        prioridade: 'Baixa',
+        categoria: 'Reconhecimento',
+        icone: 'oportunidade',
+        titulo: 'Excelente eficiência operacional',
+        descricao: 'Alta taxa de conclusão e nenhuma tarefa vencida. Time operando com excelência.',
+        acoes: []
+      });
+    }
+
+    return acoes.sort((a, b) => {
+      const ordem = { 'Urgente': 0, 'Alta': 1, 'Média': 2, 'Baixa': 3 };
+      return ordem[a.prioridade] - ordem[b.prioridade];
+    });
+  }, [metricas, efetividadePorSetor]);
+
   return (
     <div className="space-y-6">
+      <AcoesRecomendadas acoes={acoesComunicacao} titulo="Ações Operacionais" />
+      
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <Card className="border-0 shadow-xl bg-gradient-to-br from-purple-600 to-purple-700 text-white">
           <CardContent className="p-6">

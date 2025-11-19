@@ -1,10 +1,11 @@
-
 import React, { useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { TrendingUp, TrendingDown, DollarSign, AlertTriangle, Lock } from "lucide-react";
 import { formatarValor } from "@/components/utils/formatters";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { calcularTendenciasTemporais, calcularMetricasCedentes } from "@/components/utils/metricasUnificadas";
+import AcoesRecomendadas from "@/components/dashboard/AcoesRecomendadas";
+import { createPageUrl } from "@/utils";
 
 export default function RelatorioTendenciasCredito({ cedentes, sacados, titulos, interacoes, alertas, filtros }) {
   const metricasCedentes = useMemo(
@@ -55,8 +56,119 @@ export default function RelatorioTendenciasCredito({ cedentes, sacados, titulos,
       }));
   }, [metricasCedentes.cedentesEnriquecidos]);
 
+  const acoesTendencias = useMemo(() => {
+    const acoes = [];
+
+    // Taxa de inadimplência crescente
+    if (metricas.taxaInadimplenciaAtual > 10) {
+      const tendencia = tendenciasTemporais.length >= 2 
+        ? tendenciasTemporais[tendenciasTemporais.length - 1].taxaInadimplencia - tendenciasTemporais[0].taxaInadimplencia
+        : 0;
+
+      acoes.push({
+        prioridade: tendencia > 0 ? 'Alta' : 'Média',
+        categoria: 'Tendência',
+        icone: 'alerta',
+        titulo: `Taxa de inadimplência em ${metricas.taxaInadimplenciaAtual.toFixed(1)}%`,
+        descricao: tendencia > 0 
+          ? 'Tendência de crescimento. Intensificar ações de cobrança e revisar política de crédito.'
+          : 'Taxa elevada mas estável. Manter acompanhamento próximo.',
+        acoes: [
+          { label: 'Ver Títulos Atrasados', url: createPageUrl('Titulos') },
+          { label: 'Análise Preditiva', url: createPageUrl('Dashboard') }
+        ]
+      });
+    }
+
+    // Crescimento da carteira
+    if (Math.abs(metricas.crescimentoCarteira) > 20) {
+      acoes.push({
+        prioridade: metricas.crescimentoCarteira < -20 ? 'Alta' : 'Média',
+        categoria: 'Carteira',
+        icone: metricas.crescimentoCarteira > 0 ? 'oportunidade' : 'alerta',
+        titulo: metricas.crescimentoCarteira > 0 
+          ? `Crescimento de ${metricas.crescimentoCarteira.toFixed(1)}% vs 6 meses`
+          : `Redução de ${Math.abs(metricas.crescimentoCarteira).toFixed(1)}% vs 6 meses`,
+        descricao: metricas.crescimentoCarteira > 0
+          ? 'Crescimento significativo da carteira. Garantir que estrutura de cobrança e CS acompanhe expansão.'
+          : 'Redução significativa da carteira. Investigar causas e criar plano de reversão.',
+        acoes: [
+          { label: 'Análise Detalhada', url: createPageUrl('DashboardRelacionamento') }
+        ]
+      });
+    }
+
+    // Exposição crítica alta
+    if (metricas.exposicaoCritica > metricas.totalValorAberto * 0.3) {
+      acoes.push({
+        prioridade: 'Alta',
+        categoria: 'Risco',
+        icone: 'alerta',
+        titulo: 'Concentração crítica de exposição',
+        descricao: `${formatarValor(metricas.exposicaoCritica)} em cedentes críticos representa mais de 30% da carteira.`,
+        detalhes: [
+          `${metricas.cedentesCriticos} cedentes críticos`
+        ],
+        acoes: [
+          { label: 'Revisar Limites', url: createPageUrl('Cedentes') },
+          { label: 'Agendar Visitas', url: createPageUrl('VisitasEmLoco') }
+        ]
+      });
+    }
+
+    // Alertas de alta prioridade
+    if (metricas.alertasAlta > 5) {
+      acoes.push({
+        prioridade: 'Alta',
+        categoria: 'Alertas',
+        icone: 'alerta',
+        titulo: `${metricas.alertasAlta} alerta(s) de alta prioridade ativos`,
+        descricao: 'Volume elevado de alertas críticos requer atenção imediata.',
+        acoes: [
+          { label: 'Ver Alertas', url: createPageUrl('Alertas') }
+        ]
+      });
+    }
+
+    // Limites bloqueados
+    if (metricas.limitesBloqueados > 0) {
+      acoes.push({
+        prioridade: 'Urgente',
+        categoria: 'Crédito',
+        icone: 'alerta',
+        titulo: `${metricas.limitesBloqueados} limite(s) bloqueado(s)`,
+        descricao: 'Operações suspensas impedem crescimento e podem gerar churn.',
+        acoes: [
+          { label: 'Revisar Bloqueios', url: createPageUrl('Cedentes') }
+        ]
+      });
+    }
+
+    // Concentração em poucos cedentes
+    const top3Exposicao = concentracaoRisco.slice(0, 3).reduce((sum, c) => sum + c.exposicao, 0) * 1000;
+    if (top3Exposicao > metricas.totalValorAberto * 0.5) {
+      acoes.push({
+        prioridade: 'Média',
+        categoria: 'Concentração',
+        icone: 'alerta',
+        titulo: 'Alta concentração nos top 3 cedentes',
+        descricao: 'Mais de 50% da exposição em apenas 3 cedentes. Diversificar carteira reduz risco sistêmico.',
+        acoes: [
+          { label: 'Estratégia de Diversificação', url: createPageUrl('Cedentes') }
+        ]
+      });
+    }
+
+    return acoes.sort((a, b) => {
+      const ordem = { 'Urgente': 0, 'Alta': 1, 'Média': 2, 'Baixa': 3 };
+      return ordem[a.prioridade] - ordem[b.prioridade];
+    });
+  }, [metricas, tendenciasTemporais, concentracaoRisco]);
+
   return (
     <div className="space-y-6">
+      <AcoesRecomendadas acoes={acoesTendencias} titulo="Sinais e Tendências" />
+      
       <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
         <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white">
           <CardContent className="p-6">

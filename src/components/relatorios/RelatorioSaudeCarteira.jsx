@@ -1,9 +1,10 @@
-
 import React, { useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Activity, Users, TrendingUp, AlertTriangle, Lock } from "lucide-react";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { calcularMetricasCedentes, calcularMetricasSacados } from "@/components/utils/metricasUnificadas";
+import AcoesRecomendadas from "@/components/dashboard/AcoesRecomendadas";
+import { createPageUrl } from "@/utils";
 
 const COLORS = {
   'Saudável': '#10b981',
@@ -101,8 +102,118 @@ export default function RelatorioSaudeCarteira({ cedentes, sacados, interacoes, 
     return Object.entries(faixas).map(([name, value]) => ({ name, value }));
   }, [cedentesFiltrados]);
 
+  const acoesSaude = useMemo(() => {
+    const acoes = [];
+
+    // Cedentes críticos
+    if (healthMetrics.healthCedentes['Crítico'] > 0) {
+      const percentualCritico = (healthMetrics.healthCedentes['Crítico'] / healthMetrics.totalCedentes) * 100;
+      acoes.push({
+        prioridade: percentualCritico > 20 ? 'Urgente' : 'Alta',
+        categoria: 'Saúde',
+        icone: 'alerta',
+        titulo: `${healthMetrics.healthCedentes['Crítico']} cedente(s) em estado crítico`,
+        descricao: 'Cedentes críticos representam alto risco de churn e inadimplência. Ação imediata necessária.',
+        detalhes: [
+          `${percentualCritico.toFixed(0)}% da carteira`,
+          `Atrito médio: ${healthMetrics.atritorMedio.toFixed(0)}`
+        ],
+        acoes: [
+          { label: 'Ver Cedentes Críticos', url: createPageUrl('Cedentes') },
+          { label: 'Agendar Visita', url: createPageUrl('VisitasEmLoco') }
+        ]
+      });
+    }
+
+    // Limites bloqueados
+    if (healthMetrics.limitesBloqueados > 0) {
+      acoes.push({
+        prioridade: 'Urgente',
+        categoria: 'Crédito',
+        icone: 'alerta',
+        titulo: `${healthMetrics.limitesBloqueados} limite(s) bloqueado(s)`,
+        descricao: 'Cedentes bloqueados não podem operar. Revisar urgentemente para desbloquear ou ajustar.',
+        acoes: [
+          { label: 'Revisar Bloqueios', url: createPageUrl('Cedentes') }
+        ]
+      });
+    }
+
+    // Atrito alto
+    if (healthMetrics.atritorMedio > 60) {
+      acoes.push({
+        prioridade: 'Alta',
+        categoria: 'Relacionamento',
+        icone: 'contato',
+        titulo: 'Índice de atrito médio elevado',
+        descricao: `Atrito em ${healthMetrics.atritorMedio.toFixed(0)} indica tensão generalizada no relacionamento com cedentes.`,
+        acoes: [
+          { label: 'Analisar Interações', url: createPageUrl('ListaInteracoes') },
+          { label: 'Dashboard Relacionamento', url: createPageUrl('DashboardRelacionamento') }
+        ]
+      });
+    }
+
+    // Interações críticas vs positivas
+    if (healthMetrics.interacoesCriticasTotal > healthMetrics.interacoesPositivasTotal) {
+      acoes.push({
+        prioridade: 'Média',
+        categoria: 'CS',
+        icone: 'contato',
+        titulo: 'Mais interações críticas que positivas',
+        descricao: 'Desequilíbrio no relacionamento. Aumentar ações proativas e positivas com cedentes.',
+        detalhes: [
+          `${healthMetrics.interacoesCriticasTotal} críticas`,
+          `${healthMetrics.interacoesPositivasTotal} positivas`
+        ],
+        acoes: [
+          { label: 'Planejar Ações Positivas', url: createPageUrl('NovaInteracao') }
+        ]
+      });
+    }
+
+    // Sacados críticos
+    const percentualSacadosCriticos = (healthMetrics.healthSacados['Crítico'] / healthMetrics.totalSacados) * 100;
+    if (percentualSacadosCriticos > 25) {
+      acoes.push({
+        prioridade: 'Alta',
+        categoria: 'Risco',
+        icone: 'cliente',
+        titulo: `${healthMetrics.healthSacados['Crítico']} sacado(s) crítico(s)`,
+        descricao: 'Alto percentual de sacados críticos indica concentração de risco na carteira.',
+        detalhes: [
+          `${percentualSacadosCriticos.toFixed(0)}% do total`
+        ],
+        acoes: [
+          { label: 'Ver Sacados Críticos', url: createPageUrl('Sacados') }
+        ]
+      });
+    }
+
+    // Oportunidade - carteira saudável
+    if (healthMetrics.healthCedentes['Saudável'] > healthMetrics.totalCedentes * 0.7) {
+      acoes.push({
+        prioridade: 'Baixa',
+        categoria: 'Oportunidade',
+        icone: 'oportunidade',
+        titulo: 'Carteira predominantemente saudável',
+        descricao: 'Mais de 70% dos cedentes em estado saudável. Momento ideal para expansão e novas parcerias.',
+        acoes: [
+          { label: 'Cadastrar Novo Cedente', url: createPageUrl('CadastrarCedente') }
+        ]
+      });
+    }
+
+    return acoes.sort((a, b) => {
+      const ordem = { 'Urgente': 0, 'Alta': 1, 'Média': 2, 'Baixa': 3 };
+      return ordem[a.prioridade] - ordem[b.prioridade];
+    });
+  }, [healthMetrics, cedentesFiltrados]);
+
   return (
     <div className="space-y-6">
+      <AcoesRecomendadas acoes={acoesSaude} titulo="Ações de Saúde" />
+      
       <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
         <Card className="border-0 shadow-xl bg-gradient-to-br from-emerald-600 to-green-700 text-white">
           <CardContent className="p-6">

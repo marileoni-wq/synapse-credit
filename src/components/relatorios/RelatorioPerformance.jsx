@@ -4,6 +4,8 @@ import { TrendingUp, TrendingDown, Award, AlertCircle } from "lucide-react";
 import { formatarValor } from "@/components/utils/formatters";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { calcularScorePerformance } from "@/components/utils/metricasUnificadas";
+import AcoesRecomendadas from "@/components/dashboard/AcoesRecomendadas";
+import { createPageUrl } from "@/utils";
 
 export default function RelatorioPerformance({ cedentes, sacados, titulos, interacoes, filtros }) {
   const cedentesFiltrados = useMemo(() => {
@@ -57,8 +59,82 @@ export default function RelatorioPerformance({ cedentes, sacados, titulos, inter
     ? rankingCedentes.reduce((sum, c) => sum + c.scorePerformance, 0) / rankingCedentes.length
     : 0;
 
+  const acoesPerformance = useMemo(() => {
+    const acoes = [];
+
+    // Cedentes com baixa performance
+    const cedentesAbaixo50 = rankingCedentes.filter(c => c.scorePerformance < 50);
+    if (cedentesAbaixo50.length > 0) {
+      acoes.push({
+        prioridade: 'Alta',
+        categoria: 'Performance',
+        icone: 'alerta',
+        titulo: `${cedentesAbaixo50.length} cedente(s) com score abaixo de 50`,
+        descricao: 'Performance crítica. Estes cedentes precisam de intervenção urgente para evitar deterioração do relacionamento.',
+        detalhes: cedentesAbaixo50.slice(0, 3).map(c => c.nome),
+        acoes: [
+          { label: 'Ver Detalhes', url: createPageUrl('Cedentes') },
+          { label: 'Agendar Reunião', url: createPageUrl('NovaInteracao') }
+        ]
+      });
+    }
+
+    // Cedentes com limites bloqueados
+    const cedentesBloqueados = rankingCedentes.filter(c => c.limiteBloqueado);
+    if (cedentesBloqueados.length > 0) {
+      acoes.push({
+        prioridade: 'Urgente',
+        categoria: 'Crédito',
+        icone: 'alerta',
+        titulo: `${cedentesBloqueados.length} cedente(s) bloqueado(s)`,
+        descricao: 'Limites bloqueados impedem novas operações. Revisar situação e desbloquear se possível.',
+        acoes: [
+          { label: 'Revisar Limites', url: createPageUrl('Cedentes') }
+        ]
+      });
+    }
+
+    // Top performers - oportunidade de expansão
+    const topPerformers = rankingCedentes.filter(c => c.scorePerformance >= 80 && c.health === 'Saudável');
+    if (topPerformers.length > 0) {
+      acoes.push({
+        prioridade: 'Baixa',
+        categoria: 'Oportunidade',
+        icone: 'oportunidade',
+        titulo: `${topPerformers.length} cedente(s) com excelente performance`,
+        descricao: 'Cedentes saudáveis e com ótimo score. Considerar aumento de limite ou oferta de condições diferenciadas.',
+        detalhes: topPerformers.slice(0, 3).map(c => `${c.nome}: ${c.scorePerformance.toFixed(0)}`),
+        acoes: [
+          { label: 'Ver Top Performers', url: createPageUrl('Cedentes') }
+        ]
+      });
+    }
+
+    // Interações críticas
+    const cedentesComInteracoesCriticas = rankingCedentes.filter(c => c.interacoesCriticas > 3);
+    if (cedentesComInteracoesCriticas.length > 0) {
+      acoes.push({
+        prioridade: 'Alta',
+        categoria: 'Relacionamento',
+        icone: 'contato',
+        titulo: `${cedentesComInteracoesCriticas.length} cedente(s) com interações críticas`,
+        descricao: 'Alto volume de interações críticas indica problemas no relacionamento.',
+        acoes: [
+          { label: 'Ver Interações', url: createPageUrl('ListaInteracoes') }
+        ]
+      });
+    }
+
+    return acoes.sort((a, b) => {
+      const ordem = { 'Urgente': 0, 'Alta': 1, 'Média': 2, 'Baixa': 3 };
+      return ordem[a.prioridade] - ordem[b.prioridade];
+    });
+  }, [rankingCedentes]);
+
   return (
     <div className="space-y-6">
+      <AcoesRecomendadas acoes={acoesPerformance} titulo="Ações de Performance" />
+      
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="border-0 shadow-xl bg-gradient-to-br from-emerald-600 to-green-700 text-white">
           <CardContent className="p-6">
