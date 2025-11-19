@@ -13,7 +13,7 @@ export default function UploadParcelasIA({ tituloId, onSuccess }) {
   const [uploading, setUploading] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [parcelasExtraidas, setParcelasExtraidas] = useState([]);
-  const [parcelasMansuais, setParcelasManuais] = useState([]);
+  const [parcelasManuais, setParcelasManuais] = useState([]);
   const [showPreview, setShowPreview] = useState(false);
   const [showManualForm, setShowManualForm] = useState(false);
   const [parcelaManual, setParcelaManual] = useState({
