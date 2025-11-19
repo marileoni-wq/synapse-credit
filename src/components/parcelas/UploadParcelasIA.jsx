@@ -111,7 +111,8 @@ export default function UploadParcelasIA({ tituloId, onSuccess }) {
           ...p,
           titulo_id: tituloId,
           status: classificarParcelaAutomaticamente(p),
-          dias_ate_vencimento: calcularDiasAteVencimento(p.data_vencimento)
+          dias_ate_vencimento: calcularDiasAteVencimento(p.data_vencimento),
+          origem: 'arquivo'
         }));
 
         setParcelasExtraidas(parcelasClassificadas);
