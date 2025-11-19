@@ -3,7 +3,9 @@ import { base44 } from "@/api/base44Client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Upload, FileText, CheckCircle, AlertCircle, Loader2, Sparkles } from "lucide-react";
+import { Upload, FileText, CheckCircle, AlertCircle, Loader2, Sparkles, Plus, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { formatarValor, formatarDataBR } from "@/components/utils/formatters";
 
