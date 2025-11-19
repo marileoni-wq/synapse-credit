@@ -27,6 +27,11 @@ export default function UploadParcelasIA({ tituloId, onSuccess }) {
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
     
+    // Se está pago, retorna Paga
+    if (parcela.data_pagamento) {
+      return 'Paga';
+    }
+    
     // Lidar com diferentes formatos de data
     let vencimento;
     const dataVencimento = parcela.data_vencimento;
@@ -49,15 +54,27 @@ export default function UploadParcelasIA({ tituloId, onSuccess }) {
     
     vencimento.setHours(0, 0, 0, 0);
     
-    if (parcela.data_pagamento) {
-      return 'Paga';
+    // Se vencimento é futuro ou hoje, está Aberta
+    if (vencimento >= hoje) {
+      return 'Aberta';
     }
     
-    if (vencimento < hoje) {
+    // Calcular dias de atraso
+    const diffTime = hoje - vencimento;
+    const diasAtraso = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    
+    // Se atraso < 1 dia → Vencido
+    if (diasAtraso < 1) {
+      return 'Vencido';
+    }
+    
+    // Se atraso >= 2 dias → Em Atraso
+    if (diasAtraso >= 2) {
       return 'Em Atraso';
     }
     
-    return 'Aberta';
+    // Default para 1 dia: Vencido
+    return 'Vencido';
   };
 
   const calcularDiasAteVencimento = (dataVencimento) => {
@@ -177,6 +194,7 @@ export default function UploadParcelasIA({ tituloId, onSuccess }) {
   const statusColors = {
     'Aberta': 'bg-blue-100 text-blue-700',
     'Paga': 'bg-green-100 text-green-700',
+    'Vencido': 'bg-amber-100 text-amber-700',
     'Em Atraso': 'bg-red-100 text-red-700'
   };
 

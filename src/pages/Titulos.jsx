@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -28,6 +27,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatarValor, formatarDataBR } from "@/components/utils/formatters";
 import { excluirTituloComConsistencia } from "@/components/utils/consistenciaDados";
+import { recalcularStatusLista } from "@/components/utils/recalcularStatus";
 import { toast } from "sonner";
 
 import TitulosAVencer from "../components/titulos/TitulosAVencer";
@@ -37,6 +37,7 @@ import AlertaCobrancaPreditiva from "../components/titulos/AlertaCobrancaPrediti
 const statusColors = {
   'Pago': 'bg-emerald-500 text-white shadow-emerald-500/20',
   'Aberto': 'bg-blue-500 text-white shadow-blue-500/20',
+  'Vencido': 'bg-amber-500 text-white shadow-amber-500/20',
   'Em Atraso': 'bg-rose-500 text-white shadow-rose-500/20',
   'Cancelado': 'bg-slate-400 text-white shadow-slate-400/20',
 };
@@ -114,27 +115,31 @@ export default function Titulos() {
     return titulosIds;
   }, [parcelasAtrasadas]);
 
-  const titulosEnriquecidos = titulos.map(t => {
-    const cedente = cedentes.find(c => c.id === t.cedente_id);
-    const sacado = sacados.find(s => s.id === t.sacado_id);
-    const hoje = new Date();
-    const dataVenc = new Date(t.data_vencimento);
-    const diasParaVencer = Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24));
+  const titulosEnriquecidos = React.useMemo(() => {
+    const titulosRecalculados = recalcularStatusLista(titulos);
+    
+    return titulosRecalculados.map(t => {
+      const cedente = cedentes.find(c => c.id === t.cedente_id);
+      const sacado = sacados.find(s => s.id === t.sacado_id);
+      const hoje = new Date();
+      const dataVenc = new Date(t.data_vencimento);
+      const diasParaVencer = Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24));
 
-    // Se o título tem parcelas atrasadas, mudar o status para "Em Atraso"
-    let statusFinal = t.status;
-    if (titulosComParcelasAtrasadas.has(t.id) && t.status !== 'Pago' && t.status !== 'Cancelado') {
-      statusFinal = 'Em Atraso';
-    }
+      // Se o título tem parcelas atrasadas, mudar o status para "Em Atraso"
+      let statusFinal = t.status;
+      if (titulosComParcelasAtrasadas.has(t.id) && t.status !== 'Pago' && t.status !== 'Cancelado') {
+        statusFinal = 'Em Atraso';
+      }
 
-    return {
-      ...t,
-      status: statusFinal, // Sobrescrever o status se necessário
-      cedente_nome: cedente?.nome || 'N/A',
-      sacado_nome: sacado?.nome || 'N/A',
-      diasParaVencer,
-    };
-  });
+      return {
+        ...t,
+        status: statusFinal,
+        cedente_nome: cedente?.nome || 'N/A',
+        sacado_nome: sacado?.nome || 'N/A',
+        diasParaVencer,
+      };
+    });
+  }, [titulos, cedentes, sacados, titulosComParcelasAtrasadas]);
 
   const titulosFiltrados = titulosEnriquecidos.filter(t => {
     const matchSearch = t.numero_titulo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -145,11 +150,11 @@ export default function Titulos() {
   });
 
   const valorTotalAberto = titulosFiltrados
-    .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
+    .filter(t => ['Aberto', 'Vencido', 'Em Atraso'].includes(t.status))
     .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
 
   const valorEmAtraso = titulosFiltrados
-    .filter(t => t.status === 'Em Atraso')
+    .filter(t => ['Vencido', 'Em Atraso'].includes(t.status))
     .reduce((sum, t) => sum + (t.valor_nominal || 0), 0) + valorParcelasAtrasadas;
 
   const handleAlertasParcelas = (alertas) => {
@@ -200,9 +205,9 @@ export default function Titulos() {
             <Card className="border-0 shadow-xl bg-gradient-to-br from-rose-500 to-red-600 text-white overflow-hidden relative">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
               <CardContent className="p-6 relative z-10">
-                <p className="text-red-100 text-sm font-medium mb-2">Qtd em Atraso</p>
+                <p className="text-red-100 text-sm font-medium mb-2">Qtd Vencidos/Atrasados</p>
                 <p className="text-4xl font-bold">
-                  {titulosFiltrados.filter(t => t.status === 'Em Atraso').length}
+                  {titulosFiltrados.filter(t => ['Vencido', 'Em Atraso'].includes(t.status)).length}
                 </p>
               </CardContent>
             </Card>
@@ -210,10 +215,10 @@ export default function Titulos() {
             <Card className="border-0 shadow-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white overflow-hidden relative">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
               <CardContent className="p-6 relative z-10">
-                <p className="text-orange-100 text-sm font-medium mb-2">Valor em Atraso</p>
+                <p className="text-orange-100 text-sm font-medium mb-2">Valor Vencido/Atrasado</p>
                 <p className="text-3xl font-bold">{formatarValor(valorEmAtraso)}</p>
                 <p className="text-orange-100 text-sm">
-                  {titulosFiltrados.filter(t => t.status === 'Em Atraso').length} títulos + {parcelasAtrasadas.length} parcelas
+                  {titulosFiltrados.filter(t => ['Vencido', 'Em Atraso'].includes(t.status)).length} títulos + {parcelasAtrasadas.length} parcelas
                 </p>
               </CardContent>
             </Card>
@@ -242,6 +247,7 @@ export default function Titulos() {
                 <SelectContent>
                   <SelectItem value="todos">Todos</SelectItem>
                   <SelectItem value="Aberto">Aberto</SelectItem>
+                  <SelectItem value="Vencido">Vencido</SelectItem>
                   <SelectItem value="Em Atraso">Em Atraso</SelectItem>
                   <SelectItem value="Pago">Pago</SelectItem>
                   <SelectItem value="Cancelado">Cancelado</SelectItem>

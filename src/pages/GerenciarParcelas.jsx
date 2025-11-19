@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { ArrowLeft, Plus, Calendar, DollarSign, CheckCircle, AlertCircle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { formatarValor, formatarDataBR } from "@/components/utils/formatters";
+import { recalcularStatusLista } from "@/components/utils/recalcularStatus";
 import InputValor from "@/components/ui/InputValor";
 import UploadParcelasIA from "@/components/parcelas/UploadParcelasIA";
 
@@ -37,7 +38,7 @@ export default function GerenciarParcelas() {
     enabled: !!tituloId,
   });
 
-  const { data: parcelas = [], isLoading } = useQuery({
+  const { data: parcelasRaw = [], isLoading } = useQuery({
     queryKey: ['parcelas', tituloId],
     queryFn: async () => {
       const result = await base44.entities.Parcela.filter({ titulo_id: tituloId }, 'numero_parcela');
@@ -45,6 +46,8 @@ export default function GerenciarParcelas() {
     },
     enabled: !!tituloId,
   });
+
+  const parcelas = React.useMemo(() => recalcularStatusLista(parcelasRaw), [parcelasRaw]);
 
   const criarParcelaMutation = useMutation({
     mutationFn: async (data) => {
@@ -96,6 +99,7 @@ export default function GerenciarParcelas() {
   const statusColors = {
     'Aberta': 'bg-blue-100 text-blue-700',
     'Paga': 'bg-green-100 text-green-700',
+    'Vencido': 'bg-amber-100 text-amber-700',
     'Em Atraso': 'bg-red-100 text-red-700',
     'Cancelada': 'bg-slate-100 text-slate-700'
   };
