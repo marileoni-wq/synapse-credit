@@ -206,23 +206,29 @@ Transforme dados operacionais em insights FÁCEIS DE ENTENDER e AÇÕES PRÁTICA
         </CardContent>
       </Card>
 
-      {/* Recomendação Principal */}
-      <Card className="border-2 border-indigo-200 shadow-lg bg-gradient-to-br from-indigo-50 to-purple-50">
-        <CardContent className="p-5">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center flex-shrink-0">
-              <Target className="w-5 h-5 text-white" />
+      {/* Recomendação Principal - ULTRA DESTAQUE */}
+      <Card className="border-4 border-indigo-400 shadow-2xl bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 relative overflow-hidden animate-in slide-in-from-bottom duration-700">
+        <div className="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-indigo-600 to-purple-600"></div>
+        <CardContent className="p-6 md:p-8">
+          <div className="flex items-start gap-4">
+            <div className="w-14 h-14 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg animate-pulse">
+              <Target className="w-7 h-7 text-white" />
             </div>
             <div className="flex-1">
-              <div className="flex items-center gap-2 mb-2">
-                <Badge className="bg-indigo-600 text-white">Prioridade Máxima</Badge>
-                <Badge variant="outline" className="border-purple-300 text-purple-700">
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                <Badge className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-sm px-4 py-1.5 font-bold shadow-lg">
+                  🎯 AÇÃO PRIORITÁRIA
+                </Badge>
+                <Badge variant="outline" className="border-purple-300 text-purple-700 font-semibold">
                   <Sparkles className="w-3 h-3 mr-1" />
-                  IA
+                  Gerado por IA
                 </Badge>
               </div>
-              <p className="text-slate-900 font-semibold text-base leading-relaxed">
+              <p className="text-slate-900 font-bold text-lg md:text-xl leading-relaxed">
                 {insights.recomendacao_principal}
+              </p>
+              <p className="text-slate-600 text-sm mt-2 italic">
+                Esta é a ação mais importante que você pode tomar agora para melhorar sua carteira.
               </p>
             </div>
           </div>
