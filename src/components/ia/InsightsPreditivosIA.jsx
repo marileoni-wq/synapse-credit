@@ -107,32 +107,50 @@ export default function InsightsPreditivosIA({ contexto, tipoAnalise, dados, fil
 
   const construirPrompt = (tipo, dados, ctx) => {
     return `
-Você é um consultor B2B especializado em crédito e relacionamento.
+  Você é um consultor B2B especializado em crédito e relacionamento.
 
-**Contexto:** ${ctx}
-**Dados:**
-${JSON.stringify(dados, null, 2)}
+  **Contexto:** ${ctx}
+  **Dados:**
+  ${JSON.stringify(dados, null, 2)}
 
-**Forneça insights curtos e práticos:**
+  **CRITICAL: Filosofia de Análise**
+  - Inadimplência 0% NÃO elimina risco. É indicador ATRASADO (já aconteceu).
+  - Foque em EARLY WARNINGS: comportamento operacional, interações críticas, concentração.
+  - Esses são indicadores FUTUROS que preveem problemas antes da inadimplência aparecer.
 
-1. **AÇÃO PRIORITÁRIA:** 
+  **Sistema de Score para Interações Críticas:**
+  - 0-1 interação crítica = Baixo Risco (mencione isso positivamente)
+  - 2-3 interações críticas = Médio Risco (atenção necessária)
+  - 4+ interações críticas = Alto Risco (ação urgente)
+
+  **Sistema de Concentração de Risco:**
+  - Cedente com ≥20% da carteira = CRÍTICO (vermelho) - vulnerabilidade extrema
+  - Cedente com 10-20% da carteira = ATENÇÃO (amarelo) - concentração elevada
+  - Cedente com <10% da carteira = SAUDÁVEL (verde) - carteira diversificada
+
+  **Forneça insights curtos e práticos:**
+
+  1. **AÇÃO PRIORITÁRIA:** 
    - Título: 1 frase sobre o que fazer agora
    - Motivo: 1 frase explicando por quê
-   Exemplo: "Estabelecer contato com cedente X para discutir aumento da inadimplência. Motivo: atraso médio subiu de 5 para 18 dias nos últimos 30 dias."
+   Exemplo: "Revisar comportamento operacional do cedente X mesmo com inadimplência zero. Motivo: 5 interações críticas em 30 dias indicam degradação futura."
 
-2. **TENDÊNCIAS (2-3 bullets):** Padrões ou mudanças relevantes
+  2. **TENDÊNCIAS (2-3 bullets):** Padrões ou mudanças relevantes
    - Máximo 15 palavras por bullet
    - Linguagem simples e direta
+   - SEMPRE analisar comportamento operacional, não só inadimplência
 
-3. **RISCOS (2-3 bullets):** O que pode acontecer se continuar assim
+  3. **RISCOS (2-3 bullets):** O que pode acontecer se continuar assim
    - Máximo 15 palavras por bullet
    - Sempre com justificativa breve
+   - Priorize early warnings (interações, concentração, atrito)
 
-**Regras:**
-- Sem jargões técnicos
-- Sempre específico (cite nomes, números)
-- Foco em ação imediata
-`;
+  **Regras:**
+  - Sem jargões técnicos
+  - Sempre específico (cite nomes, números, scores)
+  - Foco em ação imediata e prevenção
+  - Use os scores de interações críticas e concentração
+  `;
   };
 
   if (loading && !insights) {
