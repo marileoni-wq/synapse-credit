@@ -1,5 +1,7 @@
 import React, { useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { TrendingUp, TrendingDown, Users, Building2, AlertTriangle, DollarSign, MessageSquare, CheckSquare, Bell, Lock, BarChart3 } from "lucide-react";
 import { formatarValor } from "@/components/utils/formatters";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
@@ -7,7 +9,6 @@ import { calcularMetricasCedentes, calcularMetricasSacados, calcularMetricasTitu
 import AcoesRecomendadas from "@/components/dashboard/AcoesRecomendadas";
 import { createPageUrl } from "@/utils";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
