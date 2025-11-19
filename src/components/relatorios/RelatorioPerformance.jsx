@@ -7,7 +7,6 @@ import { calcularScorePerformance } from "@/components/utils/metricasUnificadas"
 import AcoesRecomendadas from "@/components/dashboard/AcoesRecomendadas";
 import InsightsPreditivosIA from "@/components/ia/InsightsPreditivosIA";
 import { createPageUrl } from "@/utils";
-import { formatarValor } from "@/components/utils/formatters";
 
 export default function RelatorioPerformance({ cedentes, sacados, titulos, interacoes, filtros }) {
   const cedentesFiltrados = useMemo(() => {
