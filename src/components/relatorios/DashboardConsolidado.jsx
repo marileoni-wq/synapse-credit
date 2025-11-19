@@ -7,6 +7,7 @@ import { formatarValor } from "@/components/utils/formatters";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { calcularMetricasCedentes, calcularMetricasSacados, calcularMetricasTitulos } from "@/components/utils/metricasUnificadas";
 import AcoesRecomendadas from "@/components/dashboard/AcoesRecomendadas";
+import InsightsPreditivosIA from "@/components/ia/InsightsPreditivosIA";
 import { createPageUrl } from "@/utils";
 import { Link } from "react-router-dom";
 
@@ -241,8 +242,36 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
     return cards;
   }, [kpis]);
 
+  const dadosParaIA = useMemo(() => ({
+    resumo: {
+      cedentes_total: metricasCedentes.total,
+      cedentes_criticos: metricasCedentes.criticos,
+      cedentes_atencao: metricasCedentes.atencao,
+      sacados_total: metricasSacados.total,
+      sacados_criticos: metricasSacados.criticos,
+      valor_aberto_total: metricasTitulos.valorAberto,
+      taxa_inadimplencia: metricasTitulos.taxaInadimplencia,
+      alertas_ativos: kpis.alertasAtivos,
+      interacoes_criticas: kpis.interacoesCriticas,
+      limites_bloqueados: kpis.limitesBloqueados
+    },
+    top_cedentes_risco: topCedentesRisco.slice(0, 5).map(c => ({
+      nome: c.nome,
+      atrito: c.atrito,
+      health: c.health
+    })),
+    distribuicao_health: dadosPizzaCedentes
+  }), [metricasCedentes, metricasSacados, metricasTitulos, kpis, topCedentesRisco, dadosPizzaCedentes]);
+
   return (
     <div className="space-y-6">
+      {/* Insights Preditivos IA */}
+      <InsightsPreditivosIA
+        contexto="Dashboard Consolidado - Visão geral da carteira de crédito e relacionamento"
+        tipoAnalise="Análise Consolidada"
+        dados={dadosParaIA}
+      />
+
       {/* O que fazer hoje? */}
       <div>
         <div className="flex items-center gap-3 mb-4 px-1">
