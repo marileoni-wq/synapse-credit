@@ -69,12 +69,11 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
 
   const topCedentesRisco = useMemo(() => {
     return metricasCedentes.cedentesEnriquecidos
-      .filter(c => c.health_cedente === 'Crítico' || c.health_cedente === 'Atenção')
-      .sort((a, b) => (b.media_indice_atrito || 0) - (a.media_indice_atrito || 0))
+      .sort((a, b) => (b.valor_em_aberto || 0) - (a.valor_em_aberto || 0))
       .slice(0, 10)
       .map(c => ({
         nome: c.nome.length > 20 ? c.nome.substring(0, 20) + '...' : c.nome,
-        atrito: c.media_indice_atrito || 0,
+        valor: c.valor_em_aberto || 0,
         health: c.health_cedente,
         bloqueado: c.limite_bloqueado,
       }));
@@ -272,8 +271,6 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
         dados={dadosParaIA}
         filtros={filtros}
       />
-
-      <AcoesRecomendadas acoes={acoesRecomendadas} titulo="Ações Prioritárias" />
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white">
@@ -399,9 +396,9 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
                 {topCedentesRisco.slice(0, 5).map((c, idx) => (
                   <div key={idx} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
                     <span className="text-xs text-slate-700 truncate flex-1">{c.nome}</span>
-                    <Badge variant="outline" className="text-xs ml-2">
-                      {c.atrito.toFixed(0)}
-                    </Badge>
+                    <span className="text-xs font-medium text-slate-900 ml-2">
+                      {formatarValor(c.valor)}
+                    </span>
                   </div>
                 ))}
               </div>
