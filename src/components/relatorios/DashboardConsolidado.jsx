@@ -268,37 +268,12 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
       {/* Insights Preditivos IA */}
       <InsightsPreditivosIA
         contexto="Dashboard Consolidado - Visão geral da carteira de crédito e relacionamento"
-        tipoAnalise="Análise Consolidada"
+        tipoAnalise="Dashboard Consolidado"
         dados={dadosParaIA}
+        filtros={filtros}
       />
 
-      {/* O que fazer hoje? */}
-      <div>
-        <div className="flex items-center gap-3 mb-4 px-1">
-          <MessageSquare className="w-5 h-5 text-slate-600" />
-          <h2 className="text-lg font-semibold text-slate-900">O que fazer hoje?</h2>
-          <p className="text-sm text-slate-600">Acesse rapidamente as áreas que precisam de atenção</p>
-        </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {cardsDestaque.map((card, idx) => {
-            const Icon = card.icone;
-            return (
-              <Link key={idx} to={card.url}>
-                <Card className={`bg-gradient-to-br ${card.cor} text-white border-0 shadow-lg hover:shadow-xl transition-all cursor-pointer group`}>
-                  <CardContent className="p-6">
-                    <Icon className="w-10 h-10 mb-4 opacity-90 group-hover:scale-110 transition-transform" />
-                    <h3 className="text-lg font-semibold mb-2">{card.titulo}</h3>
-                    <p className="text-white/90 font-medium">{card.valor}</p>
-                  </CardContent>
-                </Card>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-
-      <AcoesRecomendadas acoes={acoesRecomendadas} />
+      <AcoesRecomendadas acoes={acoesRecomendadas} titulo="Ações Prioritárias" />
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white">
@@ -376,132 +351,113 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-3 mb-2">
-              <MessageSquare className="w-5 h-5 text-purple-600" />
-              <h3 className="font-semibold text-slate-900">Comunicação Interna</h3>
-            </div>
-            <div className="space-y-3 mt-4">
-              <div className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
-                <span className="text-sm text-slate-700">Notas Recentes (30d)</span>
-                <span className="font-bold text-purple-600 text-lg">{kpis.notasRecentes}</span>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
-                <span className="text-sm text-slate-700">Tarefas Pendentes</span>
-                <span className="font-bold text-blue-600 text-lg">{kpis.tarefasPendentes}</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      {/* Suporte Visual - Gráficos Complementares */}
+      <div className="space-y-4">
+        <div className="px-1">
+          <h2 className="text-base font-medium text-slate-700">Suporte Visual</h2>
+          <p className="text-xs text-slate-500 mt-1">Complemento aos insights da IA</p>
+        </div>
 
-        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
-          <CardHeader>
-            <CardTitle className="text-lg">Distribuição Health - Cedentes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={200}>
-              <PieChart>
-                <Pie
-                  data={distribuicaoHealth}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                  outerRadius={80}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {distribuicaoHealth.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Alertas contextuais */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Cedentes em Risco */}
-        <Card className="border-0 shadow-lg bg-white">
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center">
-                  <AlertTriangle className="w-5 h-5 text-red-600" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-slate-900">Cedentes em Risco ({kpis.cedentesCriticos})</h3>
-                  <p className="text-sm text-slate-600">Requerem atenção imediata</p>
-                </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Distribuição Health */}
+          <Card className="border border-slate-200 shadow-sm bg-white">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <BarChart3 className="w-4 h-4 text-slate-600" />
+                <h3 className="text-sm font-medium text-slate-900">Saúde da Carteira</h3>
               </div>
-              <Link to={createPageUrl('Cedentes')}>
-                <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-700">
-                  Ver todos
-                </Button>
-              </Link>
-            </div>
-            
-            <div className="space-y-3">
-              {topCedentesRisco.slice(0, 5).map((c, idx) => (
-                <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
-                  <div className="flex-1">
-                    <p className="font-medium text-slate-900 text-sm">{c.nome}</p>
-                    <p className="text-xs text-slate-600">Atrito: {c.atrito.toFixed(0)}</p>
-                  </div>
-                  <Badge className={`${
-                    c.health === 'Crítico' ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'
-                  }`}>
-                    {c.health}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+              <ResponsiveContainer width="100%" height={160}>
+                <PieChart>
+                  <Pie
+                    data={distribuicaoHealth}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={60}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {distribuicaoHealth.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
 
-        {/* Sacados Críticos */}
-        <Card className="border-0 shadow-lg bg-white">
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-orange-100 rounded-xl flex items-center justify-center">
-                  <Users className="w-5 h-5 text-orange-600" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-slate-900">Sacados Críticos ({kpis.sacadosCriticos})</h3>
-                  <p className="text-sm text-slate-600">Ação urgente necessária</p>
-                </div>
+          {/* Exposição por Cedente */}
+          <Card className="border border-slate-200 shadow-sm bg-white">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <TrendingUp className="w-4 h-4 text-slate-600" />
+                <h3 className="text-sm font-medium text-slate-900">Exposição por Cedente</h3>
               </div>
-              <Link to={createPageUrl('Sacados')}>
-                <Button size="sm" variant="ghost" className="text-orange-600 hover:text-orange-700">
-                  Ver todos
-                </Button>
-              </Link>
-            </div>
-            
-            <div className="space-y-3">
-              {metricasSacados.sacadosEnriquecidos
-                .filter(s => s.is_critico_calculado)
-                .slice(0, 5)
-                .map((s, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
-                    <div className="flex-1">
-                      <p className="font-medium text-slate-900 text-sm">{s.nome}</p>
-                      <p className="text-xs text-slate-600">Cedente: {s.cedente_nome}</p>
-                    </div>
-                    <Badge className="bg-red-100 text-red-700">
-                      Crítico
+              <div className="space-y-2">
+                {topCedentesRisco.slice(0, 5).map((c, idx) => (
+                  <div key={idx} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+                    <span className="text-xs text-slate-700 truncate flex-1">{c.nome}</span>
+                    <Badge variant="outline" className="text-xs ml-2">
+                      {c.atrito.toFixed(0)}
                     </Badge>
                   </div>
                 ))}
-            </div>
-          </CardContent>
-        </Card>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Comunicação Interna */}
+          <Card className="border border-slate-200 shadow-sm bg-white">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <MessageSquare className="w-4 h-4 text-slate-600" />
+                <h3 className="text-sm font-medium text-slate-900">Comunicação Interna</h3>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between py-2 px-3 bg-slate-50 rounded">
+                  <span className="text-xs text-slate-700">Notas (30d)</span>
+                  <span className="text-sm font-semibold text-slate-900">{kpis.notasRecentes}</span>
+                </div>
+                <div className="flex items-center justify-between py-2 px-3 bg-slate-50 rounded">
+                  <span className="text-xs text-slate-700">Tarefas Pendentes</span>
+                  <span className="text-sm font-semibold text-slate-900">{kpis.tarefasPendentes}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Sacados Críticos */}
+          <Card className="border border-slate-200 shadow-sm bg-white">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Users className="w-4 h-4 text-slate-600" />
+                  <h3 className="text-sm font-medium text-slate-900">Sacados Críticos</h3>
+                </div>
+                <Link to={createPageUrl('Sacados')}>
+                  <Button size="sm" variant="ghost" className="h-7 text-xs">
+                    Ver
+                  </Button>
+                </Link>
+              </div>
+              <div className="space-y-2">
+                {metricasSacados.sacadosEnriquecidos
+                  .filter(s => s.is_critico_calculado)
+                  .slice(0, 4)
+                  .map((s, idx) => (
+                    <div key={idx} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs text-slate-900 truncate">{s.nome}</p>
+                        <p className="text-xs text-slate-500">{s.cedente_nome}</p>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );
