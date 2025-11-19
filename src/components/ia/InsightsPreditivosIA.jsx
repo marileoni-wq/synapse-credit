@@ -235,42 +235,56 @@ Transforme dados operacionais em insights FÁCEIS DE ENTENDER e AÇÕES PRÁTICA
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Tendências */}
-        <Card className="border-0 shadow-lg bg-white">
-          <CardContent className="p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <TrendingUp className="w-5 h-5 text-blue-600" />
-              <h4 className="font-semibold text-slate-900">Tendências Identificadas</h4>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Tendências - COM MAIS DESTAQUE */}
+        <Card className="border-0 shadow-xl bg-white hover:shadow-2xl transition-all duration-300">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
+                <TrendingUp className="w-5 h-5 text-blue-600" />
+              </div>
+              <div>
+                <h4 className="font-bold text-slate-900 text-lg">Tendências Identificadas</h4>
+                <p className="text-xs text-slate-600">Padrões e mudanças comportamentais</p>
+              </div>
             </div>
             <div className="space-y-3">
               {insights.tendencias.map((t, idx) => (
-                <div key={idx} className="flex items-start gap-2 p-3 bg-blue-50 rounded-lg border border-blue-100">
-                  <span className="text-blue-600 font-bold text-sm mt-0.5">{idx + 1}.</span>
-                  <p className="text-sm text-slate-700 leading-relaxed">{t}</p>
+                <div key={idx} className="flex items-start gap-3 p-4 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl border-l-4 border-blue-500 hover:shadow-md transition-all">
+                  <div className="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <span className="text-white font-bold text-sm">{idx + 1}</span>
+                  </div>
+                  <p className="text-sm text-slate-800 leading-relaxed font-medium">{t}</p>
                 </div>
               ))}
             </div>
           </CardContent>
         </Card>
 
-        {/* Riscos Futuros */}
-        <Card className="border-0 shadow-lg bg-white">
-          <CardContent className="p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <AlertTriangle className="w-5 h-5 text-red-600" />
-              <h4 className="font-semibold text-slate-900">Riscos Previstos</h4>
+        {/* Riscos Futuros - COM MAIS IMPACTO */}
+        <Card className="border-0 shadow-xl bg-white hover:shadow-2xl transition-all duration-300">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5 text-red-600" />
+              </div>
+              <div>
+                <h4 className="font-bold text-slate-900 text-lg">Riscos Previstos</h4>
+                <p className="text-xs text-slate-600">Antecipação baseada em dados</p>
+              </div>
             </div>
             <div className="space-y-3">
               {insights.riscos_futuros.map((r, idx) => (
-                <div key={idx} className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                <div key={idx} className="p-4 bg-gradient-to-r from-slate-50 to-red-50 rounded-xl border-l-4 border-red-500 hover:shadow-md transition-all">
                   <div className="flex items-center justify-between mb-2">
-                    <Badge className={probabilidadeColors[r.probabilidade]}>
+                    <Badge className={`${probabilidadeColors[r.probabilidade]} font-bold px-3 py-1 border-2`}>
                       {r.probabilidade} probabilidade
                     </Badge>
                   </div>
-                  <p className="text-sm text-slate-900 font-medium mb-1">{r.descricao}</p>
-                  <p className="text-xs text-slate-600">Impacto: {r.impacto}</p>
+                  <p className="text-sm text-slate-900 font-bold mb-2">{r.descricao}</p>
+                  <p className="text-xs text-slate-700 bg-white/60 rounded px-2 py-1 inline-block">
+                    💥 Impacto: {r.impacto}
+                  </p>
                 </div>
               ))}
             </div>
