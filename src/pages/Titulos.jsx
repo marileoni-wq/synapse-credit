@@ -45,7 +45,7 @@ const statusColors = {
 export default function Titulos() {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('todos');
+  const [tipoFiltro, setTipoFiltro] = useState('todos');
   const [tituloExcluindo, setTituloExcluindo] = useState(null);
   const [tituloDetalhes, setTituloDetalhes] = useState(null);
   const [alertasPreditivos, setAlertasPreditivos] = useState(null);
@@ -145,8 +145,19 @@ export default function Titulos() {
     const matchSearch = t.numero_titulo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                        t.cedente_nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                        t.sacado_nome?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchStatus = statusFilter === 'todos' || t.status === statusFilter;
-    return matchSearch && matchStatus;
+    
+    let matchFiltro = true;
+    if (tipoFiltro === 'atrasados') {
+      matchFiltro = ['Em Atraso', 'Vencido'].includes(t.status);
+    } else if (tipoFiltro === 'aberto') {
+      matchFiltro = t.status === 'Aberto';
+    } else if (tipoFiltro === 'pagos') {
+      matchFiltro = t.status === 'Pago';
+    } else if (tipoFiltro === 'parcelas_atrasadas') {
+      matchFiltro = titulosComParcelasAtrasadas.has(t.id);
+    }
+    
+    return matchSearch && matchFiltro;
   });
 
   const valorTotalAberto = titulosFiltrados
@@ -240,17 +251,41 @@ export default function Titulos() {
                   className="pl-11 h-12 border-slate-200 focus:border-emerald-500 focus:ring-emerald-500"
                 />
               </div>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <Select value={tipoFiltro} onValueChange={setTipoFiltro}>
                 <SelectTrigger className="h-12 border-slate-200">
-                  <SelectValue placeholder="Status" />
+                  <SelectValue placeholder="Filtrar títulos" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="todos">Todos</SelectItem>
-                  <SelectItem value="Aberto">Aberto</SelectItem>
-                  <SelectItem value="Vencido">Vencido</SelectItem>
-                  <SelectItem value="Em Atraso">Em Atraso</SelectItem>
-                  <SelectItem value="Pago">Pago</SelectItem>
-                  <SelectItem value="Cancelado">Cancelado</SelectItem>
+                  <SelectItem value="todos">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-slate-400"></div>
+                      <span>Todos os títulos</span>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="atrasados">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                      <span>Títulos atrasados</span>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="aberto">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                      <span>Títulos em aberto</span>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="pagos">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
+                      <span>Títulos pagos</span>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="parcelas_atrasadas">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-amber-500"></div>
+                      <span>Títulos com parcelas atrasadas</span>
+                    </div>
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
