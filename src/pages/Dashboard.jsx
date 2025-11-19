@@ -215,10 +215,15 @@ export default function Dashboard() {
     [metricasCedentes.cedentesEnriquecidos, sacadosPorCedente, titulos, interacoesPorCedente, calcularScoreRisco]
   );
 
+  const cedentesRiscoIds = React.useMemo(() => new Set(cedentesRisco.map(c => c.id)), [cedentesRisco]);
+
   const cedentesExpansao = React.useMemo(
     () =>
       metricasCedentes.cedentesEnriquecidos
         .filter((c) => {
+          // Não incluir se já está em risco
+          if (cedentesRiscoIds.has(c.id)) return false;
+
           const atrito = c.media_indice_atrito ?? 0;
           const valorAberto = c.valor_em_aberto ?? 0;
           const percSacadosCriticos = c.percentual_sacados_criticos ?? 0;
@@ -233,8 +238,10 @@ export default function Dashboard() {
         })
         .sort((a, b) => (b.valor_em_aberto ?? 0) - (a.valor_em_aberto ?? 0))
         .slice(0, 5),
-    [metricasCedentes.cedentesEnriquecidos]
+    [metricasCedentes.cedentesEnriquecidos, cedentesRiscoIds]
   );
+
+  const cedentesExpansaoIds = React.useMemo(() => new Set(cedentesExpansao.map(c => c.id)), [cedentesExpansao]);
 
   const cedentesPuxarOperacao = React.useMemo(
     () => {
@@ -246,6 +253,12 @@ export default function Dashboard() {
 
       return metricasCedentes.cedentesEnriquecidos
         .filter((c) => {
+          // Não incluir se já está em risco ou expansão
+          if (cedentesRiscoIds.has(c.id) || cedentesExpansaoIds.has(c.id)) return false;
+
+          // CRÍTICO: Apenas cedentes ATIVOS
+          if (c.status_atividade !== "Ativo") return false;
+
           // Se tem alerta de oportunidade ativo, incluir direto
           if (cedentesComAlertaOportunidade.has(c.id)) {
             return true;
@@ -269,7 +282,6 @@ export default function Dashboard() {
           const interacoesCedente = interacoesPorCedente.get(c.id) ?? [];
 
           return (
-            c.status_atividade === "Ativo" &&
             !c.limite_bloqueado &&
             percLimite < 100 &&
             temSacadoSaudavel &&
@@ -294,7 +306,7 @@ export default function Dashboard() {
         })
         .slice(0, 5);
     },
-    [metricasCedentes.cedentesEnriquecidos, titulos, sacadosPorCedente, interacoesPorCedente, alertas]
+    [metricasCedentes.cedentesEnriquecidos, titulos, sacadosPorCedente, interacoesPorCedente, alertas, cedentesRiscoIds, cedentesExpansaoIds]
   );
 
   const dadosParaIA = React.useMemo(() => ({
