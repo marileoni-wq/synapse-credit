@@ -129,13 +129,43 @@ export default function UploadParcelasIA({ tituloId, onSuccess }) {
     }
   };
 
+  const handleAdicionarParcelaManual = () => {
+    if (!parcelaManual.valor || !parcelaManual.data_vencimento) {
+      toast.error('Valor e data de vencimento são obrigatórios');
+      return;
+    }
+
+    const novaParcela = {
+      titulo_id: tituloId,
+      numero_parcela: parcelaManual.numero_parcela ? Number(parcelaManual.numero_parcela) : parcelasExtraidas.length + parcelasManuais.length + 1,
+      valor: Number(parcelaManual.valor),
+      data_vencimento: parcelaManual.data_vencimento,
+      data_pagamento: parcelaManual.data_pagamento || null,
+      status: parcelaManual.data_pagamento ? 'Paga' : 'Em Atraso',
+      dias_ate_vencimento: calcularDiasAteVencimento(parcelaManual.data_vencimento),
+      origem: 'manual'
+    };
+
+    setParcelasManuais([...parcelasManuais, novaParcela]);
+    setParcelaManual({ numero_parcela: '', valor: '', data_vencimento: '', data_pagamento: '' });
+    setShowManualForm(false);
+    toast.success('Parcela manual adicionada!');
+  };
+
   const handleConfirmarImportacao = async () => {
     try {
+      const todasParcelas = [...parcelasExtraidas, ...parcelasManuais];
+      if (todasParcelas.length === 0) {
+        toast.error('Nenhuma parcela para importar');
+        return;
+      }
+      
       toast.info('Salvando parcelas...');
-      await base44.entities.Parcela.bulkCreate(parcelasExtraidas);
+      await base44.entities.Parcela.bulkCreate(todasParcelas);
       toast.success('Parcelas importadas com sucesso!');
       setShowPreview(false);
       setParcelasExtraidas([]);
+      setParcelasManuais([]);
       if (onSuccess) onSuccess();
     } catch (error) {
       toast.error('Erro ao salvar parcelas');
