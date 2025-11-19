@@ -153,32 +153,53 @@ Transforme dados operacionais em insights FÁCEIS DE ENTENDER e AÇÕES PRÁTICA
 
   return (
     <div className="space-y-4">
-      {/* Header com score */}
-      <Card className="border-0 shadow-xl bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 text-white overflow-hidden relative">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-32 -mt-32"></div>
-        <CardContent className="p-6 relative z-10">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
-                <Sparkles className="w-6 h-6 text-white" />
+      {/* Header com score - MAIS DESTAQUE */}
+      <Card className="border-0 shadow-2xl bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 text-white overflow-hidden relative animate-in fade-in duration-500">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full -mr-48 -mt-48 animate-pulse"></div>
+        <div className="absolute bottom-0 left-0 w-64 h-64 bg-white/5 rounded-full -ml-32 -mb-32"></div>
+        <CardContent className="p-8 relative z-10">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center animate-bounce">
+                <Sparkles className="w-8 h-8 text-white" />
               </div>
               <div>
-                <h3 className="text-xl font-bold">Insights Preditivos IA</h3>
-                <p className="text-purple-100 text-sm">Análise avançada com padrões ocultos</p>
+                <h3 className="text-2xl md:text-3xl font-bold mb-1 flex items-center gap-2">
+                  Análise Inteligente IA
+                  <Badge className="bg-white/20 text-white border-white/40 text-xs animate-pulse">
+                    Ao Vivo
+                  </Badge>
+                </h3>
+                <p className="text-purple-100">Insights preditivos e padrões ocultos revelados agora</p>
               </div>
             </div>
-            <div className="text-right">
-              <p className="text-sm text-purple-100 mb-1">Score de Saúde</p>
-              <p className="text-4xl font-bold">{insights.score_saude_geral}</p>
+            <div className="flex items-center gap-6">
+              <div className="text-center">
+                <p className="text-sm text-purple-100 mb-1">Score de Saúde Geral</p>
+                <div className={`text-5xl md:text-6xl font-black ${
+                  insights.score_saude_geral >= 75 ? 'text-green-300' :
+                  insights.score_saude_geral >= 50 ? 'text-yellow-300' : 'text-red-300'
+                } drop-shadow-lg`}>
+                  {insights.score_saude_geral}
+                </div>
+                <div className="w-full bg-white/20 rounded-full h-2 mt-2">
+                  <div 
+                    className={`h-2 rounded-full transition-all duration-1000 ${
+                      insights.score_saude_geral >= 75 ? 'bg-green-300' :
+                      insights.score_saude_geral >= 50 ? 'bg-yellow-300' : 'bg-red-300'
+                    }`}
+                    style={{ width: `${insights.score_saude_geral}%` }}
+                  ></div>
+                </div>
+              </div>
               <Button
                 onClick={gerarInsights}
                 disabled={loading}
-                size="sm"
-                variant="ghost"
-                className="text-white hover:bg-white/20 mt-2"
+                size="lg"
+                className="bg-white/20 hover:bg-white/30 text-white border-white/40 border backdrop-blur-sm"
               >
-                <RefreshCw className={`w-3 h-3 mr-1 ${loading ? 'animate-spin' : ''}`} />
-                Atualizar
+                <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                Atualizar IA
               </Button>
             </div>
           </div>
