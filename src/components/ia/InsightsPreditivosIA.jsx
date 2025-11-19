@@ -128,6 +128,12 @@ export default function InsightsPreditivosIA({ contexto, tipoAnalise, dados, fil
   - Cedente com 10-20% da carteira = ATENÇÃO (amarelo) - concentração elevada
   - Cedente com <10% da carteira = SAUDÁVEL (verde) - carteira diversificada
 
+  **Análise por Segmento Econômico:**
+  - FABRICANTE: maior previsibilidade, mas vulnerável a problemas de produção/estoque
+  - DISTRIBUIDOR: risco intermediário, atenção ao giro de estoque e repasse
+  - SERVIÇO: maior sensibilidade a cancelamentos de notas e qualidade percebida
+  - Sempre considere o segmento ao avaliar riscos e oportunidades
+
   **Forneça insights curtos e práticos:**
 
   1. **AÇÃO PRIORITÁRIA:** 

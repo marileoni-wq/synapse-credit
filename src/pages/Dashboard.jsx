@@ -303,28 +303,46 @@ export default function Dashboard() {
     [metricasCedentes.cedentesEnriquecidos, titulos, sacadosPorCedente, interacoesPorCedente, alertas, cedentesRisco, cedentesExpansao]
   );
 
-  const dadosParaIA = React.useMemo(() => ({
-    resumo: {
-      cedentes_total: metricasCedentes.totalCedentes,
-      cedentes_criticos: metricasCedentes.cedentesCriticos,
-      cedentes_ativos: metricasCedentes.cedentesAtivos,
-      sacados_total: metricasSacados.totalSacados,
-      sacados_criticos: metricasSacados.sacadosCriticos,
-      valor_aberto_total: valorTotalAberto,
-      taxa_inadimplencia: metricasTitulos.taxaInadimplencia,
-      limites_bloqueados: metricasCedentes.limitesBloqueados,
-      atrito_medio: metricasCedentes.atritoMedio
-    },
-    cedentes_risco: cedentesRisco.slice(0, 3).map(c => ({
-      nome: c.nome,
-      health: c.health_cedente,
-      valor_aberto: c.valor_em_aberto
-    })),
-    cedentes_expansao: cedentesExpansao.slice(0, 3).map(c => ({
-      nome: c.nome,
-      valor_aberto: c.valor_em_aberto
-    }))
-  }), [metricasCedentes, metricasSacados, metricasTitulos, valorTotalAberto, cedentesRisco, cedentesExpansao]);
+  const dadosParaIA = React.useMemo(() => {
+    const cedentesPorSegmento = cedentes.reduce((acc, c) => {
+      const seg = c.segmento_cedente || 'Não informado';
+      acc[seg] = (acc[seg] || 0) + 1;
+      return acc;
+    }, {});
+
+    const valorAbertoPorSegmento = cedentes.reduce((acc, c) => {
+      const seg = c.segmento_cedente || 'Não informado';
+      acc[seg] = (acc[seg] || 0) + (c.valor_em_aberto || 0);
+      return acc;
+    }, {});
+
+    return {
+      resumo: {
+        cedentes_total: metricasCedentes.totalCedentes,
+        cedentes_criticos: metricasCedentes.cedentesCriticos,
+        cedentes_ativos: metricasCedentes.cedentesAtivos,
+        sacados_total: metricasSacados.totalSacados,
+        sacados_criticos: metricasSacados.sacadosCriticos,
+        valor_aberto_total: valorTotalAberto,
+        taxa_inadimplencia: metricasTitulos.taxaInadimplencia,
+        limites_bloqueados: metricasCedentes.limitesBloqueados,
+        atrito_medio: metricasCedentes.atritoMedio,
+        distribuicao_por_segmento: cedentesPorSegmento,
+        valor_aberto_por_segmento: valorAbertoPorSegmento
+      },
+      cedentes_risco: cedentesRisco.slice(0, 3).map(c => ({
+        nome: c.nome,
+        segmento: c.segmento_cedente,
+        health: c.health_cedente,
+        valor_aberto: c.valor_em_aberto
+      })),
+      cedentes_expansao: cedentesExpansao.slice(0, 3).map(c => ({
+        nome: c.nome,
+        segmento: c.segmento_cedente,
+        valor_aberto: c.valor_em_aberto
+      }))
+    };
+  }, [metricasCedentes, metricasSacados, metricasTitulos, valorTotalAberto, cedentesRisco, cedentesExpansao, cedentes]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-cyan-50/20 to-slate-50">
