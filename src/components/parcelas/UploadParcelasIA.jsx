@@ -234,17 +234,94 @@ export default function UploadParcelasIA({ tituloId, onSuccess }) {
             </Button>
           </label>
 
-          {showPreview && parcelasExtraidas.length > 0 && (
+          {showPreview && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-slate-900">
-                  Preview: {parcelasExtraidas.length} parcelas encontradas
+                  Preview: {parcelasExtraidas.length + parcelasManuais.length} parcelas
                 </h3>
-                <Badge className="bg-purple-100 text-purple-700">
-                  <Sparkles className="w-3 h-3 mr-1" />
-                  Classificadas pela IA
-                </Badge>
+                <div className="flex gap-2">
+                  {parcelasExtraidas.length > 0 && (
+                    <Badge className="bg-purple-100 text-purple-700">
+                      <Sparkles className="w-3 h-3 mr-1" />
+                      {parcelasExtraidas.length} da IA
+                    </Badge>
+                  )}
+                  {parcelasManuais.length > 0 && (
+                    <Badge className="bg-orange-100 text-orange-700">
+                      <Plus className="w-3 h-3 mr-1" />
+                      {parcelasManuais.length} manuais
+                    </Badge>
+                  )}
+                </div>
               </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowManualForm(!showManualForm)}
+                className="w-full border-dashed border-2 border-orange-300 hover:bg-orange-50"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Adicionar Parcela em Atraso Manualmente
+              </Button>
+
+              {showManualForm && (
+                <div className="p-4 bg-orange-50 border border-orange-200 rounded-lg space-y-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold text-slate-900">Nova Parcela Manual</h4>
+                    <button onClick={() => setShowManualForm(false)}>
+                      <X className="w-4 h-4 text-slate-500" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label className="text-xs">Número da Parcela</Label>
+                      <Input
+                        type="number"
+                        placeholder="Ex: 1"
+                        value={parcelaManual.numero_parcela}
+                        onChange={(e) => setParcelaManual({...parcelaManual, numero_parcela: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Valor <span className="text-red-500">*</span></Label>
+                      <Input
+                        type="number"
+                        placeholder="Ex: 1000.00"
+                        value={parcelaManual.valor}
+                        onChange={(e) => setParcelaManual({...parcelaManual, valor: e.target.value})}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Data Vencimento <span className="text-red-500">*</span></Label>
+                      <Input
+                        type="date"
+                        value={parcelaManual.data_vencimento}
+                        onChange={(e) => setParcelaManual({...parcelaManual, data_vencimento: e.target.value})}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Data Pagamento</Label>
+                      <Input
+                        type="date"
+                        value={parcelaManual.data_pagamento}
+                        onChange={(e) => setParcelaManual({...parcelaManual, data_pagamento: e.target.value})}
+                      />
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={handleAdicionarParcelaManual}
+                    className="w-full bg-orange-600 hover:bg-orange-700"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Adicionar Parcela
+                  </Button>
+                </div>
+              )}
 
               <div className="max-h-96 overflow-y-auto space-y-2">
                 {parcelasExtraidas.map((parcela, idx) => (
