@@ -46,7 +46,7 @@ export default function InsightsPreditivosIA({ contexto, tipoAnalise, dados, fil
     setLoading(true);
     try {
       const prompt = construirPrompt(tipoAnalise, dados, contexto);
-      
+
       const response = await base44.integrations.Core.InvokeLLM({
         prompt,
         response_json_schema: {
@@ -62,12 +62,12 @@ export default function InsightsPreditivosIA({ contexto, tipoAnalise, dados, fil
             tendencias: {
               type: "array",
               items: { type: "string" },
-              description: "2-3 tendências curtas e diretas"
+              description: "2-3 tendências curtas e diretas - SEMPRE incluir análise de comportamento operacional (indicador futuro) mesmo se inadimplência estiver baixa"
             },
             riscos: {
               type: "array",
               items: { type: "string" },
-              description: "2-3 riscos previstos"
+              description: "2-3 riscos previstos - focar em early warnings, não apenas inadimplência"
             }
           }
         }
