@@ -1,8 +1,7 @@
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Building2, Mail, Phone, User, Calendar, Target } from "lucide-react";
+import { ArrowLeft, Building2, Mail, Phone, User, Calendar, Target, Factory, Check, X, Edit2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
@@ -38,8 +37,10 @@ export default function DetalhesCedente() {
   const cedenteId = urlParams.get('id');
   const [setorSelecionado, setSetorSelecionado] = useState('CS');
   const [mostrarAcoes, setMostrarAcoes] = useState(false);
+  const [editandoSegmento, setEditandoSegmento] = useState(false);
+  const [segmentoSelecionado, setSegmentoSelecionado] = useState('');
 
-  const { data: cedente, isLoading } = useQuery({
+  const { data: cedente, isLoading, refetch } = useQuery({
     queryKey: ['cedente', cedenteId],
     queryFn: async () => {
       const cedentes = await base44.entities.Cedente.list();
@@ -75,6 +76,27 @@ export default function DetalhesCedente() {
       totalSacados
     };
   }, [sacados, interacoes]);
+
+  React.useEffect(() => {
+    if (cedente?.segmento_cedente) {
+      setSegmentoSelecionado(cedente.segmento_cedente);
+    }
+  }, [cedente]);
+
+  const handleSalvarSegmento = async () => {
+    try {
+      await base44.entities.Cedente.update(cedenteId, { segmento_cedente: segmentoSelecionado });
+      setEditandoSegmento(false);
+      refetch();
+    } catch (error) {
+      alert('Erro ao atualizar segmento: ' + error.message);
+    }
+  };
+
+  const handleCancelarEdicao = () => {
+    setSegmentoSelecionado(cedente?.segmento_cedente || '');
+    setEditandoSegmento(false);
+  };
 
   if (isLoading) {
     return (
@@ -173,6 +195,59 @@ export default function DetalhesCedente() {
                 <div>
                   <p className="text-sm text-slate-500">Arquétipo</p>
                   <p className="font-medium text-slate-900 text-sm">{cedente.arquetipo_sugerido}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Segmento do Cedente - Destaque */}
+            <div className="mt-6 pt-6 border-t border-slate-200">
+              <div className="flex items-start gap-3">
+                <Factory className="w-5 h-5 text-blue-600 mt-1" />
+                <div className="flex-1">
+                  <p className="text-sm text-slate-500 mb-2">Segmento do Cedente</p>
+                  {editandoSegmento ? (
+                    <div className="flex items-center gap-2">
+                      <Select value={segmentoSelecionado} onValueChange={setSegmentoSelecionado}>
+                        <SelectTrigger className="w-64">
+                          <SelectValue placeholder="Selecione o segmento" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Fabricante">Fabricante</SelectItem>
+                          <SelectItem value="Distribuidor">Distribuidor</SelectItem>
+                          <SelectItem value="Serviço">Serviço</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button size="sm" onClick={handleSalvarSegmento} className="bg-green-600 hover:bg-green-700">
+                        <Check className="w-4 h-4" />
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={handleCancelarEdicao}>
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3">
+                      <Badge variant="outline" className="text-base px-3 py-1 bg-blue-50 text-blue-700 border-blue-200">
+                        {cedente.segmento_cedente || 'Não informado'}
+                      </Badge>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setEditandoSegmento(true)}
+                        className="text-slate-500 hover:text-slate-700"
+                      >
+                        <Edit2 className="w-3 h-3 mr-1" />
+                        Editar
+                      </Button>
+                    </div>
+                  )}
+                  <p className="text-xs text-slate-400 mt-1">
+                    {segmentoSelecionado === 'Fabricante' && 'Produz bens físicos. Maior previsibilidade de faturamento.'}
+                    {segmentoSelecionado === 'Distribuidor' && 'Compra e revende produtos. Risco e margem intermediários.'}
+                    {segmentoSelecionado === 'Serviço' && 'Presta serviços. Mais sensível a cancelamentos de notas.'}
+                    {!segmentoSelecionado && cedente.segmento_cedente === 'Fabricante' && 'Produz bens físicos. Maior previsibilidade de faturamento.'}
+                    {!segmentoSelecionado && cedente.segmento_cedente === 'Distribuidor' && 'Compra e revende produtos. Risco e margem intermediários.'}
+                    {!segmentoSelecionado && cedente.segmento_cedente === 'Serviço' && 'Presta serviços. Mais sensível a cancelamentos de notas.'}
+                  </p>
                 </div>
               </div>
             </div>
