@@ -1,4 +1,3 @@
-
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -99,7 +98,7 @@ export default function GuiaMetricas() {
                   <p><strong>• Limite de Crédito:</strong> Valor máximo aprovado para operações do cedente.</p>
                   <p><strong>• Limite Bloqueado:</strong> Flag crítica que força status "Crítico" automaticamente. Ativada quando limite atinge 100% de utilização ou por decisão de crédito/risco.</p>
                   <p><strong>• Índice de Atrito do Cedente:</strong> Média dos índices de atrito dos sacados (0-100). Quanto maior, mais tensão no relacionamento.</p>
-                  <p><strong>• % Sacados Críticos:</strong> Percentual de sacados com health "Crítico" vinculados ao cedente. Considera a regra de {'>'}2 interações críticas.</p>
+                  <p><strong>• % Sacados Críticos:</strong> Percentual de sacados com health "Crítico" vinculados ao cedente. Considera a regra de &gt;2 interações críticas.</p>
                   <p><strong>• Valor em Aberto:</strong> Soma dos valores de títulos ainda não pagos (status Aberto ou Em Atraso).</p>
                   <p><strong>• % Limite Utilizado:</strong> Percentual do limite de crédito já comprometido com títulos em aberto.</p>
                   <p><strong>• Conflitos Totais:</strong> Quantidade de interações marcadas como conflito.</p>
@@ -251,7 +250,7 @@ export default function GuiaMetricas() {
               </div>
 
               <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
-                <h4 className="font-bold text-orange-900 mb-2">Regra das {'>'}2 Interações Críticas:</h4>
+                <h4 className="font-bold text-orange-900 mb-2">Regra das &gt;2 Interações Críticas:</h4>
                 <p className="text-sm text-orange-800 leading-relaxed">
                   <strong>REGRA ABSOLUTA:</strong> Se um sacado acumula <strong>mais de 2 interações com e_critica = true</strong> 
                   (independente da área ou período), ele é automaticamente classificado como <strong>Sacado Crítico</strong>. 
@@ -380,7 +379,7 @@ export default function GuiaMetricas() {
                     Sacado Crítico
                   </h4>
                   <p className="text-sm text-slate-700 pl-7">
-                    Sacado com {'>'}2 interações críticas (regra absoluta) OU alto índice de atrito + 
+                    Sacado com &gt;2 interações críticas (regra absoluta) OU alto índice de atrito + 
                     títulos problemáticos acima de 60% + histórico recorrente de conflitos.
                   </p>
                 </div>
@@ -572,7 +571,7 @@ export default function GuiaMetricas() {
                   <div>
                     <h4 className="font-bold text-slate-900">Cálculo de Métricas</h4>
                     <p className="text-sm text-slate-700">
-                      Health dos sacados é calculado primeiro (independente, com regra de {'>'}2 interações críticas). 
+                      Health dos sacados é calculado primeiro (independente, com regra de &gt;2 interações críticas). 
                       Health dos cedentes é calculado depois, considerando % sacados críticos e suas próprias métricas. 
                       Limite bloqueado automático quando utilização ≥100%.
                     </p>
