@@ -78,57 +78,54 @@ export default function DashboardRelatorios() {
             </div>
           </div>
 
-          <Card className="border-0 shadow-lg bg-white/90 backdrop-blur-sm">
-            <CardContent className="p-5">
-              <div className="grid md:grid-cols-4 gap-4">
-                <div>
-                  <Label className="text-xs font-semibold text-slate-600 mb-1.5 block">Data Início</Label>
-                  <Input
-                    type="date"
-                    value={dataInicio}
-                    onChange={(e) => setDataInicio(e.target.value)}
-                    className="border-slate-200 h-10"
-                  />
-                </div>
-                <div>
-                  <Label className="text-xs font-semibold text-slate-600 mb-1.5 block">Data Fim</Label>
-                  <Input
-                    type="date"
-                    value={dataFim}
-                    onChange={(e) => setDataFim(e.target.value)}
-                    className="border-slate-200 h-10"
-                  />
-                </div>
-                <div>
-                  <Label className="text-xs font-semibold text-slate-600 mb-1.5 block">Cedente</Label>
-                  <Select value={cedenteFilter} onValueChange={setCedenteFilter}>
-                    <SelectTrigger className="border-slate-200 h-10">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="todos">Todos os Cedentes</SelectItem>
-                      {cedentes.map(c => (
-                        <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex items-end">
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setDataInicio('');
-                      setDataFim('');
-                      setCedenteFilter('todos');
-                    }}
-                    className="w-full h-10 text-sm"
-                  >
-                    Limpar Filtros
-                  </Button>
-                </div>
+          <div className="flex items-center gap-3 px-1">
+            <div className="flex items-center gap-3 flex-1">
+              <div className="flex items-center gap-2">
+                <Label className="text-xs font-medium text-slate-600 whitespace-nowrap">Período</Label>
+                <Input
+                  type="date"
+                  value={dataInicio}
+                  onChange={(e) => setDataInicio(e.target.value)}
+                  className="border-slate-200 h-9 text-sm w-40"
+                />
+                <span className="text-slate-400">—</span>
+                <Input
+                  type="date"
+                  value={dataFim}
+                  onChange={(e) => setDataFim(e.target.value)}
+                  className="border-slate-200 h-9 text-sm w-40"
+                />
               </div>
-            </CardContent>
-          </Card>
+              <div className="flex items-center gap-2">
+                <Label className="text-xs font-medium text-slate-600 whitespace-nowrap">Cedente</Label>
+                <Select value={cedenteFilter} onValueChange={setCedenteFilter}>
+                  <SelectTrigger className="border-slate-200 h-9 w-48 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Todos</SelectItem>
+                    {cedentes.map(c => (
+                      <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            {(dataInicio || dataFim || cedenteFilter !== 'todos') && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setDataInicio('');
+                  setDataFim('');
+                  setCedenteFilter('todos');
+                }}
+                className="h-9 text-xs text-slate-600 hover:text-slate-900"
+              >
+                Limpar
+              </Button>
+            )}
+          </div>
 
           <Tabs value={tipoRelatorio} onValueChange={setTipoRelatorio} className="space-y-6">
             <TabsList className="bg-white/90 backdrop-blur-sm border-0 shadow-lg h-auto p-1.5 grid grid-cols-5 gap-1.5 rounded-xl">
