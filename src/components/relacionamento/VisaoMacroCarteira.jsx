@@ -20,8 +20,11 @@ export default function VisaoMacroCarteira({ cedentes, sacados, interacoes, aler
     fullName: arq,
   }));
 
-  // Sacados críticos por cedente
-  const sacadosCriticos = sacados.filter(s => s.flag_critico).length;
+  // Sacados críticos - usando a lógica correta
+  const sacadosCriticos = sacados.filter(s => {
+    // Considera crítico se tiver a flag OU o health explícito
+    return s.flag_sacado_critico || s.flag_critico || s.health_sacado === 'Crítico';
+  }).length;
   const percentualCriticos = sacados.length > 0 ? (sacadosCriticos / sacados.length) * 100 : 0;
 
   // Índice médio de atrito
