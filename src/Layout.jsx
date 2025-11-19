@@ -40,9 +40,15 @@ import { base44 } from "@/api/base44Client";
 
 const navigationItems = [
   {
+    title: "Dashboard Principal",
+    url: createPageUrl("DashboardRelatorios"),
+    icon: LayoutDashboard,
+    destaque: true,
+  },
+  {
     title: "Dashboard Executivo",
     url: createPageUrl("Dashboard"),
-    icon: LayoutDashboard,
+    icon: TrendingUp,
   },
   {
     title: "Análise de Relacionamento",
@@ -222,12 +228,14 @@ export default function Layout({ children, currentPageName }) {
                           className={`rounded-lg transition-all duration-200 ${
                             isActive 
                               ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:from-cyan-600 hover:to-blue-700' 
+                              : item.destaque
+                              ? 'hover:bg-gradient-to-r hover:from-cyan-50 hover:to-blue-50 text-slate-700 border border-cyan-200'
                               : 'hover:bg-slate-100 text-slate-700'
                           }`}
                         >
                           <Link to={item.url} className="flex items-center gap-3 px-3 py-2.5">
-                            <item.icon className="w-4 h-4" />
-                            <span className="font-medium text-sm">{item.title}</span>
+                            <item.icon className={`w-4 h-4 ${item.destaque && !isActive ? 'text-cyan-600' : ''}`} />
+                            <span className={`font-medium text-sm ${item.destaque && !isActive ? 'font-semibold' : ''}`}>{item.title}</span>
                           </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
