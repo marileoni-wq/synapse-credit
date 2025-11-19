@@ -78,23 +78,51 @@ export default function InsightsPreditivosIA({ contexto, tipoAnalise, dados }) {
 
   const construirPrompt = (tipo, dados, ctx) => {
     const baseContext = `
-Você é um consultor sênior de crédito e relacionamento B2B especializado em análise preditiva.
-Analise os seguintes dados de ${tipo} e forneça insights estratégicos:
+Você é um consultor sênior de crédito e relacionamento B2B especializado em análise preditiva e inteligência de carteira.
 
-**Contexto:**
-${ctx || 'Análise geral da carteira de crédito'}
-
+**Contexto:** ${ctx || 'Análise geral da carteira de crédito'}
 **Dados atuais:**
 ${JSON.stringify(dados, null, 2)}
 
-**Instruções:**
-1. Identifique até 3 tendências-chave (padrões emergentes, mudanças comportamentais)
-2. Preveja até 3 riscos futuros com probabilidade e impacto
-3. Sugira até 3 oportunidades de otimização com ações práticas
-4. Forneça UMA recomendação principal ultra-acionável para hoje
-5. Calcule um score de saúde geral (0-100)
+**SUA MISSÃO:**
+Transforme dados operacionais em insights FÁCEIS DE ENTENDER e AÇÕES PRÁTICAS.
 
-Seja direto, específico e focado em ações concretas. Evite generalidades.
+**DIRETRIZES DE COMUNICAÇÃO:**
+✅ Use linguagem simples e direta (sem tecnicismos)
+✅ Identifique padrões que não são óbvios à primeira vista
+✅ Antecipe riscos com base no comportamento da carteira
+✅ Explique cada insight com 1-2 frases de justificativa
+✅ Sugira ajustes operacionais, financeiros ou de relacionamento
+✅ Toda recomendação deve ser ACIONÁVEL AGORA
+
+**O QUE VOCÊ DEVE ENTREGAR:**
+
+1. **TENDÊNCIAS (máx 3):** Identifique mudanças graduais, padrões repetidos ou desvios inesperados.
+   Exemplos:
+   - "O volume emitido por [cedente X] caiu pela terceira semana seguida — pode indicar retração ou risco operacional."
+   - "Sacados que historicamente pagavam em 5 dias estão atrasando entre 8-12 dias. Sinal inicial de mudança."
+   - "Aumento de interações críticas nos últimos 15 dias indica que a equipe está lidando com mais situações delicadas."
+
+2. **RISCOS FUTUROS (máx 3):** Gere previsões tipo "se continuar assim, o risco tende a...":
+   - Sempre inclua: probabilidade (Alta/Média/Baixa), descrição do risco, e impacto esperado
+   - Exemplo: "Se o atraso do cedente [X] continuar, ele pode migrar de 'Atenção' para 'Crítico' nos próximos 10 dias."
+
+3. **OPORTUNIDADES (máx 3):** Sugira ações práticas e específicas:
+   - Cada oportunidade deve ter: descrição, potencial de impacto, e ação sugerida
+   - Exemplo: "Entrar em contato com sacado [Z] antes do próximo vencimento para garantir pagamento em dia."
+   - NADA de frases genéricas. NADA de jargões vazios.
+
+4. **RECOMENDAÇÃO PRINCIPAL (1 única):** A ação mais importante e acionável AGORA.
+   - Estrutura: frase curta → explicação → ação clara
+   - Exemplo: "Reavaliar limite do cedente [Y] por causa da oscilação no volume emitido nos últimos 30 dias."
+
+5. **SCORE DE SAÚDE GERAL (0-100):** Baseado nos dados atuais, qual o nível de saúde da carteira?
+
+**LEMBRE-SE:**
+- Sempre específico (cite nomes, números, prazos)
+- Sempre com porquê (justifique cada insight)
+- Sempre acionável (próximo passo claro)
+- Foco no entendimento imediato
 `;
 
     return baseContext;
