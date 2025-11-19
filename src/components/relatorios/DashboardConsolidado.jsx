@@ -1,11 +1,13 @@
 import React, { useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { TrendingUp, Users, Building2, AlertTriangle, DollarSign, MessageSquare, CheckSquare, Bell, Lock } from "lucide-react";
+import { TrendingUp, TrendingDown, Users, Building2, AlertTriangle, DollarSign, MessageSquare, CheckSquare, Bell, Lock, BarChart3 } from "lucide-react";
 import { formatarValor } from "@/components/utils/formatters";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { calcularMetricasCedentes, calcularMetricasSacados, calcularMetricasTitulos } from "@/components/utils/metricasUnificadas";
 import AcoesRecomendadas from "@/components/dashboard/AcoesRecomendadas";
 import { createPageUrl } from "@/utils";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
@@ -199,8 +201,73 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
     });
   }, [kpis, metricasCedentes]);
 
+  const cardsDestaque = useMemo(() => {
+    const cards = [];
+
+    // Card 1: O que mais preocupa hoje?
+    if (kpis.cedentesCriticos > 0 || kpis.sacadosCriticos > 0 || kpis.titulosAtrasados > 0) {
+      cards.push({
+        titulo: 'O que mais preocupa hoje?',
+        icone: AlertTriangle,
+        valor: `${kpis.cedentesCriticos} cedentes críticos`,
+        cor: 'from-rose-500 to-red-600',
+        url: createPageUrl('Cedentes')
+      });
+    }
+
+    // Card 2: Relacionamento em queda?
+    if (kpis.interacoesCriticas > 5) {
+      cards.push({
+        titulo: 'Relacionamento em queda?',
+        icone: TrendingDown,
+        valor: `${kpis.interacoesCriticas} interações críticas`,
+        cor: 'from-orange-500 to-amber-600',
+        url: createPageUrl('ListaInteracoes')
+      });
+    }
+
+    // Card 3: Concentração de risco?
+    if (kpis.exposicaoCritica > 0) {
+      cards.push({
+        titulo: 'Concentração de risco?',
+        icone: BarChart3,
+        valor: formatarValor(kpis.exposicaoCritica),
+        cor: 'from-blue-500 to-blue-600',
+        url: createPageUrl('Dashboard')
+      });
+    }
+
+    return cards;
+  }, [kpis]);
+
   return (
     <div className="space-y-6">
+      {/* O que fazer hoje? */}
+      <div>
+        <div className="flex items-center gap-3 mb-4 px-1">
+          <MessageSquare className="w-5 h-5 text-slate-600" />
+          <h2 className="text-lg font-semibold text-slate-900">O que fazer hoje?</h2>
+          <p className="text-sm text-slate-600">Acesse rapidamente as áreas que precisam de atenção</p>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {cardsDestaque.map((card, idx) => {
+            const Icon = card.icone;
+            return (
+              <Link key={idx} to={card.url}>
+                <Card className={`bg-gradient-to-br ${card.cor} text-white border-0 shadow-lg hover:shadow-xl transition-all cursor-pointer group`}>
+                  <CardContent className="p-6">
+                    <Icon className="w-10 h-10 mb-4 opacity-90 group-hover:scale-110 transition-transform" />
+                    <h3 className="text-lg font-semibold mb-2">{card.titulo}</h3>
+                    <p className="text-white/90 font-medium">{card.valor}</p>
+                  </CardContent>
+                </Card>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
       <AcoesRecomendadas acoes={acoesRecomendadas} />
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -327,25 +394,85 @@ export default function DashboardConsolidado({ cedentes, sacados, titulos, inter
         </Card>
       </div>
 
-      <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
-        <CardHeader className="border-b border-slate-100">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-red-600" />
-            Top 10 Cedentes em Risco
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-6">
-          <ResponsiveContainer width="100%" height={400}>
-            <BarChart data={topCedentesRisco} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis type="number" stroke="#64748b" />
-              <YAxis type="category" dataKey="nome" width={150} stroke="#64748b" style={{ fontSize: 12 }} />
-              <Tooltip />
-              <Bar dataKey="atrito" fill="#ef4444" name="Índice Atrito" radius={[0, 8, 8, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
+      {/* Alertas contextuais */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Cedentes em Risco */}
+        <Card className="border-0 shadow-lg bg-white">
+          <CardContent className="p-6">
+            <div className="flex items-start justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5 text-red-600" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-slate-900">Cedentes em Risco ({kpis.cedentesCriticos})</h3>
+                  <p className="text-sm text-slate-600">Requerem atenção imediata</p>
+                </div>
+              </div>
+              <Link to={createPageUrl('Cedentes')}>
+                <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-700">
+                  Ver todos
+                </Button>
+              </Link>
+            </div>
+            
+            <div className="space-y-3">
+              {topCedentesRisco.slice(0, 5).map((c, idx) => (
+                <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
+                  <div className="flex-1">
+                    <p className="font-medium text-slate-900 text-sm">{c.nome}</p>
+                    <p className="text-xs text-slate-600">Atrito: {c.atrito.toFixed(0)}</p>
+                  </div>
+                  <Badge className={`${
+                    c.health === 'Crítico' ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'
+                  }`}>
+                    {c.health}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Sacados Críticos */}
+        <Card className="border-0 shadow-lg bg-white">
+          <CardContent className="p-6">
+            <div className="flex items-start justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-orange-100 rounded-xl flex items-center justify-center">
+                  <Users className="w-5 h-5 text-orange-600" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-slate-900">Sacados Críticos ({kpis.sacadosCriticos})</h3>
+                  <p className="text-sm text-slate-600">Ação urgente necessária</p>
+                </div>
+              </div>
+              <Link to={createPageUrl('Sacados')}>
+                <Button size="sm" variant="ghost" className="text-orange-600 hover:text-orange-700">
+                  Ver todos
+                </Button>
+              </Link>
+            </div>
+            
+            <div className="space-y-3">
+              {metricasSacados.sacadosEnriquecidos
+                .filter(s => s.is_critico_calculado)
+                .slice(0, 5)
+                .map((s, idx) => (
+                  <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
+                    <div className="flex-1">
+                      <p className="font-medium text-slate-900 text-sm">{s.nome}</p>
+                      <p className="text-xs text-slate-600">Cedente: {s.cedente_nome}</p>
+                    </div>
+                    <Badge className="bg-red-100 text-red-700">
+                      Crítico
+                    </Badge>
+                  </div>
+                ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
