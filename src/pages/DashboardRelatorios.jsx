@@ -69,43 +69,40 @@ export default function DashboardRelatorios() {
       <div className="p-6 md:p-8">
         <div className="max-w-7xl mx-auto space-y-8">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-700 flex items-center justify-center shadow-xl shadow-indigo-500/20">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-xl shadow-cyan-500/20">
               <BarChart3 className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Relatórios & Dashboards</h1>
-              <p className="text-slate-600 mt-1">Análise completa e customizável da operação</p>
+              <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Dashboard Principal</h1>
+              <p className="text-slate-600 mt-1">Resumo operacional e analítico da carteira, com foco em ação e acompanhamento contínuo</p>
             </div>
           </div>
 
-          <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
-            <CardHeader className="border-b border-slate-100">
-              <CardTitle className="text-lg">Filtros Globais</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6">
+          <Card className="border-0 shadow-lg bg-white/90 backdrop-blur-sm">
+            <CardContent className="p-5">
               <div className="grid md:grid-cols-4 gap-4">
                 <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2">Data Início</Label>
+                  <Label className="text-xs font-semibold text-slate-600 mb-1.5 block">Data Início</Label>
                   <Input
                     type="date"
                     value={dataInicio}
                     onChange={(e) => setDataInicio(e.target.value)}
-                    className="border-slate-200"
+                    className="border-slate-200 h-10"
                   />
                 </div>
                 <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2">Data Fim</Label>
+                  <Label className="text-xs font-semibold text-slate-600 mb-1.5 block">Data Fim</Label>
                   <Input
                     type="date"
                     value={dataFim}
                     onChange={(e) => setDataFim(e.target.value)}
-                    className="border-slate-200"
+                    className="border-slate-200 h-10"
                   />
                 </div>
                 <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2">Cedente</Label>
+                  <Label className="text-xs font-semibold text-slate-600 mb-1.5 block">Cedente</Label>
                   <Select value={cedenteFilter} onValueChange={setCedenteFilter}>
-                    <SelectTrigger className="border-slate-200">
+                    <SelectTrigger className="border-slate-200 h-10">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -124,7 +121,7 @@ export default function DashboardRelatorios() {
                       setDataFim('');
                       setCedenteFilter('todos');
                     }}
-                    className="w-full"
+                    className="w-full h-10 text-sm"
                   >
                     Limpar Filtros
                   </Button>
@@ -134,41 +131,41 @@ export default function DashboardRelatorios() {
           </Card>
 
           <Tabs value={tipoRelatorio} onValueChange={setTipoRelatorio} className="space-y-6">
-            <TabsList className="bg-white/80 backdrop-blur-sm border-0 shadow-lg h-auto p-2 grid grid-cols-5 gap-2">
+            <TabsList className="bg-white/90 backdrop-blur-sm border-0 shadow-lg h-auto p-1.5 grid grid-cols-5 gap-1.5 rounded-xl">
               <TabsTrigger 
                 value="consolidado" 
-                className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white flex flex-col items-center gap-1 py-3"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500 data-[state=active]:to-blue-600 data-[state=active]:text-white data-[state=active]:shadow-lg flex flex-col items-center gap-1.5 py-3 rounded-lg transition-all"
               >
-                <BarChart3 className="w-5 h-5" />
-                <span className="text-xs">Consolidado</span>
+                <BarChart3 className="w-4 h-4" />
+                <span className="text-xs font-medium">Agora</span>
               </TabsTrigger>
               <TabsTrigger 
                 value="performance"
-                className="data-[state=active]:bg-blue-600 data-[state=active]:text-white flex flex-col items-center gap-1 py-3"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-green-600 data-[state=active]:text-white data-[state=active]:shadow-lg flex flex-col items-center gap-1.5 py-3 rounded-lg transition-all"
               >
-                <TrendingUp className="w-5 h-5" />
-                <span className="text-xs">Performance</span>
+                <TrendingUp className="w-4 h-4" />
+                <span className="text-xs font-medium">Performance</span>
               </TabsTrigger>
               <TabsTrigger 
                 value="saude"
-                className="data-[state=active]:bg-emerald-600 data-[state=active]:text-white flex flex-col items-center gap-1 py-3"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-blue-600 data-[state=active]:text-white data-[state=active]:shadow-lg flex flex-col items-center gap-1.5 py-3 rounded-lg transition-all"
               >
-                <Users className="w-5 h-5" />
-                <span className="text-xs">Saúde Carteira</span>
+                <Users className="w-4 h-4" />
+                <span className="text-xs font-medium">Saúde</span>
               </TabsTrigger>
               <TabsTrigger 
                 value="credito"
-                className="data-[state=active]:bg-amber-600 data-[state=active]:text-white flex flex-col items-center gap-1 py-3"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-600 data-[state=active]:text-white data-[state=active]:shadow-lg flex flex-col items-center gap-1.5 py-3 rounded-lg transition-all"
               >
-                <Building2 className="w-5 h-5" />
-                <span className="text-xs">Tendências</span>
+                <Building2 className="w-4 h-4" />
+                <span className="text-xs font-medium">Tendências</span>
               </TabsTrigger>
               <TabsTrigger 
                 value="comunicacao"
-                className="data-[state=active]:bg-purple-600 data-[state=active]:text-white flex flex-col items-center gap-1 py-3"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg flex flex-col items-center gap-1.5 py-3 rounded-lg transition-all"
               >
-                <MessageSquare className="w-5 h-5" />
-                <span className="text-xs">Comunicação</span>
+                <MessageSquare className="w-4 h-4" />
+                <span className="text-xs font-medium">Comunicação</span>
               </TabsTrigger>
             </TabsList>
 
