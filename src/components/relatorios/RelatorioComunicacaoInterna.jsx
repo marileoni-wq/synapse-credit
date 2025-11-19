@@ -4,6 +4,7 @@ import { MessageSquare, CheckSquare, Clock, TrendingUp, Users } from "lucide-rea
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { calcularEficienciaOperacional } from "@/components/utils/metricasUnificadas";
 import AcoesRecomendadas from "@/components/dashboard/AcoesRecomendadas";
+import InsightsPreditivosIA from "@/components/ia/InsightsPreditivosIA";
 import { createPageUrl } from "@/utils";
 
 export default function RelatorioComunicacaoInterna({ notas, tarefas, cedentes, sacados, filtros }) {
@@ -217,8 +218,31 @@ export default function RelatorioComunicacaoInterna({ notas, tarefas, cedentes, 
     });
   }, [metricas, efetividadePorSetor]);
 
+  const dadosParaIA = useMemo(() => ({
+    metricas_notas: {
+      total: metricas.totalNotas,
+      recentes: metricas.notasRecentes,
+      distribuicao_por_tipo: distribuicaoNotasPorTipo
+    },
+    metricas_tarefas: {
+      total: metricas.totalTarefas,
+      pendentes: metricas.tarefasPendentes,
+      concluidas: metricas.tarefasConcluidas,
+      atrasadas: metricas.tarefasVencidas,
+      taxa_conclusao: metricas.taxaConclusao,
+      tempo_medio_conclusao: metricas.tempoMedioConclusao
+    },
+    efetividade_departamentos: efetividadePorSetor
+  }), [metricas, distribuicaoNotasPorTipo, efetividadePorSetor]);
+
   return (
     <div className="space-y-6">
+      <InsightsPreditivosIA
+        contexto="Relatório de Comunicação Interna - Análise de eficiência operacional e gestão de tarefas"
+        tipoAnalise="Operações e Comunicação"
+        dados={dadosParaIA}
+      />
+
       <AcoesRecomendadas acoes={acoesComunicacao} titulo="Ações Operacionais" />
       
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">

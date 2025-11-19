@@ -5,6 +5,7 @@ import { formatarValor } from "@/components/utils/formatters";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { calcularTendenciasTemporais, calcularMetricasCedentes } from "@/components/utils/metricasUnificadas";
 import AcoesRecomendadas from "@/components/dashboard/AcoesRecomendadas";
+import InsightsPreditivosIA from "@/components/ia/InsightsPreditivosIA";
 import { createPageUrl } from "@/utils";
 
 export default function RelatorioTendenciasCredito({ cedentes, sacados, titulos, interacoes, alertas, filtros }) {
@@ -165,8 +166,30 @@ export default function RelatorioTendenciasCredito({ cedentes, sacados, titulos,
     });
   }, [metricas, tendenciasTemporais, concentracaoRisco]);
 
+  const dadosParaIA = useMemo(() => ({
+    metricas_atuais: {
+      exposicao_total: metricas.totalValorAberto,
+      taxa_inadimplencia: metricas.taxaInadimplenciaAtual,
+      exposicao_critica: metricas.exposicaoCritica,
+      limites_bloqueados: metricas.limitesBloqueados,
+      crescimento_carteira: metricas.crescimentoCarteira
+    },
+    evolucao_temporal: tendenciasTemporais,
+    top_cedentes_concentracao: concentracaoRisco.slice(0, 5).map(c => ({
+      nome: c.nome,
+      exposicao: c.exposicao,
+      health: c.health
+    }))
+  }), [metricas, tendenciasTemporais, concentracaoRisco]);
+
   return (
     <div className="space-y-6">
+      <InsightsPreditivosIA
+        contexto="Relatório de Tendências de Crédito - Análise de exposição e risco de crédito"
+        tipoAnalise="Tendências de Crédito"
+        dados={dadosParaIA}
+      />
+
       <AcoesRecomendadas acoes={acoesTendencias} titulo="Sinais e Tendências" />
       
       <div className="grid grid-cols-1 md:grid-cols-5 gap-6">

@@ -4,6 +4,7 @@ import { Activity, Users, TrendingUp, AlertTriangle, Lock } from "lucide-react";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { calcularMetricasCedentes, calcularMetricasSacados } from "@/components/utils/metricasUnificadas";
 import AcoesRecomendadas from "@/components/dashboard/AcoesRecomendadas";
+import InsightsPreditivosIA from "@/components/ia/InsightsPreditivosIA";
 import { createPageUrl } from "@/utils";
 
 const COLORS = {
@@ -101,6 +102,35 @@ export default function RelatorioSaudeCarteira({ cedentes, sacados, interacoes, 
 
     return Object.entries(faixas).map(([name, value]) => ({ name, value }));
   }, [cedentesFiltrados]);
+
+  const totalInteracoes = interacoes.filter(i => 
+    cedentesFiltrados.some(c => c.id === i.cedente_id)
+  ).length;
+
+  const interacoesPositivas = healthMetrics.interacoesPositivasTotal;
+  const interacoesCriticas = healthMetrics.interacoesCriticasTotal;
+
+  const dadosParaIA = useMemo(() => ({
+    cedentes: {
+      total: healthMetrics.totalCedentes,
+      criticos_percentual: (healthMetrics.healthCedentes['Crítico'] / healthMetrics.totalCedentes * 100) || 0,
+      atencao_percentual: (healthMetrics.healthCedentes['Atenção'] / healthMetrics.totalCedentes * 100) || 0,
+      saudaveis_percentual: (healthMetrics.healthCedentes['Saudável'] / healthMetrics.totalCedentes * 100) || 0,
+      atrito_medio: healthMetrics.atritorMedio,
+      limites_bloqueados: healthMetrics.limitesBloqueados
+    },
+    sacados: {
+      total: healthMetrics.totalSacados,
+      criticos_percentual: (healthMetrics.healthSacados['Crítico'] / healthMetrics.totalSacados * 100) || 0,
+      atencao_percentual: (healthMetrics.healthSacados['Atenção'] / healthMetrics.totalSacados * 100) || 0,
+      atrito_medio: metricasSacados.atritoMedio
+    },
+    interacoes: {
+      total: totalInteracoes,
+      positivas: interacoesPositivas,
+      criticas: interacoesCriticas
+    }
+  }), [healthMetrics, metricasSacados, totalInteracoes, interacoesPositivas, interacoesCriticas]);
 
   const acoesSaude = useMemo(() => {
     const acoes = [];
@@ -212,6 +242,12 @@ export default function RelatorioSaudeCarteira({ cedentes, sacados, interacoes, 
 
   return (
     <div className="space-y-6">
+      <InsightsPreditivosIA
+        contexto="Relatório de Saúde da Carteira - Análise de risco e relacionamento"
+        tipoAnalise="Saúde e Risco"
+        dados={dadosParaIA}
+      />
+
       <AcoesRecomendadas acoes={acoesSaude} titulo="Ações de Saúde" />
       
       <div className="grid grid-cols-1 md:grid-cols-5 gap-6">

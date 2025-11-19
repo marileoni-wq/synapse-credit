@@ -5,7 +5,9 @@ import { formatarValor } from "@/components/utils/formatters";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { calcularScorePerformance } from "@/components/utils/metricasUnificadas";
 import AcoesRecomendadas from "@/components/dashboard/AcoesRecomendadas";
+import InsightsPreditivosIA from "@/components/ia/InsightsPreditivosIA";
 import { createPageUrl } from "@/utils";
+import { formatarValor } from "@/components/utils/formatters";
 
 export default function RelatorioPerformance({ cedentes, sacados, titulos, interacoes, filtros }) {
   const cedentesFiltrados = useMemo(() => {
@@ -55,9 +57,30 @@ export default function RelatorioPerformance({ cedentes, sacados, titulos, inter
   const topPerformers = rankingCedentes.slice(0, 5);
   const bottomPerformers = rankingCedentes.slice(-5).reverse();
 
+  const scoreTotal = rankingCedentes.reduce((sum, c) => sum + c.scorePerformance, 0);
   const mediaScore = rankingCedentes.length > 0
-    ? rankingCedentes.reduce((sum, c) => sum + c.scorePerformance, 0) / rankingCedentes.length
+    ? scoreTotal / rankingCedentes.length
     : 0;
+
+  const dadosParaIA = useMemo(() => ({
+    score_medio: mediaScore,
+    alto_desempenho: rankingCedentes.filter(c => c.scorePerformance >= 70).length,
+    baixo_desempenho: rankingCedentes.filter(c => c.scorePerformance < 50).length,
+    top_5: topPerformers.map(c => ({
+      nome: c.nome,
+      score: c.scorePerformance.toFixed(0),
+      valor_aberto: c.valorAberto
+    })),
+    bottom_5: bottomPerformers.map(c => ({
+      nome: c.nome,
+      score: c.scorePerformance.toFixed(0),
+      problemas: [
+        c.limiteBloqueado && "Limite bloqueado",
+        c.health === "Crítico" && "Health crítico",
+        (c.sacadosCriticos || 0) > 30 && "Muitos sacados críticos"
+      ].filter(Boolean)
+    }))
+  }), [mediaScore, rankingCedentes, topPerformers, bottomPerformers]);
 
   const acoesPerformance = useMemo(() => {
     const acoes = [];
@@ -133,6 +156,12 @@ export default function RelatorioPerformance({ cedentes, sacados, titulos, inter
 
   return (
     <div className="space-y-6">
+      <InsightsPreditivosIA
+        contexto="Relatório de Performance - Análise de desempenho individual dos cedentes"
+        tipoAnalise="Performance de Cedentes"
+        dados={dadosParaIA}
+      />
+
       <AcoesRecomendadas acoes={acoesPerformance} titulo="Ações de Performance" />
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
