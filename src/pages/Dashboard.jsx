@@ -360,25 +360,18 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <InsightsPreditivosIA
-            contexto="Dashboard Executivo - Visão estratégica de crédito, relacionamento e risco"
-            tipoAnalise="Dashboard Executivo"
-            dados={dadosParaIA}
-            filtros={{}}
-          />
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-            <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card className="border-0 shadow-xl bg-gradient-to-br from-rose-500 to-red-600 text-white">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between mb-3">
-                  <Building2 className="w-8 h-8 opacity-80" />
+                  <AlertTriangle className="w-8 h-8 opacity-80" />
                   <div className="text-right">
-                    <p className="text-blue-100 text-xs font-medium">Cedentes</p>
-                    <p className="text-3xl font-bold">{metricasCedentes.cedentesAtivos}</p>
+                    <p className="text-red-100 text-xs font-medium">Cedentes em Risco</p>
+                    <p className="text-4xl font-bold">{cedentesRisco.length}</p>
                   </div>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-blue-100">Críticos</span>
+                  <span className="text-red-100">Críticos Totais</span>
                   <span className="font-bold">{metricasCedentes.cedentesCriticos}</span>
                 </div>
               </CardContent>
@@ -387,15 +380,15 @@ export default function Dashboard() {
             <Card className="border-0 shadow-xl bg-gradient-to-br from-emerald-600 to-green-700 text-white">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between mb-3">
-                  <Users className="w-8 h-8 opacity-80" />
+                  <TrendingUp className="w-8 h-8 opacity-80" />
                   <div className="text-right">
-                    <p className="text-emerald-100 text-xs font-medium">Sacados</p>
-                    <p className="text-3xl font-bold">{metricasSacados.totalSacados}</p>
+                    <p className="text-emerald-100 text-xs font-medium">Oportunidades</p>
+                    <p className="text-4xl font-bold">{cedentesExpansao.length + cedentesPuxarOperacao.length}</p>
                   </div>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-emerald-100">Críticos</span>
-                  <span className="font-bold">{metricasSacados.sacadosCriticos}</span>
+                  <span className="text-emerald-100">Expansão</span>
+                  <span className="font-bold">{cedentesExpansao.length}</span>
                 </div>
               </CardContent>
             </Card>
@@ -405,45 +398,13 @@ export default function Dashboard() {
                 <div className="flex items-center justify-between mb-3">
                   <DollarSign className="w-8 h-8 opacity-80" />
                   <div className="text-right">
-                    <p className="text-orange-100 text-xs font-medium">Em Aberto</p>
-                    <p className="text-2xl font-bold">{formatarValor(valorTotalAberto)}</p>
+                    <p className="text-orange-100 text-xs font-medium">Alertas Ativos</p>
+                    <p className="text-4xl font-bold">{alertas.length}</p>
                   </div>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-orange-100">Inadimplência</span>
                   <span className="font-bold">{metricasTitulos.taxaInadimplencia.toFixed(1)}%</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-0 shadow-xl bg-gradient-to-br from-rose-500 to-red-600 text-white">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between mb-3">
-                  <AlertTriangle className="w-8 h-8 opacity-80" />
-                  <div className="text-right">
-                    <p className="text-red-100 text-xs font-medium">Alertas</p>
-                    <p className="text-3xl font-bold">{alertas.length}</p>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-red-100">Atrito Médio</span>
-                  <span className="font-bold">{Math.round(metricasCedentes.atritoMedio)}</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-0 shadow-xl bg-gradient-to-br from-slate-700 to-slate-900 text-white">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between mb-3">
-                  <Lock className="w-8 h-8 opacity-80" />
-                  <div className="text-right">
-                    <p className="text-slate-100 text-xs font-medium">Bloqueados</p>
-                    <p className="text-3xl font-bold">{metricasCedentes.limitesBloqueados}</p>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-100">Operações</span>
-                  <span className="font-bold">Suspensas</span>
                 </div>
               </CardContent>
             </Card>

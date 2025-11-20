@@ -401,6 +401,13 @@ Seja PRECISO nas datas e valores.
         });
       }
 
+      // Gerar oportunidades comerciais após criar título
+      try {
+        await base44.functions.invoke('gerarOportunidadesComerciais', {});
+      } catch (error) {
+        console.log('Oportunidades serão geradas em background');
+      }
+      
       return titulo;
     },
     onSuccess: () => {
