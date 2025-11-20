@@ -276,7 +276,7 @@ export default function UploadPDFTitulo({ onCancel }) {
       if (!cedenteEncontrado && dados.nome_cedente) {
         const novoCedente = await base44.entities.Cedente.create({
           nome: dados.nome_cedente,
-          razao_social: dados.razao_social_cedente || null,
+          razao_social: dados.razao_social_cedente || dados.nome_cedente,
           documento: dados.documento_cedente || '',
           limite_credito: 0,
           arquetipo_sugerido: 'Conservador Consistente',
@@ -319,7 +319,7 @@ export default function UploadPDFTitulo({ onCancel }) {
       if (!sacadoEncontrado && dados.nome_sacado && cedenteEncontrado) {
         const novoSacado = await base44.entities.Sacado.create({
           nome: dados.nome_sacado,
-          razao_social: dados.razao_social_sacado || null,
+          razao_social: dados.razao_social_sacado || dados.nome_sacado,
           documento: dados.documento_sacado || '',
           cedente_id: cedenteEncontrado.id,
           cedente_nome: cedenteEncontrado.nome,

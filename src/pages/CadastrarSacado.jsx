@@ -33,6 +33,8 @@ export default function CadastrarSacado() {
   const [enderecoCidade, setEnderecoCidade] = useState('');
   const [enderecoUf, setEnderecoUf] = useState('');
   const [enderecoCep, setEnderecoCep] = useState('');
+  const [cnae, setCnae] = useState('');
+  const [cnaeDescricao, setCnaeDescricao] = useState('');
   const [emailContato, setEmailContato] = useState('');
   const [telefoneContato, setTelefoneContato] = useState('');
   const [telefoneContato2, setTelefoneContato2] = useState('');
@@ -57,6 +59,8 @@ export default function CadastrarSacado() {
       setEnderecoCidade(dados.endereco?.cidade || '');
       setEnderecoUf(dados.endereco?.uf || '');
       setEnderecoCep(dados.endereco?.cep || '');
+      setCnae(dados.cnae_principal || '');
+      setCnaeDescricao(dados.cnae_descricao || '');
       
       setDadosAPI({
         razao_social_api: dados.razao_social || '',
@@ -114,8 +118,9 @@ export default function CadastrarSacado() {
       endereco_cidade: enderecoCidade || null,
       endereco_uf: enderecoUf || null,
       endereco_cep: enderecoCep || null,
+      cnae_principal: cnae || null,
+      atividade_principal: cnaeDescricao || null,
       razao_social_api: dadosAPI?.razao_social_api || null,
-      atividade_principal: dadosAPI?.atividade_principal || null,
       endereco_completo: dadosAPI?.endereco_completo || null,
       quantidade_titulos_total: 0,
       quantidade_titulos_periodo: 0,
@@ -212,6 +217,60 @@ export default function CadastrarSacado() {
                       </SelectContent>
                     </Select>
                     <p className="text-xs text-slate-500 mt-2">O sacado será vinculado a este cedente</p>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm font-semibold text-slate-700 mb-2">Razão Social</Label>
+                    <Input value={razaoSocial} onChange={(e) => setRazaoSocial(e.target.value)} placeholder="Razão social da empresa" className="h-11" />
+                  </div>
+                </div>
+
+                <div className="col-span-2">
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">E-mail de Contato</Label>
+                  <Input type="email" value={emailContato} onChange={(e) => setEmailContato(e.target.value)} placeholder="contato@empresa.com" className="h-11" />
+                </div>
+
+                <div>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">Telefone</Label>
+                  <Input value={telefoneContato} onChange={(e) => setTelefoneContato(e.target.value)} placeholder="(00) 00000-0000" className="h-11" />
+                </div>
+
+                <div>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">Telefone 2</Label>
+                  <Input value={telefoneContato2} onChange={(e) => setTelefoneContato2(e.target.value)} placeholder="(00) 00000-0000" className="h-11" />
+                </div>
+              </div>
+
+              <div className="border-t border-slate-100 pt-6 mt-6">
+                <p className="text-sm text-slate-600 mb-3 font-semibold">Endereço</p>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="col-span-2">
+                    <Label className="text-sm">Logradouro</Label>
+                    <Input value={enderecoLogradouro} onChange={(e) => setEnderecoLogradouro(e.target.value)} placeholder="Rua, Avenida, etc" className="h-10" />
+                  </div>
+                  <div>
+                    <Label className="text-sm">Número</Label>
+                    <Input value={enderecoNumero} onChange={(e) => setEnderecoNumero(e.target.value)} placeholder="123" className="h-10" />
+                  </div>
+                  <div>
+                    <Label className="text-sm">Complemento</Label>
+                    <Input value={enderecoComplemento} onChange={(e) => setEnderecoComplemento(e.target.value)} placeholder="Sala, Bloco" className="h-10" />
+                  </div>
+                  <div>
+                    <Label className="text-sm">Bairro</Label>
+                    <Input value={enderecoBairro} onChange={(e) => setEnderecoBairro(e.target.value)} placeholder="Centro" className="h-10" />
+                  </div>
+                  <div>
+                    <Label className="text-sm">Cidade</Label>
+                    <Input value={enderecoCidade} onChange={(e) => setEnderecoCidade(e.target.value)} placeholder="São Paulo" className="h-10" />
+                  </div>
+                  <div>
+                    <Label className="text-sm">UF</Label>
+                    <Input value={enderecoUf} onChange={(e) => setEnderecoUf(e.target.value)} placeholder="SP" maxLength={2} className="h-10" />
+                  </div>
+                  <div>
+                    <Label className="text-sm">CEP</Label>
+                    <Input value={enderecoCep} onChange={(e) => setEnderecoCep(e.target.value)} placeholder="00000-000" className="h-10" />
                   </div>
                 </div>
               </div>
