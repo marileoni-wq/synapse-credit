@@ -49,6 +49,7 @@ export default function Titulos() {
   const [tituloExcluindo, setTituloExcluindo] = useState(null);
   const [tituloDetalhes, setTituloDetalhes] = useState(null);
   const [alertasPreditivos, setAlertasPreditivos] = useState(null);
+  const [alertaPreditivoFechadoManualmente, setAlertaPreditivoFechadoManualmente] = useState(false);
 
   const { data: titulos = [], isLoading } = useQuery({
     queryKey: ['titulos'],
@@ -169,9 +170,14 @@ export default function Titulos() {
     .reduce((sum, t) => sum + (t.valor_nominal || 0), 0) + valorParcelasAtrasadas;
 
   const handleAlertasParcelas = (alertas) => {
-    if (alertas.length > 0) {
+    if (alertas.length > 0 && !alertaPreditivoFechadoManualmente) {
       setAlertasPreditivos(alertas);
     }
+  };
+
+  const handleCloseAlertaPreditivo = () => {
+    setAlertaPreditivoFechadoManualmente(true);
+    setAlertasPreditivos(null);
   };
 
   return (
@@ -414,7 +420,7 @@ export default function Titulos() {
       <AlertaCobrancaPreditiva
         alertas={alertasPreditivos}
         open={!!alertasPreditivos}
-        onClose={() => setAlertasPreditivos(null)}
+        onClose={handleCloseAlertaPreditivo}
       />
     </div>
   );

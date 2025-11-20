@@ -31,6 +31,10 @@ export default function AlertaCobrancaPreditiva({ alertas, open, onClose }) {
       setObservacao("");
       onClose();
     },
+    onError: (error) => {
+      toast.error("Erro ao registrar interação");
+      onClose();
+    },
   });
 
   const handleRegistrarFollowUp = (alerta) => {
