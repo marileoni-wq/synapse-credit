@@ -8,7 +8,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, Building2, Shield } from "lucide-react";
+import { ArrowLeft, Save, Building2, Shield, Search, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import InputValor from "@/components/ui/InputValor";
@@ -33,6 +33,26 @@ export default function CadastrarCedente() {
   const [gestorResponsavel, setGestorResponsavel] = useState('');
   const [statusAtividade, setStatusAtividade] = useState('Ativo');
   const [arquetipo, setArquetipo] = useState('Conservador Consistente');
+  const [analisandoRisco, setAnalisandoRisco] = useState(false);
+  const [analiseRisco, setAnaliseRisco] = useState(null);
+
+  const analisarRiscoCNAE = async () => {
+    if (!documento) {
+      toast.error('Informe o CNPJ para analisar o risco do segmento');
+      return;
+    }
+
+    setAnalisandoRisco(true);
+    try {
+      const response = await base44.functions.invoke('analisarRiscoCNAE', { cnpj: documento });
+      setAnaliseRisco(response.data);
+      toast.success('Análise de risco concluída!');
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Erro ao analisar risco do segmento');
+    } finally {
+      setAnalisandoRisco(false);
+    }
+  };
 
   const criarCedenteMutation = useMutation({
     mutationFn: (data) => base44.entities.Cedente.create(data),
@@ -83,6 +103,11 @@ export default function CadastrarCedente() {
       percentual_limite_utilizado: 0,
       conflitos_totais: 0,
       interacoes_totais: 0,
+      cnae_principal: analiseRisco?.cnae_codigo || null,
+      cnae_descricao: analiseRisco?.cnae_descricao || null,
+      analise_risco_cnae: analiseRisco?.analise || null,
+      score_risco_cnae: analiseRisco?.score_risco || null,
+      data_analise_cnae: analiseRisco?.data_analise || null,
     });
   };
 
@@ -121,7 +146,19 @@ export default function CadastrarCedente() {
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
                   <Label className="text-sm font-semibold text-slate-700 mb-2">CNPJ / CPF</Label>
-                  <InputCNPJ value={documento} onChange={setDocumento} />
+                  <div className="flex gap-2">
+                    <InputCNPJ value={documento} onChange={setDocumento} />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={analisarRiscoCNAE}
+                      disabled={!documento || analisandoRisco}
+                      className="shrink-0"
+                    >
+                      <Search className="w-4 h-4 mr-2" />
+                      {analisandoRisco ? 'Analisando...' : 'Analisar Risco'}
+                    </Button>
+                  </div>
                 </div>
                 <div>
                   <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
@@ -209,8 +246,75 @@ export default function CadastrarCedente() {
                   <strong>Health inicial:</strong> Atenção (neutro). O sistema ajustará automaticamente conforme o comportamento.
                 </p>
               </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+              </Card>
+
+              {analiseRisco && (
+              <Card className="bg-white border-slate-200">
+              <CardHeader className="border-b border-slate-100 pb-4">
+                <CardTitle className="text-lg font-bold text-slate-900">Análise de Risco do Segmento</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5 space-y-5">
+                <div className="flex items-start gap-4">
+                  <div className="flex-1">
+                    <p className="text-sm text-slate-600 mb-1">CNAE</p>
+                    <p className="font-semibold text-slate-900">{analiseRisco.cnae_codigo} - {analiseRisco.cnae_descricao}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm text-slate-600 mb-1">Score de Risco</p>
+                    <div className="flex items-center gap-2">
+                      {analiseRisco.score_risco <= 30 ? (
+                        <TrendingDown className="w-5 h-5 text-green-600" />
+                      ) : analiseRisco.score_risco <= 60 ? (
+                        <Minus className="w-5 h-5 text-amber-600" />
+                      ) : (
+                        <TrendingUp className="w-5 h-5 text-red-600" />
+                      )}
+                      <span className={`text-2xl font-bold ${
+                        analiseRisco.score_risco <= 30 ? 'text-green-600' :
+                        analiseRisco.score_risco <= 60 ? 'text-amber-600' : 'text-red-600'
+                      }`}>
+                        {analiseRisco.score_risco}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {analiseRisco.score_risco <= 30 ? 'Baixo Risco' :
+                       analiseRisco.score_risco <= 60 ? 'Risco Moderado' : 'Alto Risco'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-slate-50 rounded-lg p-4">
+                  <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">{analiseRisco.analise}</p>
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <div className="bg-white border border-slate-200 rounded-lg p-3">
+                    <p className="text-xs text-slate-600 mb-1">Volatilidade</p>
+                    <p className="text-lg font-bold text-slate-900">{analiseRisco.indicadores?.volatilidade_setor || 0}/10</p>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-lg p-3">
+                    <p className="text-xs text-slate-600 mb-1">Exposição Câmbio</p>
+                    <p className="text-lg font-bold text-slate-900">{analiseRisco.indicadores?.exposicao_cambio || 0}/10</p>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-lg p-3">
+                    <p className="text-xs text-slate-600 mb-1">Sensib. Juros</p>
+                    <p className="text-lg font-bold text-slate-900">{analiseRisco.indicadores?.sensibilidade_juros || 0}/10</p>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-lg p-3">
+                    <p className="text-xs text-slate-600 mb-1">Impacto Regul.</p>
+                    <p className="text-lg font-bold text-slate-900">{analiseRisco.indicadores?.impacto_regulatorio || 0}/10</p>
+                  </div>
+                </div>
+
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <p className="text-xs text-blue-800">
+                    <strong>Nota:</strong> Esta análise será salva junto com o cadastro do cedente e pode ser consultada posteriormente.
+                  </p>
+                </div>
+              </CardContent>
+              </Card>
+              )}
 
           <div className="flex gap-3">
             <Button type="button" variant="outline" onClick={() => navigate(createPageUrl('Cedentes'))} className="flex-1">Cancelar</Button>
