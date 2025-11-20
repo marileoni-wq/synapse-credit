@@ -296,39 +296,39 @@ export default function CadastrarCedente() {
             </CardContent>
           </Card>
 
-              {dadosAPI && (
-              <Card className="bg-gradient-to-br from-slate-50 to-white border-slate-200 shadow-sm">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-base font-bold text-slate-900">Dados do CNPJ (API)</CardTitle>
-                    <Badge variant="outline" className="text-xs text-slate-600">Preenchido automaticamente</Badge>
+          {dadosAPI && (
+            <Card className="bg-gradient-to-br from-slate-50 to-white border-slate-200 shadow-sm">
+              <CardHeader className="pb-4">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base font-bold text-slate-900">Dados do CNPJ (API)</CardTitle>
+                  <Badge variant="outline" className="text-xs text-slate-600">Preenchido automaticamente</Badge>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid md:grid-cols-2 gap-x-6 gap-y-4">
+                  <div>
+                    <Label className="text-xs font-medium text-slate-600 mb-1.5">Razão Social</Label>
+                    <Input value={dadosAPI.razao_social_api} readOnly className="bg-white border-slate-200 text-slate-700 h-10" />
                   </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid md:grid-cols-2 gap-x-6 gap-y-4">
-                    <div>
-                      <Label className="text-xs font-medium text-slate-600 mb-1.5">Razão Social</Label>
-                      <Input value={dadosAPI.razao_social_api} readOnly className="bg-white border-slate-200 text-slate-700" />
-                    </div>
-                    <div>
-                      <Label className="text-xs font-medium text-slate-600 mb-1.5">CNAE Principal</Label>
-                      <Input value={dadosAPI.cnae_principal} readOnly className="bg-white border-slate-200 text-slate-700" />
-                    </div>
-                    <div className="md:col-span-2">
-                      <Label className="text-xs font-medium text-slate-600 mb-1.5">Atividade Principal</Label>
-                      <Input value={dadosAPI.atividade_principal} readOnly className="bg-white border-slate-200 text-slate-700" />
-                    </div>
-                    <div className="md:col-span-2">
-                      <Label className="text-xs font-medium text-slate-600 mb-1.5">Endereço Completo</Label>
-                      <Input value={dadosAPI.endereco_completo} readOnly className="bg-white border-slate-200 text-slate-700" />
-                    </div>
+                  <div>
+                    <Label className="text-xs font-medium text-slate-600 mb-1.5">CNAE Principal</Label>
+                    <Input value={dadosAPI.cnae_principal} readOnly className="bg-white border-slate-200 text-slate-700 h-10" />
                   </div>
-                </CardContent>
-              </Card>
-              )}
+                  <div className="md:col-span-2">
+                    <Label className="text-xs font-medium text-slate-600 mb-1.5">Atividade Principal</Label>
+                    <Input value={dadosAPI.atividade_principal} readOnly className="bg-white border-slate-200 text-slate-700 h-10" />
+                  </div>
+                  <div className="md:col-span-2">
+                    <Label className="text-xs font-medium text-slate-600 mb-1.5">Endereço Completo</Label>
+                    <Input value={dadosAPI.endereco_completo} readOnly className="bg-white border-slate-200 text-slate-700 h-10" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
-              {analiseRisco && (
-              <Card className="bg-white border-slate-200">
+          {analiseRisco && (
+            <Card className="bg-white border-slate-200 shadow-sm">
               <CardHeader className="border-b border-slate-100 pb-4">
                 <CardTitle className="text-lg font-bold text-slate-900">Análise de Risco do Segmento</CardTitle>
               </CardHeader>
@@ -367,8 +367,46 @@ export default function CadastrarCedente() {
                   </p>
                 </div>
               </CardContent>
-              </Card>
-              )}
+            </Card>
+          )}
+
+          <Card className="bg-white border-slate-200 shadow-sm">
+            <CardHeader className="border-b border-slate-100 pb-4">
+              <CardTitle className="text-lg font-bold text-slate-900">Classificação Inicial</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="grid md:grid-cols-2 gap-6">
+                <div>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">Arquétipo de Relacionamento</Label>
+                  <Select value={arquetipo} onValueChange={setArquetipo}>
+                    <SelectTrigger className="h-11">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Expansão Estruturada">Expansão Estruturada</SelectItem>
+                      <SelectItem value="Conservador Consistente">Conservador Consistente</SelectItem>
+                      <SelectItem value="Sensível a Condições">Sensível a Condições</SelectItem>
+                      <SelectItem value="Transacional de Baixo Engajamento">Transacional</SelectItem>
+                      <SelectItem value="Crítico em Ajuste">Crítico em Ajuste</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">Status de Atividade</Label>
+                  <Select value={statusAtividade} onValueChange={setStatusAtividade}>
+                    <SelectTrigger className="h-11">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Ativo">Ativo</SelectItem>
+                      <SelectItem value="Inativo">Inativo</SelectItem>
+                      <SelectItem value="Em Reativação">Em Reativação</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           <div className="flex gap-3">
             <Button type="button" variant="outline" onClick={() => navigate(createPageUrl('Cedentes'))} className="flex-1">Cancelar</Button>
