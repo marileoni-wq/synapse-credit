@@ -351,12 +351,13 @@ function gerarTimingPreciso(periodo, diasParaInicio, titulosNoPeriodo) {
   
   // Encontrar o título com vencimento mais próximo
   const tituloReferencia = titulosNoPeriodo.sort((a, b) => {
-    const dataA = new Date(a.data_vencimento);
-    const dataB = new Date(b.data_vencimento);
+    const dataA = new Date(a.data_vencimento + 'T00:00:00');
+    const dataB = new Date(b.data_vencimento + 'T00:00:00');
     return dataA - dataB;
   })[0];
   
-  const dataVencimento = new Date(tituloReferencia.data_vencimento);
+  // Parsear corretamente a data evitando problemas de timezone
+  const dataVencimento = new Date(tituloReferencia.data_vencimento + 'T00:00:00');
   
   // Calcular 1 a 3 dias antes do vencimento
   const dataContatoInicio = new Date(dataVencimento);
