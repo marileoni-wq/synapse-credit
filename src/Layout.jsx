@@ -38,26 +38,30 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { base44 } from "@/api/base44Client";
 
-const location = useLocation();
-
-const getModuloAtivo = () => {
-  const path = location.pathname;
-  if (path.includes('Cedente')) return 'Cedentes';
-  if (path.includes('Sacado')) return 'Sacados';
-  if (path.includes('Titulo')) return 'Titulos';
-  if (path.includes('Alerta')) return 'Alertas';
-  if (path.includes('Interacao')) return 'ListaInteracoes';
-  if (path.includes('Visita')) return 'VisitasEmLoco';
-  if (path.includes('Serasa')) return 'UploadSerasa';
-  if (path.includes('Dashboard')) {
-    if (path.includes('Relacionamento')) return 'DashboardRelacionamento';
-    if (path.includes('Relatorios')) return 'DashboardRelatorios';
-    return 'Dashboard';
-  }
-  return null;
+const setorColors = {
+  'CS': 'bg-cyan-100 text-cyan-800',
+  'Cobrança': 'bg-amber-100 text-amber-800',
+  'Operacional': 'bg-purple-100 text-purple-800',
+  'Crédito': 'bg-emerald-100 text-emerald-800',
+  'Gestão': 'bg-slate-100 text-slate-800',
 };
 
-const moduloAtivo = getModuloAtivo();
+// Ícone SVG da Synapse (letra S estilizada)
+const SynapseIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+    <defs>
+      <linearGradient id="synapseGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#0EA5E9" />
+        <stop offset="100%" stopColor="#1E40AF" />
+      </linearGradient>
+    </defs>
+    <circle cx="8" cy="6" r="2.5" fill="url(#synapseGradient)" />
+    <circle cx="16" cy="10" r="2.5" fill="url(#synapseGradient)" />
+    <circle cx="8" cy="18" r="2.5" fill="url(#synapseGradient)" />
+    <path d="M10 7 L14 9.5" stroke="url(#synapseGradient)" strokeWidth="2.5" strokeLinecap="round" />
+    <path d="M14 11.5 L10 16.5" stroke="url(#synapseGradient)" strokeWidth="2.5" strokeLinecap="round" />
+  </svg>
+);
 
 const navigationItems = [
   {
@@ -162,36 +166,30 @@ const acoesRapidas = [
   },
 ];
 
-const setorColors = {
-  'CS': 'bg-cyan-100 text-cyan-800',
-  'Cobrança': 'bg-amber-100 text-amber-800',
-  'Operacional': 'bg-purple-100 text-purple-800',
-  'Crédito': 'bg-emerald-100 text-emerald-800',
-  'Gestão': 'bg-slate-100 text-slate-800',
-};
-
-// Ícone SVG da Synapse (letra S estilizada)
-const SynapseIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
-    <defs>
-      <linearGradient id="synapseGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#0EA5E9" />
-        <stop offset="100%" stopColor="#1E40AF" />
-      </linearGradient>
-    </defs>
-    <circle cx="8" cy="6" r="2.5" fill="url(#synapseGradient)" />
-    <circle cx="16" cy="10" r="2.5" fill="url(#synapseGradient)" />
-    <circle cx="8" cy="18" r="2.5" fill="url(#synapseGradient)" />
-    <path d="M10 7 L14 9.5" stroke="url(#synapseGradient)" strokeWidth="2.5" strokeLinecap="round" />
-    <path d="M14 11.5 L10 16.5" stroke="url(#synapseGradient)" strokeWidth="2.5" strokeLinecap="round" />
-  </svg>
-);
-
 export default function Layout({ children, currentPageName }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [user, setUser] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
+
+  const getModuloAtivo = () => {
+    const path = location.pathname;
+    if (path.includes('Cedente')) return 'Cedentes';
+    if (path.includes('Sacado')) return 'Sacados';
+    if (path.includes('Titulo')) return 'Titulos';
+    if (path.includes('Alerta')) return 'Alertas';
+    if (path.includes('Interacao')) return 'ListaInteracoes';
+    if (path.includes('Visita')) return 'VisitasEmLoco';
+    if (path.includes('Serasa')) return 'UploadSerasa';
+    if (path.includes('Dashboard')) {
+      if (path.includes('Relacionamento')) return 'DashboardRelacionamento';
+      if (path.includes('Relatorios')) return 'DashboardRelatorios';
+      return 'Dashboard';
+    }
+    return null;
+  };
+
+  const moduloAtivo = getModuloAtivo();
 
   React.useEffect(() => {
     base44.auth.me()
