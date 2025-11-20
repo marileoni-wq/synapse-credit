@@ -1,10 +1,10 @@
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, MessageSquare, Save, Plus, Building2, Users } from "lucide-react";
+import { MessageSquare, Save, Plus, Building2, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
+import PageHeader from "../components/navigation/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -305,29 +305,22 @@ export default function NovaInteracao() {
   const entidadeSelecionadaValida = tipoEntidade === 'cedente' ? cedenteId : sacadoId;
   const isVisitaAgendada = tiposInteracao.includes('Visita in Loco Agendada');
 
+  const breadcrumbs = [
+    { label: "Interações", url: createPageUrl("ListaInteracoes") },
+    { label: "Registrar" }
+  ];
+
   return (
-    <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
+    <div className="p-4 md:p-6 lg:p-8 bg-slate-50 min-h-screen">
       <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex items-center gap-4">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => navigate(createPageUrl('ListaInteracoes'))}
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
-              <MessageSquare className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
-                Registrar Interação
-              </h1>
-              <p className="text-slate-600 mt-1">Nova interação com cliente</p>
-            </div>
-          </div>
-        </div>
+        <PageHeader
+          titulo="Registrar Interação"
+          subtitulo="Nova interação com cliente"
+          icon={MessageSquare}
+          breadcrumbs={breadcrumbs}
+          voltarPara={createPageUrl("ListaInteracoes")}
+          voltarLabel="Voltar para Interações"
+        />
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <Card className="bg-white border-slate-200">

@@ -8,8 +8,9 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, FileText, UserPlus } from "lucide-react";
+import { Save, FileText, UserPlus } from "lucide-react";
 import { toast } from "sonner";
+import PageHeader from "../components/navigation/PageHeader";
 import {
   Select,
   SelectContent,
@@ -20,7 +21,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import InputValor from "@/components/ui/InputValor";
 import UploadTitulos from "../components/upload/UploadTitulos";
-import UploadPDFTitulo from "../components/upload/UploadPDFTitulo";
+import UploadNFeIA from "../components/upload/UploadNFeIA";
 import CadastrarSacadoModal from "../components/titulos/CadastrarSacadoModal";
 import UploadParcelasIA from "../components/parcelas/UploadParcelasIA";
 
@@ -187,33 +188,34 @@ export default function CadastrarTitulo() {
     setSacadoId(novoSacado.id);
   };
 
+  const breadcrumbs = [
+    { label: "Títulos", url: createPageUrl("Titulos") },
+    { label: "Cadastrar" }
+  ];
+
   return (
-    <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex items-center gap-4">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => navigate(createPageUrl('Titulos'))}
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-              <FileText className="w-6 h-6 text-green-600" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Cadastrar Título</h1>
-              <p className="text-slate-600 mt-1">Manual, PDF ou upload em massa</p>
-            </div>
-          </div>
-        </div>
+    <div className="p-4 md:p-6 lg:p-8 bg-slate-50 min-h-screen">
+      <div className="max-w-5xl mx-auto space-y-6">
+        <PageHeader
+          titulo="Cadastrar Título"
+          subtitulo="Manual, NF com IA ou upload em massa"
+          icon={FileText}
+          breadcrumbs={breadcrumbs}
+          voltarPara={createPageUrl("Titulos")}
+          voltarLabel="Voltar para Títulos"
+        />
 
         <Tabs defaultValue="manual" className="space-y-6">
-          <TabsList className="grid w-full max-w-2xl grid-cols-3">
-            <TabsTrigger value="manual">Cadastro Manual</TabsTrigger>
-            <TabsTrigger value="pdf">Upload PDF (IA)</TabsTrigger>
-            <TabsTrigger value="massa">Upload em Massa</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-1 md:grid-cols-3 gap-2 md:gap-0 bg-white p-2 rounded-lg shadow-sm">
+            <TabsTrigger value="manual" className="data-[state=active]:bg-slate-900 data-[state=active]:text-white">
+              Cadastro Manual
+            </TabsTrigger>
+            <TabsTrigger value="nfe" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
+              Upload NF (PDF/XML + IA)
+            </TabsTrigger>
+            <TabsTrigger value="massa" className="data-[state=active]:bg-green-600 data-[state=active]:text-white">
+              Upload em Massa
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="manual">
@@ -400,8 +402,8 @@ export default function CadastrarTitulo() {
             )}
           </TabsContent>
 
-          <TabsContent value="pdf">
-            <UploadPDFTitulo 
+          <TabsContent value="nfe">
+            <UploadNFeIA 
               onCancel={() => navigate(createPageUrl('Titulos'))}
             />
           </TabsContent>

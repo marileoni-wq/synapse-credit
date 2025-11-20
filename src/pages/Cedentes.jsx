@@ -155,31 +155,33 @@ export default function Cedentes() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-50">
-      <div className="p-6 md:p-8">
-        <div className="max-w-7xl mx-auto space-y-8">
+      <div className="p-4 md:p-6 lg:p-8">
+        <div className="max-w-7xl mx-auto space-y-6 md:space-y-8">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-xl shadow-blue-500/20">
-                <Building2 className="w-7 h-7 text-white" />
+            <div className="flex items-center gap-3 md:gap-4">
+              <div className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-xl shadow-blue-500/20">
+                <Building2 className="w-6 h-6 md:w-7 md:h-7 text-white" />
               </div>
               <div>
-                <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Cedentes</h1>
-                <p className="text-slate-600 mt-1">Gestão inteligente da carteira de cedentes</p>
+                <h1 className="text-2xl md:text-4xl font-bold text-slate-900 tracking-tight">Cedentes</h1>
+                <p className="text-sm md:text-base text-slate-600 mt-1">Gestão inteligente da carteira de cedentes</p>
               </div>
             </div>
-            <div className="flex gap-3">
+            <div className="flex gap-2 md:gap-3 w-full md:w-auto">
               <Button
                 onClick={() => setShowUpload(true)}
                 variant="outline"
-                className="border-blue-300 hover:bg-blue-50"
+                className="border-blue-300 hover:bg-blue-50 flex-1 md:flex-none"
+                size="sm"
               >
                 <Upload className="w-4 h-4 mr-2" />
-                Upload em Massa
+                <span className="hidden sm:inline">Upload em Massa</span>
+                <span className="sm:hidden">Upload</span>
               </Button>
-              <Link to={createPageUrl('CadastrarCedente')}>
-                <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg shadow-blue-500/30">
+              <Link to={createPageUrl('CadastrarCedente')} className="flex-1 md:flex-none">
+                <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg shadow-blue-500/30 w-full" size="sm">
                   <Plus className="w-4 h-4 mr-2" />
-                  Novo Cedente
+                  Novo
                 </Button>
               </Link>
             </div>

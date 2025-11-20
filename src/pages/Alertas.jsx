@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Search, Trash2 } from "lucide-react";
+import { AlertTriangle, Search, Trash2, Bell } from "lucide-react";
+import PageHeader from "../components/navigation/PageHeader";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -106,25 +107,21 @@ export default function Alertas() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-red-50/20 to-slate-50">
-      <div className="p-6 md:p-8">
-        <div className="max-w-7xl mx-auto space-y-8">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-600 to-rose-700 flex items-center justify-center shadow-xl shadow-red-500/20">
-                <AlertTriangle className="w-7 h-7 text-white" />
-              </div>
-              <div>
-                <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Central de Alertas</h1>
-                <p className="text-slate-600 mt-1">Inteligência acionável • Atualização em tempo real</p>
-              </div>
-            </div>
-            <GerarAlertas 
-              cedentes={cedentes} 
-              sacados={sacados}
-              interacoes={interacoes}
-              onGenerated={refetch} 
-            />
-          </div>
+      <div className="p-4 md:p-6 lg:p-8">
+        <div className="max-w-7xl mx-auto space-y-6 md:space-y-8">
+          <PageHeader
+            titulo="Central de Alertas"
+            subtitulo="Inteligência acionável • Atualização em tempo real"
+            icon={Bell}
+            acoes={
+              <GerarAlertas 
+                cedentes={cedentes} 
+                sacados={sacados}
+                interacoes={interacoes}
+                onGenerated={refetch} 
+              />
+            }
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative">
