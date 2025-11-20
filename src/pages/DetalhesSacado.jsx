@@ -45,6 +45,8 @@ const statusColors = {
 export default function DetalhesSacado() {
   const urlParams = new URLSearchParams(window.location.search);
   const sacadoId = urlParams.get("id");
+  const origem = urlParams.get('origem');
+  const cedenteOrigemId = urlParams.get('cedenteId');
   const [health, setHealth] = React.useState("Atenção");
   const [editandoSacado, setEditandoSacado] = useState(false);
 
@@ -149,10 +151,6 @@ export default function DetalhesSacado() {
   const titulosEmAberto = titulos.filter((t) =>
     ["Aberto", "Em Atraso"].includes(t.status)
   );
-
-  const urlParams = new URLSearchParams(window.location.search);
-  const origem = urlParams.get('origem');
-  const cedenteOrigemId = urlParams.get('cedenteId');
 
   const cedente = cedentes.find(c => c.id === sacado.cedente_id);
   
