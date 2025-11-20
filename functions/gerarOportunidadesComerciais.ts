@@ -13,6 +13,7 @@ Deno.serve(async (req) => {
     const cedentes = await base44.asServiceRole.entities.Cedente.list();
     const titulos = await base44.asServiceRole.entities.Titulo.list();
     const sacados = await base44.asServiceRole.entities.Sacado.list();
+    const interacoes = await base44.asServiceRole.entities.Interacao.list();
     
     const oportunidadesGeradas = [];
     
@@ -92,14 +93,20 @@ Deno.serve(async (req) => {
           .sort((a, b) => b[1] - a[1])[0]?.[0];
         const sacadoPrincipal = sacados.find(s => s.id === sacadoPrincipalId);
         
-        // Gerar insight contextual
-        const insight = gerarInsightComercial(
+        // Analisar padrões do sacado
+        const padroesSacado = sacadoPrincipal ? analisarPadroesSacado(sacadoPrincipal, titulos, interacoes) : null;
+        
+        // Gerar insight contextual enriquecido com IA
+        const insight = await gerarInsightComercialIA(
+          base44,
           cedente,
           dados,
           valorConcentracao,
           sacadoPrincipal,
+          padroesSacado,
           limiteUtilizado,
-          faturamento
+          faturamento,
+          mesAno
         );
         
         // Verificar se já existe oportunidade similar
@@ -147,14 +154,163 @@ Deno.serve(async (req) => {
   }
 });
 
-function gerarInsightComercial(cedente, dados, valorConcentracao, sacadoPrincipal, limiteUtilizado, faturamento) {
+function analisarPadroesSacado(sacado, titulos, interacoes) {
+  const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id);
+  const titulosPagos = titulosSacado.filter(t => t.status === 'Pago' && t.data_pagamento);
+  
+  // Padrão de pagamento (média de atraso)
+  let somaAtrasos = 0;
+  let countAtrasos = 0;
+  titulosPagos.forEach(t => {
+    if (t.atraso_dias) {
+      somaAtrasos += t.atraso_dias;
+      countAtrasos++;
+    }
+  });
+  const mediaAtrasos = countAtrasos > 0 ? somaAtrasos / countAtrasos : 0;
+  
+  // Meses com maior volume (sazonalidade)
+  const volumePorMes = {};
+  titulosSacado.forEach(t => {
+    if (!t.data_vencimento) return;
+    const mes = new Date(t.data_vencimento).getMonth();
+    volumePorMes[mes] = (volumePorMes[mes] || 0) + (t.valor_nominal || 0);
+  });
+  
+  const mesesAltoVolume = Object.entries(volumePorMes)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([mes]) => parseInt(mes));
+  
+  // Histórico de interações críticas
+  const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
+  const interacoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
+  
+  return {
+    mediaAtrasos,
+    mesesAltoVolume,
+    totalTitulos: titulosSacado.length,
+    interacoesCriticas,
+    percentualPago: titulosSacado.length > 0 ? (titulosPagos.length / titulosSacado.length) * 100 : 0
+  };
+}
+
+async function gerarInsightComercialIA(base44, cedente, dados, valorConcentracao, sacadoPrincipal, padroesSacado, limiteUtilizado, faturamento, mesAno) {
+  const numTitulos = dados.titulos.length;
+  const numSacados = dados.sacados.size;
+  const mes = parseInt(mesAno.split('-')[1]);
+  
+  // Construir contexto para IA
+  const contexto = {
+    cedente: {
+      nome: cedente.nome,
+      segmento: cedente.segmento_cedente,
+      cnae: cedente.cnae_principal,
+      cnae_descricao: cedente.cnae_descricao,
+      faturamento_mensal: faturamento,
+      limite_utilizado: limiteUtilizado,
+      analise_risco_cnae: cedente.analise_risco_cnae
+    },
+    sacado_principal: sacadoPrincipal ? {
+      nome: sacadoPrincipal.nome,
+      cnae: sacadoPrincipal.cnae_principal,
+      atividade_principal: sacadoPrincipal.atividade_principal,
+      padroes: padroesSacado
+    } : null,
+    oportunidade: {
+      valor: valorConcentracao,
+      mes_numero: mes,
+      mes_label: dados.mes_label,
+      num_titulos: numTitulos,
+      num_sacados: numSacados
+    }
+  };
+  
+  const prompt = `Você é um analista comercial especializado em operações de crédito e antecipação de recebíveis.
+
+CONTEXTO DA OPORTUNIDADE:
+- Cedente: ${contexto.cedente.nome}
+- Segmento: ${contexto.cedente.segmento}
+- CNAE: ${contexto.cedente.cnae} - ${contexto.cedente.cnae_descricao}
+- Faturamento Mensal: ${formatarValor(faturamento)}
+- Limite de Crédito Utilizado: ${limiteUtilizado.toFixed(0)}%
+${contexto.cedente.analise_risco_cnae ? `- Análise de Risco do CNAE: ${contexto.cedente.analise_risco_cnae}` : ''}
+
+CONCENTRAÇÃO IDENTIFICADA:
+- Período: ${dados.mes_label}
+- Valor Total: ${formatarValor(valorConcentracao)}
+- ${numTitulos} títulos de ${numSacados} sacado(s)
+${sacadoPrincipal ? `
+SACADO PRINCIPAL: ${sacadoPrincipal.nome}
+- CNAE: ${sacadoPrincipal.cnae_principal || 'não informado'}
+- Atividade: ${sacadoPrincipal.atividade_principal || 'não informada'}
+${padroesSacado ? `- Média de Atraso: ${padroesSacado.mediaAtrasos.toFixed(0)} dias
+- Taxa de Pagamento: ${padroesSacado.percentualPago.toFixed(0)}%
+- Interações Críticas: ${padroesSacado.interacoesCriticas}
+- Meses de Alto Volume: ${padroesSacado.mesesAltoVolume.map(m => new Date(2025, m, 1).toLocaleDateString('pt-BR', {month: 'long'})).join(', ')}` : ''}` : ''}
+
+TAREFA:
+Considerando:
+1. O contexto econômico atual do Brasil
+2. A sazonalidade típica do CNAE do cedente e do sacado
+3. Os padrões de pagamento identificados
+4. O período da oportunidade (${dados.mes_label})
+
+Gere uma análise comercial objetiva e prática com:
+- Um parágrafo de insight (máx 3 linhas) sobre a oportunidade
+- Timing ideal de abordagem (ex: "próximos 15 dias", "imediato", "45 dias antes do vencimento")
+- Justificativa estratégica (máx 4 linhas) considerando sazonalidade, CNAE e contexto econômico
+
+IMPORTANTE: Seja DIRETO, PRÁTICO e foque em INSIGHTS ACIONÁVEIS para a equipe comercial.`;
+
+  try {
+    const response = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      prompt: prompt,
+      add_context_from_internet: true
+    });
+    
+    const insightIA = typeof response === 'string' ? response : response.data || '';
+    
+    // Parsear resposta da IA (espera-se texto estruturado)
+    const linhas = insightIA.split('\n').filter(l => l.trim());
+    
+    return {
+      texto: linhas.slice(0, 3).join(' ').trim() || `Concentração de ${formatarValor(valorConcentracao)} identificada em ${dados.mes_label}`,
+      timing: extrairTiming(insightIA) || 'Abordar com 30-45 dias de antecedência',
+      justificativa: linhas.slice(-4).join(' ').trim() || `Oportunidade comercial com ${numTitulos} títulos.`
+    };
+  } catch (error) {
+    console.error('Erro ao gerar insight com IA:', error);
+    // Fallback para lógica básica
+    return gerarInsightBasico(cedente, dados, valorConcentracao, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado);
+  }
+}
+
+function extrairTiming(texto) {
+  const patterns = [
+    /timing[:\s]+([^\n]+)/i,
+    /abordar[:\s]+([^\n]+)/i,
+    /(próximos?\s+\d+\s+dias?|imediato|urgente|[\d]+-[\d]+\s+dias)/i
+  ];
+  
+  for (const pattern of patterns) {
+    const match = texto.match(pattern);
+    if (match) return match[1] || match[0];
+  }
+  return null;
+}
+
+function gerarInsightBasico(cedente, dados, valorConcentracao, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado) {
   const numTitulos = dados.titulos.length;
   const numSacados = dados.sacados.size;
   
-  let texto = `O cedente ${cedente.nome} tem R$ ${formatarValor(valorConcentracao)} em vencimentos concentrados em ${dados.mes_label}`;
+  let texto = `O cedente ${cedente.nome} tem ${formatarValor(valorConcentracao)} em vencimentos concentrados em ${dados.mes_label}`;
   
   if (sacadoPrincipal) {
     texto += `, com foco no sacado ${sacadoPrincipal.nome}`;
+    if (padroesSacado && padroesSacado.mediaAtrasos > 15) {
+      texto += ` (histórico de atrasos de ${padroesSacado.mediaAtrasos.toFixed(0)} dias)`;
+    }
   }
   
   texto += `. São ${numTitulos} títulos distribuídos entre ${numSacados} sacado(s).`;
@@ -178,6 +334,10 @@ function gerarInsightComercial(cedente, dados, valorConcentracao, sacadoPrincipa
   
   if (cedente.segmento_cedente === 'Serviço') {
     justificativa += ` Atenção: cedente de serviços tem maior risco de cancelamento de notas.`;
+  }
+  
+  if (padroesSacado && padroesSacado.mesesAltoVolume.includes(parseInt(dados.mes_inicio.split('-')[1]) - 1)) {
+    justificativa += ` Período coincide com sazonalidade histórica de alto volume do sacado.`;
   }
   
   return { texto, timing, justificativa };
