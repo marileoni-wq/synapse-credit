@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
         // Verificar se há padrão histórico para este mês
         const dadosHistoricoMes = padraoHistorico.mesesComAtividade.find(m => m.mes === mesNumero);
         
-        if (dadosHistoricoMes && dadosHistoricoMes.mediaValor > 20000) {
+        if (dadosHistoricoMes && dadosHistoricoMes.valorTotal > 20000) {
           proximosPeriodos.push({
             mesAno,
             mes: mesNumero,
@@ -58,12 +58,12 @@ Deno.serve(async (req) => {
       
       // Gerar oportunidades para os períodos projetados
       for (const periodo of proximosPeriodos) {
-        const valorProjetado = periodo.projecao.mediaValor;
+        const valorProjetado = periodo.projecao.valorTotal;
         const limiteUtilizado = cedente.percentual_limite_utilizado || 0;
         const faturamento = cedente.faturamento_mensal || 0;
         
-        // Usar valor_em_aberto do cedente se disponível e maior que o projetado
-        const valorOportunidade = cedente.valor_em_aberto > valorProjetado ? cedente.valor_em_aberto : valorProjetado;
+        // Usar o valor projetado como oportunidade
+        const valorOportunidade = valorProjetado;
         
         // Prioridade baseada em valor projetado e timing
         let prioridade = 'Média';
@@ -173,18 +173,18 @@ function analisarPadraoHistorico(titulosCedente, sacados) {
     }
   });
   
-  // Calcular médias e identificar sacados principais
+  // Calcular total por mês e identificar sacados principais
   const mesesComAtividade = Object.entries(atividadePorMes).map(([mes, dados]) => {
-    const mediaValor = dados.valores.reduce((a, b) => a + b, 0) / dados.valores.length;
+    const valorTotal = dados.valores.reduce((a, b) => a + b, 0);
     const sacadoPrincipal = Object.entries(dados.sacados).sort((a, b) => b[1] - a[1])[0]?.[0];
     
     return {
       mes: parseInt(mes),
-      mediaValor,
+      valorTotal,
       ocorrencias: dados.ocorrencias,
       sacadoPrincipal
     };
-  }).filter(m => m.mediaValor > 0);
+  }).filter(m => m.valorTotal > 0);
   
   return {
     mesesComAtividade,
@@ -302,13 +302,8 @@ Escreva UMA FRASE CURTA E DIRETA explicando POR QUE esta é uma boa oportunidade
     // Gerar timing preciso baseado em títulos reais
     const timingPreciso = gerarTimingPreciso(periodo, diasParaInicio, titulosNoPeriodo);
     
-    // Calcular valor real para justificativa
-    const valorReal = titulosNoPeriodo && titulosNoPeriodo.length > 0 
-      ? titulosNoPeriodo.reduce((sum, t) => sum + (t.valor_nominal || 0), 0)
-      : valorProjetado;
-    
-    // Gerar justificativa
-    const justificativaTexto = gerarJustificativa(ocorrenciasHistoricas, valorReal, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente);
+    // Gerar justificativa (usar valorPotencialTotal que já é o correto)
+    const justificativaTexto = gerarJustificativa(ocorrenciasHistoricas, valorPotencialTotal, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente);
     
     // Fallback se ainda estiver vazio
     const resultado = gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado);
