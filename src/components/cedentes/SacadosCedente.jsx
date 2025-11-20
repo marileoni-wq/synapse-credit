@@ -13,7 +13,7 @@ const healthColors = {
   'Crítico': 'bg-red-100 text-red-800 border-red-200',
 };
 
-export default function SacadosCedente({ cedente }) {
+export default function SacadosCedente({ cedente, cedenteId }) {
   // Buscar sacados em tempo real filtrando pelo cedente_id
   const { data: sacadosAtivos = [] } = useQuery({
     queryKey: ['sacados-cedente', cedente.id],
@@ -64,7 +64,7 @@ export default function SacadosCedente({ cedente }) {
               return (
                 <Link
                   key={sacado.id}
-                  to={`${createPageUrl('DetalhesSacado')}?id=${sacado.id}`}
+                  to={`${createPageUrl('DetalhesSacado')}?id=${sacado.id}&origem=cedente&cedenteId=${cedenteId || cedente.id}`}
                   className="block p-4 border border-slate-200 rounded-lg hover:shadow-md hover:border-slate-300 transition-all duration-200"
                 >
                   <div className="flex items-start justify-between gap-3">
