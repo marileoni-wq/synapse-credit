@@ -254,47 +254,23 @@ async function gerarInsightFuturoIA(base44, cedente, periodo, valorProjetado, sa
     }
   };
   
-  const prompt = `Você é um analista comercial de uma securitizadora, especializado em identificar oportunidades FUTURAS de operações de crédito.
+  const prompt = `Você é um analista comercial de uma securitizadora. Analise a oportunidade abaixo e gere um insight DIRETO e PRÁTICO.
 
-SEU OBJETIVO: Sugerir uma AÇÃO COMERCIAL CLARA para abordar o cedente no momento certo.
+CEDENTE: ${contexto.cedente.nome}
+SEGMENTO: ${contexto.cedente.segmento}
+HISTÓRICO: ${ocorrenciasHistoricas} operações em ${periodo.mes_label.split('/')[0]} com valor médio de ${formatarValor(valorProjetado)}
+${sacadoPrincipal ? `SACADO PRINCIPAL: ${sacadoPrincipal.nome}` : ''}
+PRÓXIMO PERÍODO: ${periodo.mes_label} (faltam ${diasParaInicio} dias)
 
-CEDENTE:
-- Nome: ${contexto.cedente.nome}
-- Segmento: ${contexto.cedente.segmento}
-- CNAE: ${contexto.cedente.cnae} - ${contexto.cedente.cnae_descricao}
-- Faturamento Mensal: ${formatarValor(faturamento)}
-- Limite Utilizado: ${limiteUtilizado.toFixed(0)}%
-${contexto.cedente.analise_risco_cnae ? `- Risco do Setor: ${contexto.cedente.analise_risco_cnae.substring(0, 200)}...` : ''}
-
-PADRÃO HISTÓRICO IDENTIFICADO:
-- O cedente tem histórico de ${ocorrenciasHistoricas} operações em ${periodo.mes_label.split('/')[0]} (mês ${mes + 1})
-- Valor médio dessas operações: ${formatarValor(valorProjetado)}
-- Análise baseada em ${padraoHistorico.totalTitulos} títulos históricos
-${sacadoPrincipal ? `- Sacado recorrente neste período: ${sacadoPrincipal.nome} (${sacadoPrincipal.atividade_principal || 'atividade não informada'})` : ''}
-${padroesSacado ? `- Histórico do sacado: ${padroesSacado.percentualPago.toFixed(0)}% de adimplência, ${padroesSacado.mediaAtrasos.toFixed(0)} dias de atraso médio` : ''}
-
-JANELA DE TEMPO:
-- Faltam ${diasParaInicio} dias para o início do período projetado (${periodo.mes_label})
-
-TAREFA:
-Gere UMA SUGESTÃO COMERCIAL CLARA com base nos dados acima:
-
-1. AÇÃO SUGERIDA (1 frase): O que a equipe comercial deve fazer? (ex: "Ligar para o cedente na primeira semana de março", "Agendar reunião em 15 dias")
-
-2. MOTIVO (2-3 linhas): Por que agora? Use DADOS do histórico, sazonalidade do CNAE, contexto econômico atual.
-
-3. TIMING (1 frase curta): Quando especificamente abordar? (ex: "próximos 7-10 dias", "última semana de fevereiro")
-
-IMPORTANTE:
-- Use linguagem DIRETA e COMERCIAL
-- Foque no FUTURO (próximas operações), não no passado
-- Base tudo em DADOS ("histórico mostra X", "sazonalidade indica Y")
-- Seja FIRME, não use "pode ser", "talvez" - use "recomendamos", "os dados mostram"`;
+GERE UMA ANÁLISE COMERCIAL CLARA E DIRETA:
+1. Sugira uma AÇÃO ESPECÍFICA (ex: "Ligar para X na primeira semana de fevereiro")
+2. Explique o MOTIVO usando os dados históricos
+3. Defina o TIMING ideal para abordagem`;
 
   try {
     const response = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: prompt,
-      add_context_from_internet: true
+      add_context_from_internet: false
     });
     
     const insightIA = typeof response === 'string' ? response : (response?.data || response?.output || '');
@@ -304,21 +280,44 @@ IMPORTANTE:
       return gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado);
     }
     
-    // Parsear resposta da IA
-    const secoes = insightIA.split(/\d\.|AÇÃO|MOTIVO|TIMING/i).filter(s => s.trim());
+    // Limpar caracteres especiais e markdown
+    const textoLimpo = insightIA.replace(/\*\*/g, '').replace(/#+/g, '').trim();
     
-    const textoFinal = secoes[0]?.trim() || `Histórico indica próxima operação em ${periodo.mes_label} com valor médio de ${formatarValor(valorProjetado)}`;
-    const timingFinal = secoes[2]?.trim() || `Abordar ${diasParaInicio <= 30 ? 'nos próximos 7-10 dias' : 'com 20-30 dias de antecedência'}`;
-    const justificativaFinal = secoes[1]?.trim() || `Baseado em ${ocorrenciasHistoricas} ocorrências históricas neste período.`;
+    // Tentar extrair seções
+    const linhas = textoLimpo.split('\n').filter(l => l.trim());
+    
+    // Buscar por padrões comuns na resposta
+    let textoAcao = '';
+    let textoTiming = '';
+    let textoJustificativa = '';
+    
+    for (let i = 0; i < linhas.length; i++) {
+      const linha = linhas[i].toLowerCase();
+      
+      if ((linha.includes('ação') || linha.includes('sugest') || linha.includes('recomend')) && i + 1 < linhas.length) {
+        textoAcao = linhas[i + 1];
+      } else if ((linha.includes('timing') || linha.includes('quando') || linha.includes('prazo')) && i + 1 < linhas.length) {
+        textoTiming = linhas[i + 1];
+      } else if ((linha.includes('motivo') || linha.includes('justif') || linha.includes('porque') || linha.includes('razão')) && i + 1 < linhas.length) {
+        textoJustificativa = linhas[i + 1];
+      }
+    }
+    
+    // Se não encontrou as seções, usar as primeiras linhas
+    if (!textoAcao && linhas.length > 0) textoAcao = linhas[0];
+    if (!textoTiming && linhas.length > 1) textoTiming = linhas[linhas.length - 1];
+    if (!textoJustificativa && linhas.length > 2) textoJustificativa = linhas.slice(1, -1).join(' ');
+    
+    // Fallback se ainda estiver vazio
+    const resultado = gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado);
     
     return {
-      texto: textoFinal.substring(0, 500), // Limitar tamanho
-      timing: timingFinal.substring(0, 200),
-      justificativa: justificativaFinal.substring(0, 1000)
+      texto: (textoAcao || resultado.texto).substring(0, 500),
+      timing: (textoTiming || resultado.timing).substring(0, 200),
+      justificativa: (textoJustificativa || resultado.justificativa).substring(0, 1000)
     };
   } catch (error) {
     console.error('Erro ao gerar insight com IA:', error);
-    // Fallback para lógica básica
     return gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado);
   }
 }
