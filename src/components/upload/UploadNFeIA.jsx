@@ -21,8 +21,7 @@ export default function UploadNFeIA({ onCancel }) {
   const [documentoSelecionado, setDocumentoSelecionado] = useState(null);
   const [parcelasPorDocumento, setParcelasPorDocumento] = useState({});
   const [processandoCNPJ, setProcessandoCNPJ] = useState(false);
-  const [insightsIA, setInsightsIA] = useState(null);
-  const [gerandoInsights, setGerandoInsights] = useState(false);
+
   
   const [numeroTitulo, setNumeroTitulo] = useState('');
   const [cedenteId, setCedenteId] = useState('');
@@ -346,80 +345,10 @@ Seja PRECISO nas datas e valores.
     setDataEmissao(doc.data_emissao || '');
     setDataVencimento(ultimaData || '');
 
-    // Gerar insights se tiver cedente e sacado
-    if (doc.cedente_id && doc.sacado_id) {
-      gerarInsightsOperacao(doc, cedente, sacado, parcelasSelecionadas);
-    }
+    // Nota: Insights de operação serão gerados em background para o módulo OPORTUNIDADES OP
   };
 
-  const gerarInsightsOperacao = async (documento, cedente, sacado) => {
-    setGerandoInsights(true);
-    try {
-      const titulosCedente = titulos.filter(t => t.cedente_id === cedente?.id);
-      const titulosSacado = titulos.filter(t => t.sacado_id === sacado?.id && t.cedente_id === cedente?.id);
-      const valorAbertoSacado = titulosSacado.filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
-        .reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
 
-      const prompt = `
-Você é um analista comercial especializado em operações de crédito para securitizadoras e FDICs.
-
-**CONTEXTO DO CEDENTE:**
-- Nome: ${cedente?.nome}
-- Segmento: ${cedente?.segmento_cedente || 'Não informado'}
-- Limite de Crédito: ${formatarValor(cedente?.limite_credito || 0)}
-- Valor em Aberto Atual: ${formatarValor(cedente?.valor_em_aberto || 0)}
-- % Limite Utilizado: ${(cedente?.percentual_limite_utilizado || 0).toFixed(1)}%
-- Health: ${cedente?.health_cedente}
-- Arquétipo: ${cedente?.arquetipo_sugerido}
-
-**CONTEXTO DO SACADO:**
-- Nome: ${sacado?.nome}
-- Valor em Aberto com este Cedente: ${formatarValor(valorAbertoSacado)}
-- Health: ${sacado?.health_sacado}
-- Índice de Atrito: ${sacado?.indice_atrito || 0}/100
-
-**NOVA NOTA FISCAL:**
-- Número: ${documento.numero_nf}
-- Valor: ${formatarValor(documento.valor_total)}
-- Parcelas: ${documento.parcelas?.length || 1}
-- Vencimentos: ${documento.parcelas?.map(p => formatarDataBR(p.data_vencimento)).join(', ')}
-- Tipo de Gasto: ${documento.itens_principais?.[0] || 'Não especificado'}
-
-**HISTÓRICO:**
-- Títulos anteriores entre este Cedente e Sacado: ${titulosSacado.length}
-
-**TAREFA:**
-Gere insights comerciais PRÁTICOS focados no CEDENTE, respondendo:
-
-1. **Timing de Operação:** Este é um bom momento para abordar o Cedente com uma proposta de operação? Por quê?
-
-2. **Tipo de Operação:** Que tipo de operação faz mais sentido? (desconto de duplicatas, cessão estruturada, antecipação recorrente, capital de giro)
-
-3. **Oportunidade Específica:** Como o comportamento deste Sacado e o calendário de vencimentos podem ser usados para gerar operação?
-
-Seja DIRETO, ESPECÍFICO e ACIONÁVEL. Máximo 3-4 frases.
-      `;
-
-      const response = await base44.integrations.Core.InvokeLLM({
-        prompt,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            timing: { type: "string", description: "Análise do timing" },
-            tipo_operacao: { type: "string", description: "Tipo de operação recomendada" },
-            oportunidade: { type: "string", description: "Oportunidade específica" },
-            score_atratividade: { type: "number", description: "Score de 0-100" }
-          }
-        }
-      });
-
-      setInsightsIA(response);
-    } catch (error) {
-      console.error('Erro ao gerar insights:', error);
-    } finally {
-      setGerandoInsights(false);
-    }
-  };
 
   const criarTituloMutation = useMutation({
     mutationFn: async (data) => {
@@ -488,7 +417,6 @@ Seja DIRETO, ESPECÍFICO e ACIONÁVEL. Máximo 3-4 frases.
       setValorNominal(0);
       setDataEmissao('');
       setDataVencimento('');
-      setInsightsIA(null);
     },
     onError: () => {
       toast.error('Erro ao criar título');
@@ -658,57 +586,6 @@ Seja DIRETO, ESPECÍFICO e ACIONÁVEL. Máximo 3-4 frases.
               </div>
             </CardContent>
           </Card>
-
-          {insightsIA && (
-            <Card className="border-2 border-purple-200 bg-gradient-to-br from-purple-50 to-white">
-              <CardHeader className="border-b border-purple-100 pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                    <Sparkles className="w-5 h-5 text-purple-600" />
-                  </div>
-                  <div className="flex-1">
-                    <CardTitle className="text-lg font-bold text-purple-900">
-                      Insights de Operação (IA)
-                    </CardTitle>
-                    <p className="text-xs text-purple-700 mt-1">Oportunidades comerciais para o Cedente</p>
-                  </div>
-                  {insightsIA.score_atratividade && (
-                    <Badge className="bg-purple-600 text-white text-base px-4 py-1.5">
-                      Score: {insightsIA.score_atratividade}/100
-                    </Badge>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent className="pt-5 space-y-4">
-                <div className="bg-white rounded-lg p-4 border border-purple-200">
-                  <div className="flex items-start gap-2 mb-2">
-                    <TrendingUp className="w-4 h-4 text-purple-600 mt-0.5" />
-                    <h4 className="font-semibold text-sm text-purple-900">Timing de Operação</h4>
-                  </div>
-                  <p className="text-sm text-slate-700 leading-relaxed">{insightsIA.timing}</p>
-                </div>
-
-                <div className="bg-white rounded-lg p-4 border border-purple-200">
-                  <h4 className="font-semibold text-sm text-purple-900 mb-2">Tipo de Operação</h4>
-                  <p className="text-sm text-slate-700 leading-relaxed">{insightsIA.tipo_operacao}</p>
-                </div>
-
-                <div className="bg-white rounded-lg p-4 border border-purple-200">
-                  <h4 className="font-semibold text-sm text-purple-900 mb-2">Oportunidade Específica</h4>
-                  <p className="text-sm text-slate-700 leading-relaxed">{insightsIA.oportunidade}</p>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {gerandoInsights && (
-            <Card className="border border-purple-200 bg-purple-50">
-              <CardContent className="p-5 text-center">
-                <Loader2 className="w-6 h-6 animate-spin text-purple-600 mx-auto mb-2" />
-                <p className="text-sm text-purple-800">Gerando insights comerciais com IA...</p>
-              </CardContent>
-            </Card>
-          )}
 
           <div className="flex gap-3">
             <Button type="button" variant="outline" onClick={onCancel} className="flex-1">
