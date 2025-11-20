@@ -36,6 +36,7 @@ export default function CadastrarSacado() {
   const [emailContato, setEmailContato] = useState('');
   const [telefoneContato, setTelefoneContato] = useState('');
   const [telefoneContato2, setTelefoneContato2] = useState('');
+  const [dadosAPI, setDadosAPI] = useState(null);
 
   const buscarDadosCNPJ = async (cnpj) => {
     if (!cnpj || cnpj.replace(/\D/g, '').length < 14) return;
@@ -56,6 +57,13 @@ export default function CadastrarSacado() {
       setEnderecoCidade(dados.endereco?.cidade || '');
       setEnderecoUf(dados.endereco?.uf || '');
       setEnderecoCep(dados.endereco?.cep || '');
+      
+      setDadosAPI({
+        razao_social_api: dados.razao_social || '',
+        cnae_principal: dados.cnae_principal || '',
+        atividade_principal: dados.atividade_principal || '',
+        endereco_completo: dados.endereco_completo || ''
+      });
       
       toast.success('Dados da empresa carregados!');
     } catch (error) {
@@ -106,6 +114,9 @@ export default function CadastrarSacado() {
       endereco_cidade: enderecoCidade || null,
       endereco_uf: enderecoUf || null,
       endereco_cep: enderecoCep || null,
+      razao_social_api: dadosAPI?.razao_social_api || null,
+      atividade_principal: dadosAPI?.atividade_principal || null,
+      endereco_completo: dadosAPI?.endereco_completo || null,
       quantidade_titulos_total: 0,
       quantidade_titulos_periodo: 0,
       titulos_aberto_atrasados: 0,
@@ -152,51 +163,91 @@ export default function CadastrarSacado() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <Card className="bg-white border-slate-200">
+          <Card className="bg-white border-slate-200 shadow-sm">
             <CardHeader className="border-b border-slate-100 pb-4">
               <CardTitle className="text-lg font-bold text-slate-900">Dados Básicos</CardTitle>
             </CardHeader>
-            <CardContent className="pt-5 space-y-4">
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                  Nome do Sacado
-                  <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
-                </Label>
-                <Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: Empresa XYZ Ltda" />
-              </div>
+            <CardContent className="pt-6">
+              <div className="grid md:grid-cols-2 gap-x-6 gap-y-5">
+                {/* Coluna Esquerda */}
+                <div className="space-y-5">
+                  <div>
+                    <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                      Nome do Sacado
+                      <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
+                    </Label>
+                    <Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: Empresa XYZ Ltda" className="h-11" />
+                  </div>
 
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">CNPJ / CPF</Label>
-                <InputCNPJ 
-                  value={documento} 
-                  onChange={(valor) => {
-                    setDocumento(valor);
-                    if (valor.replace(/\D/g, '').length === 14) {
-                      buscarDadosCNPJ(valor);
-                    }
-                  }} 
-                />
-              </div>
+                  <div>
+                    <Label className="text-sm font-semibold text-slate-700 mb-2">CNPJ / CPF</Label>
+                    <InputCNPJ 
+                      value={documento} 
+                      onChange={(valor) => {
+                        setDocumento(valor);
+                        if (valor.replace(/\D/g, '').length === 14) {
+                          buscarDadosCNPJ(valor);
+                        }
+                      }}
+                      className="h-11"
+                    />
+                  </div>
+                </div>
 
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                  Cedente Vinculado
-                  <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
-                </Label>
-                <Select value={cedenteId} onValueChange={setCedenteId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione o cedente" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {cedentes.map((cedente) => (
-                      <SelectItem key={cedente.id} value={cedente.id}>{cedente.nome}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-slate-500 mt-2">O sacado será vinculado a este cedente</p>
+                {/* Coluna Direita */}
+                <div className="space-y-5">
+                  <div>
+                    <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                      Cedente Vinculado
+                      <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
+                    </Label>
+                    <Select value={cedenteId} onValueChange={setCedenteId}>
+                      <SelectTrigger className="h-11">
+                        <SelectValue placeholder="Selecione o cedente" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {cedentes.map((cedente) => (
+                          <SelectItem key={cedente.id} value={cedente.id}>{cedente.nome}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-slate-500 mt-2">O sacado será vinculado a este cedente</p>
+                  </div>
+                </div>
               </div>
             </CardContent>
           </Card>
+
+          {dadosAPI && (
+            <Card className="bg-gradient-to-br from-slate-50 to-white border-slate-200 shadow-sm">
+              <CardHeader className="pb-4">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base font-bold text-slate-900">Dados do CNPJ (API)</CardTitle>
+                  <Badge variant="outline" className="text-xs text-slate-600">Preenchido automaticamente</Badge>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid md:grid-cols-2 gap-x-6 gap-y-4">
+                  <div>
+                    <Label className="text-xs font-medium text-slate-600 mb-1.5">Razão Social</Label>
+                    <Input value={dadosAPI.razao_social_api} readOnly className="bg-white border-slate-200 text-slate-700" />
+                  </div>
+                  <div>
+                    <Label className="text-xs font-medium text-slate-600 mb-1.5">CNAE Principal</Label>
+                    <Input value={dadosAPI.cnae_principal} readOnly className="bg-white border-slate-200 text-slate-700" />
+                  </div>
+                  <div className="md:col-span-2">
+                    <Label className="text-xs font-medium text-slate-600 mb-1.5">Atividade Principal</Label>
+                    <Input value={dadosAPI.atividade_principal} readOnly className="bg-white border-slate-200 text-slate-700" />
+                  </div>
+                  <div className="md:col-span-2">
+                    <Label className="text-xs font-medium text-slate-600 mb-1.5">Endereço Completo</Label>
+                    <Input value={dadosAPI.endereco_completo} readOnly className="bg-white border-slate-200 text-slate-700" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           <div className="flex gap-3">
             <Button type="button" variant="outline" onClick={() => navigate(createPageUrl('Sacados'))} className="flex-1">Cancelar</Button>

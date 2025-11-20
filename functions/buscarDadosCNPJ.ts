@@ -33,11 +33,23 @@ Deno.serve(async (req) => {
 
         const dados = await responseCNPJ.json();
         
+        const enderecoCompleto = [
+            dados.estabelecimento?.logradouro,
+            dados.estabelecimento?.numero,
+            dados.estabelecimento?.complemento,
+            dados.estabelecimento?.bairro,
+            dados.estabelecimento?.cidade?.nome,
+            dados.estabelecimento?.estado?.sigla,
+            dados.estabelecimento?.cep
+        ].filter(Boolean).join(', ');
+
         const resultado = {
             nome: dados.razao_social || dados.estabelecimento?.nome_fantasia || '',
             razao_social: dados.razao_social || '',
             cnae_principal: dados.estabelecimento?.atividade_principal?.id || '',
             cnae_descricao: dados.estabelecimento?.atividade_principal?.descricao || '',
+            atividade_principal: dados.estabelecimento?.atividade_principal?.descricao || '',
+            endereco_completo: enderecoCompleto,
             endereco: {
                 logradouro: dados.estabelecimento?.logradouro || '',
                 numero: dados.estabelecimento?.numero || '',

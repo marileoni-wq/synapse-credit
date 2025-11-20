@@ -46,6 +46,7 @@ export default function CadastrarCedente() {
   const [enderecoCep, setEnderecoCep] = useState('');
   const [cnae, setCnae] = useState('');
   const [cnaeDescricao, setCnaeDescricao] = useState('');
+  const [dadosAPI, setDadosAPI] = useState(null);
 
   const buscarDadosCNPJ = async (cnpj) => {
     if (!cnpj || cnpj.replace(/\D/g, '').length < 14) return;
@@ -67,6 +68,13 @@ export default function CadastrarCedente() {
       setEnderecoCidade(dados.endereco?.cidade || '');
       setEnderecoUf(dados.endereco?.uf || '');
       setEnderecoCep(dados.endereco?.cep || '');
+      
+      setDadosAPI({
+        razao_social_api: dados.razao_social || '',
+        cnae_principal: dados.cnae_principal || '',
+        atividade_principal: dados.atividade_principal || '',
+        endereco_completo: dados.endereco_completo || ''
+      });
       
       toast.success('Dados da empresa carregados!');
     } catch (error) {
@@ -153,6 +161,9 @@ export default function CadastrarCedente() {
       endereco_cidade: enderecoCidade || null,
       endereco_uf: enderecoUf || null,
       endereco_cep: enderecoCep || null,
+      razao_social_api: dadosAPI?.razao_social_api || null,
+      atividade_principal: dadosAPI?.atividade_principal || null,
+      endereco_completo: dadosAPI?.endereco_completo || null,
     });
   };
 
@@ -294,13 +305,39 @@ export default function CadastrarCedente() {
                 </Select>
               </div>
 
-              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-                <p className="text-sm text-amber-800">
-                  <strong>Health inicial:</strong> Atenção (neutro). O sistema ajustará automaticamente conforme o comportamento.
-                </p>
-              </div>
               </CardContent>
               </Card>
+
+              {dadosAPI && (
+              <Card className="bg-gradient-to-br from-slate-50 to-white border-slate-200 shadow-sm">
+                <CardHeader className="pb-4">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-base font-bold text-slate-900">Dados do CNPJ (API)</CardTitle>
+                    <Badge variant="outline" className="text-xs text-slate-600">Preenchido automaticamente</Badge>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid md:grid-cols-2 gap-x-6 gap-y-4">
+                    <div>
+                      <Label className="text-xs font-medium text-slate-600 mb-1.5">Razão Social</Label>
+                      <Input value={dadosAPI.razao_social_api} readOnly className="bg-white border-slate-200 text-slate-700" />
+                    </div>
+                    <div>
+                      <Label className="text-xs font-medium text-slate-600 mb-1.5">CNAE Principal</Label>
+                      <Input value={dadosAPI.cnae_principal} readOnly className="bg-white border-slate-200 text-slate-700" />
+                    </div>
+                    <div className="md:col-span-2">
+                      <Label className="text-xs font-medium text-slate-600 mb-1.5">Atividade Principal</Label>
+                      <Input value={dadosAPI.atividade_principal} readOnly className="bg-white border-slate-200 text-slate-700" />
+                    </div>
+                    <div className="md:col-span-2">
+                      <Label className="text-xs font-medium text-slate-600 mb-1.5">Endereço Completo</Label>
+                      <Input value={dadosAPI.endereco_completo} readOnly className="bg-white border-slate-200 text-slate-700" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              )}
 
               {analiseRisco && (
               <Card className="bg-white border-slate-200">
