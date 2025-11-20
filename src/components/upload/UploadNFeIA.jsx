@@ -461,6 +461,7 @@ Seja PRECISO nas datas e valores.
       data_emissao: dataEmissao || new Date().toISOString().split('T')[0],
       data_vencimento: dataVencimento,
       status: 'Aberto',
+      status_oportunidade: 'Operação já realizada',
       parcelas: parcelasData
     });
   };
