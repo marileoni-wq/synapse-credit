@@ -8,7 +8,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, Building2, Shield, Search, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import { ArrowLeft, Save, Building2, Shield, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import InputValor from "@/components/ui/InputValor";
@@ -35,6 +35,23 @@ export default function CadastrarCedente() {
   const [arquetipo, setArquetipo] = useState('Conservador Consistente');
   const [analisandoRisco, setAnalisandoRisco] = useState(false);
   const [analiseRisco, setAnaliseRisco] = useState(null);
+
+  const buscarDadosCNPJ = async (cnpj) => {
+    if (!cnpj || cnpj.replace(/\D/g, '').length < 14) return;
+
+    try {
+      const response = await base44.functions.invoke('buscarDadosCNPJ', { cnpj });
+      const dados = response.data;
+      
+      setNome(dados.nome || '');
+      setEmailContato(dados.email || '');
+      setTelefoneContato(dados.telefone1 || '');
+      
+      toast.success('Dados da empresa carregados!');
+    } catch (error) {
+      console.error('Erro ao buscar CNPJ:', error);
+    }
+  };
 
   const analisarRiscoCNAE = async () => {
     if (!documento) {
@@ -106,7 +123,6 @@ export default function CadastrarCedente() {
       cnae_principal: analiseRisco?.cnae_codigo || null,
       cnae_descricao: analiseRisco?.cnae_descricao || null,
       analise_risco_cnae: analiseRisco?.analise || null,
-      score_risco_cnae: analiseRisco?.score_risco || null,
       data_analise_cnae: analiseRisco?.data_analise || null,
     });
   };
@@ -147,7 +163,15 @@ export default function CadastrarCedente() {
                 <div>
                   <Label className="text-sm font-semibold text-slate-700 mb-2">CNPJ / CPF</Label>
                   <div className="flex gap-2">
-                    <InputCNPJ value={documento} onChange={setDocumento} />
+                    <InputCNPJ 
+                      value={documento} 
+                      onChange={(valor) => {
+                        setDocumento(valor);
+                        if (valor.replace(/\D/g, '').length === 14) {
+                          buscarDadosCNPJ(valor);
+                        }
+                      }} 
+                    />
                     <Button
                       type="button"
                       variant="outline"
@@ -255,33 +279,9 @@ export default function CadastrarCedente() {
                 <CardTitle className="text-lg font-bold text-slate-900">Análise de Risco do Segmento</CardTitle>
               </CardHeader>
               <CardContent className="pt-5 space-y-5">
-                <div className="flex items-start gap-4">
-                  <div className="flex-1">
-                    <p className="text-sm text-slate-600 mb-1">CNAE</p>
-                    <p className="font-semibold text-slate-900">{analiseRisco.cnae_codigo} - {analiseRisco.cnae_descricao}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm text-slate-600 mb-1">Score de Risco</p>
-                    <div className="flex items-center gap-2">
-                      {analiseRisco.score_risco <= 30 ? (
-                        <TrendingDown className="w-5 h-5 text-green-600" />
-                      ) : analiseRisco.score_risco <= 60 ? (
-                        <Minus className="w-5 h-5 text-amber-600" />
-                      ) : (
-                        <TrendingUp className="w-5 h-5 text-red-600" />
-                      )}
-                      <span className={`text-2xl font-bold ${
-                        analiseRisco.score_risco <= 30 ? 'text-green-600' :
-                        analiseRisco.score_risco <= 60 ? 'text-amber-600' : 'text-red-600'
-                      }`}>
-                        {analiseRisco.score_risco}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-1">
-                      {analiseRisco.score_risco <= 30 ? 'Baixo Risco' :
-                       analiseRisco.score_risco <= 60 ? 'Risco Moderado' : 'Alto Risco'}
-                    </p>
-                  </div>
+                <div>
+                  <p className="text-sm text-slate-600 mb-1">CNAE</p>
+                  <p className="font-semibold text-slate-900 mb-4">{analiseRisco.cnae_codigo} - {analiseRisco.cnae_descricao}</p>
                 </div>
 
                 <div className="bg-slate-50 rounded-lg p-4">

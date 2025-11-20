@@ -53,33 +53,35 @@ Deno.serve(async (req) => {
 
         // Usar IA para analisar riscos do CNAE no contexto atual brasileiro
         const prompt = `
-Você é um analista de risco de crédito especializado no mercado brasileiro.
+Você é um especialista em gestão de recebíveis e políticas de crédito comercial B2B no Brasil.
 
 **CNAE:** ${cnaeInfo.codigo} - ${cnaeInfo.descricao}
 
-**Tarefa:**
-Analise os riscos deste setor econômico (CNAE) no contexto atual da economia brasileira.
+**Contexto:** Estamos avaliando conceder crédito comercial (antecipação de recebíveis) para uma empresa deste setor.
 
-**Forneça:**
+**Forneça uma análise CONCISA E PRÁTICA (máximo 2 parágrafos curtos) focada em:**
 
-1. **Análise de Risco (texto livre, 3-4 parágrafos):**
-   - Situação atual do setor no Brasil
-   - Principais riscos e vulnerabilidades
-   - Tendências e perspectivas para os próximos 6-12 meses
-   - Fatores críticos de atenção para concessão de crédito
+1. **Risco de Inadimplência e Atraso:**
+   - Este setor costuma pagar em dia ou atrasar?
+   - Há sazonalidade no fluxo de caixa?
+   - Como está a saúde financeira do setor atualmente?
 
-2. **Score de Risco (0-100):**
-   - 0-30: Baixo risco (setores essenciais, alta resiliência)
-   - 31-60: Risco moderado (setores estáveis mas com vulnerabilidades)
-   - 61-100: Alto risco (setores voláteis, cíclicos ou em crise)
+2. **Pontos de Atenção para Política de Crédito:**
+   - Quais gatilhos indicam risco aumentado (ex: problemas com fornecedores, mudanças regulatórias, crise setorial)?
+   - Este setor é mais sensível a que fatores econômicos (câmbio, juros, consumo)?
+   - Recomendações práticas para limite e prazos de crédito
 
 3. **Indicadores Numéricos:**
-   - Volatilidade do setor (0-10)
-   - Exposição a câmbio (0-10)
-   - Sensibilidade a juros (0-10)
-   - Impacto regulatório (0-10)
+   - Volatilidade do setor (0-10) - quanto varia o faturamento
+   - Exposição a câmbio (0-10) - impacto de variação cambial
+   - Sensibilidade a juros (0-10) - impacto de taxa Selic
+   - Impacto regulatório (0-10) - risco de mudanças legais
 
-Seja específico, objetivo e baseie-se em dados econômicos recentes do Brasil.
+**IMPORTANTE:**
+- Seja direto e objetivo
+- Foque em AÇÃO: o que fazer na política de crédito
+- Use linguagem prática de gestão de recebíveis
+- Cite exemplos concretos quando relevante
 `;
 
         const analiseIA = await base44.integrations.Core.InvokeLLM({
@@ -90,11 +92,7 @@ Seja específico, objetivo e baseie-se em dados econômicos recentes do Brasil.
                 properties: {
                     analise_texto: {
                         type: "string",
-                        description: "Análise detalhada em texto"
-                    },
-                    score_risco: {
-                        type: "number",
-                        description: "Score de risco de 0 a 100"
+                        description: "Análise detalhada em texto, máximo 2 parágrafos"
                     },
                     volatilidade_setor: {
                         type: "number",
@@ -120,7 +118,6 @@ Seja específico, objetivo e baseie-se em dados econômicos recentes do Brasil.
             cnae_codigo: cnaeInfo.codigo,
             cnae_descricao: cnaeInfo.descricao,
             analise: analiseIA.analise_texto,
-            score_risco: analiseIA.score_risco,
             indicadores: {
                 volatilidade_setor: analiseIA.volatilidade_setor,
                 exposicao_cambio: analiseIA.exposicao_cambio,
