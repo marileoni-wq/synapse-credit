@@ -17,115 +17,94 @@ Deno.serve(async (req) => {
     
     const oportunidadesGeradas = [];
     
-    // Para cada cedente, analisar portfolio
+    // Para cada cedente, analisar HISTÓRICO e projetar FUTURO
     for (const cedente of cedentes) {
       if (!cedente.id || cedente.status_atividade !== 'Ativo') continue;
       
       const titulosCedente = titulos.filter(t => t.cedente_id === cedente.id);
       if (titulosCedente.length === 0) continue;
       
-      // Analisar vencimentos por período (próximos 90 dias)
+      // ANALISAR HISTÓRICO (todos os títulos, independente de status_oportunidade)
+      const padraoHistorico = analisarPadraoHistorico(titulosCedente, sacados);
+      
+      // PROJETAR PRÓXIMOS PERÍODOS baseado no histórico
       const hoje = new Date();
-      const vencimentosPorMes = {};
+      const proximosPeridos = [];
       
-      titulosCedente
-        .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
-        .forEach(titulo => {
-          if (!titulo.data_vencimento) return;
-          
-          const dataVenc = new Date(titulo.data_vencimento);
-          const diffDias = Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24));
-          
-          if (diffDias > 0 && diffDias <= 90) {
-            const mesAno = `${dataVenc.getFullYear()}-${String(dataVenc.getMonth() + 1).padStart(2, '0')}`;
-            
-            if (!vencimentosPorMes[mesAno]) {
-              vencimentosPorMes[mesAno] = {
-                valor: 0,
-                titulos: [],
-                sacados: new Set(),
-                mes_inicio: `${mesAno}-01`,
-                mes_label: new Date(dataVenc.getFullYear(), dataVenc.getMonth(), 1)
-                  .toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
-              };
-            }
-            
-            vencimentosPorMes[mesAno].valor += titulo.valor_nominal || 0;
-            vencimentosPorMes[mesAno].titulos.push(titulo);
-            if (titulo.sacado_id) vencimentosPorMes[mesAno].sacados.add(titulo.sacado_id);
-          }
-        });
+      // Analisar próximos 6 meses
+      for (let i = 1; i <= 6; i++) {
+        const mesProjecao = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
+        const mesNumero = mesProjecao.getMonth();
+        const mesAno = `${mesProjecao.getFullYear()}-${String(mesProjecao.getMonth() + 1).padStart(2, '0')}`;
+        
+        // Verificar se há padrão histórico para este mês
+        const dadosHistoricoMes = padraoHistorico.mesesComAtividade.find(m => m.mes === mesNumero);
+        
+        if (dadosHistoricoMes && dadosHistoricoMes.mediaValor > 20000) {
+          proximosPeridos.push({
+            mesAno,
+            mes: mesNumero,
+            mes_label: mesProjecao.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }),
+            mes_inicio: `${mesAno}-01`,
+            projecao: dadosHistoricoMes,
+            diasParaInicio: Math.ceil((mesProjecao - hoje) / (1000 * 60 * 60 * 24))
+          });
+        }
+      }
       
-      // Gerar oportunidades para concentrações significativas
-      for (const [mesAno, dados] of Object.entries(vencimentosPorMes)) {
-        const valorConcentracao = dados.valor;
+      // Gerar oportunidades para os períodos projetados
+      for (const periodo of proximosPeridos) {
+        const valorProjetado = periodo.projecao.mediaValor;
         const limiteUtilizado = cedente.percentual_limite_utilizado || 0;
         const faturamento = cedente.faturamento_mensal || 0;
         
-        // Verificar se é uma oportunidade significativa
-        let prioridade = 'Baixa';
-        let score = 50;
+        // Prioridade baseada em valor projetado e timing
+        let prioridade = 'Média';
+        if (valorProjetado >= 100000 || periodo.diasParaInicio <= 30) prioridade = 'Alta';
+        if (valorProjetado < 50000 && periodo.diasParaInicio > 60) prioridade = 'Baixa';
         
-        if (valorConcentracao >= 50000) {
-          prioridade = 'Média';
-          score = 65;
-        }
+        // Tipo de operação baseado em padrão histórico
+        let tipoOperacao = 'Antecipação';
+        if (periodo.projecao.ocorrencias >= 3) tipoOperacao = 'Programa Recorrente';
+        if (valorProjetado >= 150000) tipoOperacao = 'Cessão';
         
-        if (valorConcentracao >= 100000 || limiteUtilizado > 70) {
-          prioridade = 'Alta';
-          score = 80;
-        }
-        
-        // Determinar tipo de operação
-        let tipoOperacao = 'Desconto';
-        if (dados.titulos.length >= 5) tipoOperacao = 'Cessão';
-        if (limiteUtilizado > 80) tipoOperacao = 'Programa Recorrente';
-        
-        // Sacado principal (maior concentração)
-        const sacadosValores = {};
-        dados.titulos.forEach(t => {
-          if (t.sacado_id) {
-            sacadosValores[t.sacado_id] = (sacadosValores[t.sacado_id] || 0) + (t.valor_nominal || 0);
-          }
-        });
-        
-        const sacadoPrincipalId = Object.entries(sacadosValores)
-          .sort((a, b) => b[1] - a[1])[0]?.[0];
+        // Sacado principal do histórico
+        const sacadoPrincipalId = periodo.projecao.sacadoPrincipal;
         const sacadoPrincipal = sacados.find(s => s.id === sacadoPrincipalId);
         
         // Analisar padrões do sacado
         const padroesSacado = sacadoPrincipal ? analisarPadroesSacado(sacadoPrincipal, titulos, interacoes) : null;
         
-        // Gerar insight contextual enriquecido com IA
-        const insight = await gerarInsightComercialIA(
+        // Gerar insight FOCADO NO FUTURO com IA
+        const insight = await gerarInsightFuturoIA(
           base44,
           cedente,
-          dados,
-          valorConcentracao,
+          periodo,
+          valorProjetado,
           sacadoPrincipal,
           padroesSacado,
           limiteUtilizado,
           faturamento,
-          mesAno
+          padraoHistorico
         );
         
         // Verificar se já existe oportunidade similar
         const oportunidadesExistentes = await base44.asServiceRole.entities.Oportunidade.filter({
           cedente_id: cedente.id,
-          periodo_relevante: dados.mes_label
+          periodo_relevante: periodo.mes_label
         });
         
-        if (oportunidadesExistentes.length === 0 && valorConcentracao >= 30000) {
+        if (oportunidadesExistentes.length === 0) {
           const oportunidade = {
             cedente_id: cedente.id,
             cedente_nome: cedente.nome,
             sacado_id: sacadoPrincipalId || null,
             sacado_nome: sacadoPrincipal?.nome || null,
-            titulo_curto: `Concentração de ${formatarValor(valorConcentracao)} em ${dados.mes_label}`,
-            periodo_relevante: dados.mes_label,
-            mes_inicio: dados.mes_inicio,
-            mes_fim: `${mesAno}-${new Date(parseInt(mesAno.split('-')[0]), parseInt(mesAno.split('-')[1]), 0).getDate()}`,
-            valor_potencial: valorConcentracao,
+            titulo_curto: `Próxima janela de operação em ${periodo.mes_label}`,
+            periodo_relevante: periodo.mes_label,
+            mes_inicio: periodo.mes_inicio,
+            mes_fim: `${periodo.mesAno}-${new Date(parseInt(periodo.mesAno.split('-')[0]), parseInt(periodo.mesAno.split('-')[1]), 0).getDate()}`,
+            valor_potencial: valorProjetado,
             tipo_operacao: tipoOperacao,
             prioridade: prioridade,
             status: 'Nova',
@@ -153,6 +132,49 @@ Deno.serve(async (req) => {
     return Response.json({ error: error.message }, { status: 500 });
   }
 });
+
+function analisarPadraoHistorico(titulosCedente, sacados) {
+  // Agrupar por mês de vencimento
+  const atividadePorMes = {};
+  
+  titulosCedente.forEach(t => {
+    if (!t.data_vencimento) return;
+    const mes = new Date(t.data_vencimento).getMonth();
+    
+    if (!atividadePorMes[mes]) {
+      atividadePorMes[mes] = {
+        valores: [],
+        sacados: {},
+        ocorrencias: 0
+      };
+    }
+    
+    atividadePorMes[mes].valores.push(t.valor_nominal || 0);
+    atividadePorMes[mes].ocorrencias++;
+    
+    if (t.sacado_id) {
+      atividadePorMes[mes].sacados[t.sacado_id] = (atividadePorMes[mes].sacados[t.sacado_id] || 0) + (t.valor_nominal || 0);
+    }
+  });
+  
+  // Calcular médias e identificar sacados principais
+  const mesesComAtividade = Object.entries(atividadePorMes).map(([mes, dados]) => {
+    const mediaValor = dados.valores.reduce((a, b) => a + b, 0) / dados.valores.length;
+    const sacadoPrincipal = Object.entries(dados.sacados).sort((a, b) => b[1] - a[1])[0]?.[0];
+    
+    return {
+      mes: parseInt(mes),
+      mediaValor,
+      ocorrencias: dados.ocorrencias,
+      sacadoPrincipal
+    };
+  }).filter(m => m.mediaValor > 0);
+  
+  return {
+    mesesComAtividade,
+    totalTitulos: titulosCedente.length
+  };
+}
 
 function analisarPadroesSacado(sacado, titulos, interacoes) {
   const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id);
@@ -195,12 +217,13 @@ function analisarPadroesSacado(sacado, titulos, interacoes) {
   };
 }
 
-async function gerarInsightComercialIA(base44, cedente, dados, valorConcentracao, sacadoPrincipal, padroesSacado, limiteUtilizado, faturamento, mesAno) {
-  const numTitulos = dados.titulos.length;
-  const numSacados = dados.sacados.size;
+async function gerarInsightFuturoIA(base44, cedente, periodo, valorProjetado, sacadoPrincipal, padroesSacado, limiteUtilizado, faturamento, padraoHistorico) {
+  const mesAno = periodo.mesAno;
   const mes = parseInt(mesAno.split('-')[1]);
+  const diasParaInicio = periodo.diasParaInicio;
+  const ocorrenciasHistoricas = periodo.projecao.ocorrencias;
   
-  // Construir contexto para IA
+  // Construir contexto FOCADO NO FUTURO
   const contexto = {
     cedente: {
       nome: cedente.nome,
@@ -217,51 +240,52 @@ async function gerarInsightComercialIA(base44, cedente, dados, valorConcentracao
       atividade_principal: sacadoPrincipal.atividade_principal,
       padroes: padroesSacado
     } : null,
-    oportunidade: {
-      valor: valorConcentracao,
+    projecao: {
+      valor_medio: valorProjetado,
       mes_numero: mes,
-      mes_label: dados.mes_label,
-      num_titulos: numTitulos,
-      num_sacados: numSacados
+      mes_label: periodo.mes_label,
+      dias_para_inicio: diasParaInicio,
+      ocorrencias_historicas: ocorrenciasHistoricas,
+      base_historico: padraoHistorico.totalTitulos
     }
   };
   
-  const prompt = `Você é um analista comercial especializado em operações de crédito e antecipação de recebíveis.
+  const prompt = `Você é um analista comercial de uma securitizadora, especializado em identificar oportunidades FUTURAS de operações de crédito.
 
-CONTEXTO DA OPORTUNIDADE:
-- Cedente: ${contexto.cedente.nome}
+SEU OBJETIVO: Sugerir uma AÇÃO COMERCIAL CLARA para abordar o cedente no momento certo.
+
+CEDENTE:
+- Nome: ${contexto.cedente.nome}
 - Segmento: ${contexto.cedente.segmento}
 - CNAE: ${contexto.cedente.cnae} - ${contexto.cedente.cnae_descricao}
 - Faturamento Mensal: ${formatarValor(faturamento)}
-- Limite de Crédito Utilizado: ${limiteUtilizado.toFixed(0)}%
-${contexto.cedente.analise_risco_cnae ? `- Análise de Risco do CNAE: ${contexto.cedente.analise_risco_cnae}` : ''}
+- Limite Utilizado: ${limiteUtilizado.toFixed(0)}%
+${contexto.cedente.analise_risco_cnae ? `- Risco do Setor: ${contexto.cedente.analise_risco_cnae.substring(0, 200)}...` : ''}
 
-CONCENTRAÇÃO IDENTIFICADA:
-- Período: ${dados.mes_label}
-- Valor Total: ${formatarValor(valorConcentracao)}
-- ${numTitulos} títulos de ${numSacados} sacado(s)
-${sacadoPrincipal ? `
-SACADO PRINCIPAL: ${sacadoPrincipal.nome}
-- CNAE: ${sacadoPrincipal.cnae_principal || 'não informado'}
-- Atividade: ${sacadoPrincipal.atividade_principal || 'não informada'}
-${padroesSacado ? `- Média de Atraso: ${padroesSacado.mediaAtrasos.toFixed(0)} dias
-- Taxa de Pagamento: ${padroesSacado.percentualPago.toFixed(0)}%
-- Interações Críticas: ${padroesSacado.interacoesCriticas}
-- Meses de Alto Volume: ${padroesSacado.mesesAltoVolume.map(m => new Date(2025, m, 1).toLocaleDateString('pt-BR', {month: 'long'})).join(', ')}` : ''}` : ''}
+PADRÃO HISTÓRICO IDENTIFICADO:
+- O cedente tem histórico de ${ocorrenciasHistoricas} operações em ${periodo.mes_label.split('/')[0]} (mês ${mes + 1})
+- Valor médio dessas operações: ${formatarValor(valorProjetado)}
+- Análise baseada em ${padraoHistorico.totalTitulos} títulos históricos
+${sacadoPrincipal ? `- Sacado recorrente neste período: ${sacadoPrincipal.nome} (${sacadoPrincipal.atividade_principal || 'atividade não informada'})` : ''}
+${padroesSacado ? `- Histórico do sacado: ${padroesSacado.percentualPago.toFixed(0)}% de adimplência, ${padroesSacado.mediaAtrasos.toFixed(0)} dias de atraso médio` : ''}
+
+JANELA DE TEMPO:
+- Faltam ${diasParaInicio} dias para o início do período projetado (${periodo.mes_label})
 
 TAREFA:
-Considerando:
-1. O contexto econômico atual do Brasil
-2. A sazonalidade típica do CNAE do cedente e do sacado
-3. Os padrões de pagamento identificados
-4. O período da oportunidade (${dados.mes_label})
+Gere UMA SUGESTÃO COMERCIAL CLARA com base nos dados acima:
 
-Gere uma análise comercial objetiva e prática com:
-- Um parágrafo de insight (máx 3 linhas) sobre a oportunidade
-- Timing ideal de abordagem (ex: "próximos 15 dias", "imediato", "45 dias antes do vencimento")
-- Justificativa estratégica (máx 4 linhas) considerando sazonalidade, CNAE e contexto econômico
+1. AÇÃO SUGERIDA (1 frase): O que a equipe comercial deve fazer? (ex: "Ligar para o cedente na primeira semana de março", "Agendar reunião em 15 dias")
 
-IMPORTANTE: Seja DIRETO, PRÁTICO e foque em INSIGHTS ACIONÁVEIS para a equipe comercial.`;
+2. MOTIVO (2-3 linhas): Por que agora? Use DADOS do histórico, sazonalidade do CNAE, contexto econômico atual.
+
+3. TIMING (1 frase curta): Quando especificamente abordar? (ex: "próximos 7-10 dias", "última semana de fevereiro")
+
+IMPORTANTE:
+- Use linguagem DIRETA e COMERCIAL
+- Foque no FUTURO (próximas operações), não no passado
+- Base tudo em DADOS ("histórico mostra X", "sazonalidade indica Y")
+- Seja FIRME, não use "pode ser", "talvez" - use "recomendamos", "os dados mostram"`;
 
   try {
     const response = await base44.asServiceRole.integrations.Core.InvokeLLM({
@@ -271,18 +295,18 @@ IMPORTANTE: Seja DIRETO, PRÁTICO e foque em INSIGHTS ACIONÁVEIS para a equipe 
     
     const insightIA = typeof response === 'string' ? response : response.data || '';
     
-    // Parsear resposta da IA (espera-se texto estruturado)
-    const linhas = insightIA.split('\n').filter(l => l.trim());
+    // Parsear resposta da IA
+    const secoes = insightIA.split(/\d\.|AÇÃO|MOTIVO|TIMING/i).filter(s => s.trim());
     
     return {
-      texto: linhas.slice(0, 3).join(' ').trim() || `Concentração de ${formatarValor(valorConcentracao)} identificada em ${dados.mes_label}`,
-      timing: extrairTiming(insightIA) || 'Abordar com 30-45 dias de antecedência',
-      justificativa: linhas.slice(-4).join(' ').trim() || `Oportunidade comercial com ${numTitulos} títulos.`
+      texto: secoes[0]?.trim() || `Histórico indica próxima operação em ${periodo.mes_label} com valor médio de ${formatarValor(valorProjetado)}`,
+      timing: secoes[2]?.trim() || `Abordar ${diasParaInicio <= 30 ? 'nos próximos 7-10 dias' : 'com 20-30 dias de antecedência'}`,
+      justificativa: secoes[1]?.trim() || `Baseado em ${ocorrenciasHistoricas} ocorrências históricas neste período.`
     };
   } catch (error) {
     console.error('Erro ao gerar insight com IA:', error);
     // Fallback para lógica básica
-    return gerarInsightBasico(cedente, dados, valorConcentracao, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado);
+    return gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado);
   }
 }
 
@@ -300,44 +324,47 @@ function extrairTiming(texto) {
   return null;
 }
 
-function gerarInsightBasico(cedente, dados, valorConcentracao, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado) {
-  const numTitulos = dados.titulos.length;
-  const numSacados = dados.sacados.size;
+function gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado) {
+  const diasParaInicio = periodo.diasParaInicio;
+  const ocorrencias = periodo.projecao.ocorrencias;
   
-  let texto = `O cedente ${cedente.nome} tem ${formatarValor(valorConcentracao)} em vencimentos concentrados em ${dados.mes_label}`;
+  let texto = `Ligar para ${cedente.nome} `;
+  
+  if (diasParaInicio <= 15) {
+    texto += `nos próximos 7 dias`;
+  } else if (diasParaInicio <= 30) {
+    texto += `na próxima semana`;
+  } else if (diasParaInicio <= 45) {
+    texto += `nos próximos 15-20 dias`;
+  } else {
+    texto += `com 30 dias de antecedência`;
+  }
   
   if (sacadoPrincipal) {
-    texto += `, com foco no sacado ${sacadoPrincipal.nome}`;
-    if (padroesSacado && padroesSacado.mediaAtrasos > 15) {
-      texto += ` (histórico de atrasos de ${padroesSacado.mediaAtrasos.toFixed(0)} dias)`;
-    }
+    texto += ` para discutir operação com ${sacadoPrincipal.nome}`;
   }
   
-  texto += `. São ${numTitulos} títulos distribuídos entre ${numSacados} sacado(s).`;
+  texto += ` em ${periodo.mes_label}.`;
   
-  let timing = 'Abordar com 30-45 dias de antecedência';
-  let justificativa = '';
+  let timing = diasParaInicio <= 30 ? 'Próximos 7-10 dias' : 'Com 20-30 dias de antecedência';
   
-  if (limiteUtilizado > 80) {
-    timing = 'URGENTE - Abordar imediatamente';
-    justificativa = `Cedente já utiliza ${limiteUtilizado.toFixed(0)}% do limite. Esta concentração de vencimentos pode gerar pressão de caixa crítica.`;
-  } else if (limiteUtilizado > 60) {
-    timing = 'Abordar nos próximos 15-20 dias';
-    justificativa = `Com ${limiteUtilizado.toFixed(0)}% de utilização do limite, o cedente pode precisar antecipar parte desses recebíveis para manter o fluxo operacional.`;
-  } else {
-    justificativa = `Momento ideal para propor antecipação estratégica. Cedente tem capacidade financeira saudável e pode usar esta operação para alavancar crescimento.`;
+  let justificativa = `Histórico mostra ${ocorrencias} operações neste período, com valor médio de ${formatarValor(valorProjetado)}. `;
+  
+  if (padroesSacado && padroesSacado.percentualPago >= 90) {
+    justificativa += `Sacado ${sacadoPrincipal?.nome || ''} tem ${padroesSacado.percentualPago.toFixed(0)}% de adimplência. `;
   }
   
-  if (faturamento > 0 && valorConcentracao > faturamento * 0.5) {
-    justificativa += ` O valor concentrado representa mais de 50% do faturamento mensal médio (${formatarValor(faturamento)}), indicando alta relevância comercial.`;
+  if (faturamento > 0 && valorProjetado > faturamento * 0.4) {
+    justificativa += `Valor representa ${((valorProjetado / faturamento) * 100).toFixed(0)}% do faturamento mensal. `;
   }
   
-  if (cedente.segmento_cedente === 'Serviço') {
-    justificativa += ` Atenção: cedente de serviços tem maior risco de cancelamento de notas.`;
-  }
-  
-  if (padroesSacado && padroesSacado.mesesAltoVolume.includes(parseInt(dados.mes_inicio.split('-')[1]) - 1)) {
-    justificativa += ` Período coincide com sazonalidade histórica de alto volume do sacado.`;
+  if (cedente.segmento_cedente) {
+    const segmentoMsg = {
+      'Fabricante': 'Segmento de fabricação tem maior previsibilidade.',
+      'Distribuidor': 'Distribuidor com padrão de compras recorrente.',
+      'Serviço': 'Setor de serviços - validar se notas serão emitidas.'
+    };
+    justificativa += segmentoMsg[cedente.segmento_cedente] || '';
   }
   
   return { texto, timing, justificativa };
