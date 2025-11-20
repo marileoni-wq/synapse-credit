@@ -311,6 +311,13 @@ export default function DetalhesOportunidades() {
                           </div>
                         )}
 
+                        {oportunidade.timing_abordagem && (
+                          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                            <h4 className="font-semibold text-amber-900 mb-2">Timing de Abordagem</h4>
+                            <p className="text-amber-800 text-sm">{oportunidade.timing_abordagem}</p>
+                          </div>
+                        )}
+
                         {oportunidade.justificativa && (
                           <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
                             <h4 className="font-semibold text-slate-900 mb-2">Justificativa</h4>

@@ -254,18 +254,13 @@ async function gerarInsightFuturoIA(base44, cedente, periodo, valorProjetado, sa
     }
   };
   
-  const prompt = `Você é um analista comercial de uma securitizadora. Analise a oportunidade abaixo e gere um insight DIRETO e PRÁTICO em até 3 parágrafos curtos.
+  const prompt = `Você é um analista comercial. Gere um insight SUCINTO (máximo 2-3 linhas) sobre esta oportunidade:
 
 CEDENTE: ${contexto.cedente.nome}
-SEGMENTO: ${contexto.cedente.segmento}
 HISTÓRICO: ${ocorrenciasHistoricas} operações em ${periodo.mes_label.split('/')[0]} com valor médio de ${formatarValor(valorProjetado)}
-${sacadoPrincipal ? `SACADO PRINCIPAL: ${sacadoPrincipal.nome}` : ''}
-PRÓXIMO PERÍODO: ${periodo.mes_label} (faltam ${diasParaInicio} dias)
+${sacadoPrincipal ? `SACADO: ${sacadoPrincipal.nome}` : ''}
 
-Escreva UM TEXTO CORRIDO (não use tópicos nem numeração) que:
-- Sugira a AÇÃO comercial específica e o TIMING ideal (quando abordar)
-- Explique o MOTIVO baseado nos dados históricos
-- Seja direto e prático, sem rodeios`;
+Escreva UMA FRASE CURTA E DIRETA explicando POR QUE esta é uma boa oportunidade comercial, focando em dados concretos do histórico.`;
 
   try {
     const response = await base44.asServiceRole.integrations.Core.InvokeLLM({
@@ -283,20 +278,23 @@ Escreva UM TEXTO CORRIDO (não use tópicos nem numeração) que:
     // Limpar caracteres especiais e markdown
     const textoLimpo = insightIA.replace(/\*\*/g, '').replace(/#+/g, '').replace(/\d+\./g, '').trim();
     
-    // Dividir em parágrafos
-    const paragrafos = textoLimpo.split('\n\n').filter(p => p.trim()).map(p => p.trim());
+    // Pegar só as primeiras 2-3 linhas como insight
+    const linhas = textoLimpo.split('\n').filter(l => l.trim());
+    const insightCurto = linhas.slice(0, 2).join(' ').substring(0, 400);
     
-    // Usar tudo como insight principal
-    const insightCompleto = paragrafos.slice(0, 2).join('\n\n'); // Primeiros 2 parágrafos
-    const justificativaTexto = paragrafos.slice(2).join('\n\n'); // Resto como justificativa
+    // Gerar timing preciso
+    const timingPreciso = gerarTimingPreciso(periodo, diasParaInicio);
+    
+    // Gerar justificativa
+    const justificativaTexto = gerarJustificativa(ocorrenciasHistoricas, valorProjetado, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente);
     
     // Fallback se ainda estiver vazio
     const resultado = gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado);
     
     return {
-      texto: (insightCompleto || resultado.texto).substring(0, 800),
-      timing: '', // Não usado mais
-      justificativa: (justificativaTexto || resultado.justificativa).substring(0, 1000)
+      texto: insightCurto || resultado.texto,
+      timing: timingPreciso,
+      justificativa: justificativaTexto
     };
   } catch (error) {
     console.error('Erro ao gerar insight com IA:', error);
@@ -318,49 +316,56 @@ function extrairTiming(texto) {
   return null;
 }
 
+function gerarTimingPreciso(periodo, diasParaInicio) {
+  // Calcular data ideal: 5-7 dias antes do início do período
+  const dataInicio = new Date(periodo.mes_inicio);
+  const dataContato = new Date(dataInicio);
+  dataContato.setDate(dataContato.getDate() - 7); // 7 dias antes
+  
+  const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const dia = dataContato.getDate();
+  const mes = meses[dataContato.getMonth()];
+  
+  // Se já passou a data ideal, sugerir "próximos dias"
+  const hoje = new Date();
+  if (dataContato <= hoje) {
+    return `Timing ideal: Iniciar contato entre os dias 1 e 5 de ${meses[dataInicio.getMonth()]}. Isso dará tempo para responder a dúvidas e efetuar acordos, permitindo que qualquer ajuste necessário seja implementado antes do vencimento.`;
+  }
+  
+  return `Timing ideal: Iniciar contato entre os dias ${Math.max(1, dia - 2)} e ${dia + 2} de ${mes}. Isso dará tempo para responder a dúvidas e efetuar acordos, permitindo que qualquer ajuste necessário seja implementado antes do vencimento.`;
+}
+
+function gerarJustificativa(ocorrencias, valorProjetado, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente) {
+  let justificativa = `Motivo: O histórico da operação indica que a empresa ${cedente.nome} possui um valor médio de transações de ${formatarValor(valorProjetado)}. `;
+  
+  justificativa += `Como a próxima data de vencimento está prevista para ${periodo.mes_label} e falta pouco mais de ${Math.ceil(periodo.diasParaInicio / 30)} mês${periodo.diasParaInicio > 60 ? 'es' : ''}, `;
+  
+  if (sacadoPrincipal) {
+    justificativa += `uma abordagem proativa nesse período pode facilitar a negociação do plano de pagamento ou a antecipação de títulos, `;
+  } else {
+    justificativa += `uma abordagem proativa pode facilitar a negociação, `;
+  }
+  
+  justificativa += `evitando surpresas, como prazos ou condições de pagamento, antes da data do vencimento. `;
+  
+  justificativa += `Isso garantirá que ambas as partes estejam alinhadas e minimizará riscos de inadimplência.`;
+  
+  return justificativa;
+}
+
 function gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado) {
-  const diasParaInicio = periodo.diasParaInicio;
   const ocorrencias = periodo.projecao.ocorrencias;
   
-  let timingTexto = '';
-  if (diasParaInicio <= 15) {
-    timingTexto = 'nos próximos 7 dias';
-  } else if (diasParaInicio <= 30) {
-    timingTexto = 'na próxima semana';
-  } else if (diasParaInicio <= 45) {
-    timingTexto = 'nos próximos 15-20 dias';
-  } else {
-    timingTexto = 'com 30 dias de antecedência';
-  }
-  
-  let texto = `Recomendamos contato com ${cedente.nome} ${timingTexto} para abordar operação em ${periodo.mes_label}`;
+  let texto = `Histórico indica ${ocorrencias} operações em ${periodo.mes_label.split('/')[0]} com valor médio de ${formatarValor(valorProjetado)}`;
   if (sacadoPrincipal) {
-    texto += `, focando na relação com ${sacadoPrincipal.nome}`;
+    texto += `, principalmente com ${sacadoPrincipal.nome}`;
   }
-  texto += `. `;
+  texto += `.`;
   
-  texto += `O histórico mostra padrão consistente de ${ocorrencias} operações neste período com valor médio de ${formatarValor(valorProjetado)}.`;
+  const timing = gerarTimingPreciso(periodo, periodo.diasParaInicio);
+  const justificativa = gerarJustificativa(ocorrencias, valorProjetado, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente);
   
-  let justificativa = `Análise baseada em dados históricos: `;
-  
-  if (padroesSacado && padroesSacado.percentualPago >= 90) {
-    justificativa += `Sacado ${sacadoPrincipal?.nome || ''} apresenta ${padroesSacado.percentualPago.toFixed(0)}% de adimplência. `;
-  }
-  
-  if (faturamento > 0 && valorProjetado > faturamento * 0.4) {
-    justificativa += `Operação representa ${((valorProjetado / faturamento) * 100).toFixed(0)}% do faturamento mensal estimado. `;
-  }
-  
-  if (cedente.segmento_cedente) {
-    const segmentoMsg = {
-      'Fabricante': 'Segmento de fabricação oferece maior previsibilidade de fluxo.',
-      'Distribuidor': 'Distribuidor com padrão de compras recorrente identificado.',
-      'Serviço': 'Setor de serviços - importante validar emissão das notas no período.'
-    };
-    justificativa += segmentoMsg[cedente.segmento_cedente] || '';
-  }
-  
-  return { texto, timing: '', justificativa };
+  return { texto, timing, justificativa };
 }
 
 function formatarValor(valor) {
