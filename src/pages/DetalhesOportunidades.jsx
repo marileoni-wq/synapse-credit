@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createPageUrl } from "@/utils";
-import { ArrowLeft, TrendingUp, Calendar, DollarSign, User, Building2, CheckCircle, Eye, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowLeft, TrendingUp, Calendar, DollarSign, User, Building2, CheckCircle, Eye, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,16 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { formatarValor } from "@/components/utils/formatters";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const prioridadeColors = {
   'Alta': 'bg-red-500 text-white shadow-red-500/20',
@@ -39,6 +49,7 @@ export default function DetalhesOportunidades() {
   const queryClient = useQueryClient();
 
   const [expandedId, setExpandedId] = useState(null);
+  const [oportunidadeExcluindo, setOportunidadeExcluindo] = useState(null);
 
   const { data: oportunidades = [], isLoading } = useQuery({
     queryKey: ['oportunidades', cedenteId],
@@ -63,6 +74,20 @@ export default function DetalhesOportunidades() {
     },
     onError: () => {
       toast.error('Erro ao atualizar oportunidade');
+    },
+  });
+
+  const excluirOportunidadeMutation = useMutation({
+    mutationFn: (id) => base44.entities.Oportunidade.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['oportunidades', cedenteId] });
+      queryClient.invalidateQueries({ queryKey: ['oportunidades'] });
+      toast.success('Oportunidade excluída com sucesso!');
+      setOportunidadeExcluindo(null);
+    },
+    onError: () => {
+      toast.error('Erro ao excluir oportunidade');
+      setOportunidadeExcluindo(null);
     },
   });
 
@@ -255,6 +280,14 @@ export default function DetalhesOportunidades() {
                         <Button
                           variant="outline"
                           size="icon"
+                          onClick={() => setOportunidadeExcluindo(oportunidade)}
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="icon"
                           onClick={() => toggleExpand(oportunidade.id)}
                         >
                           {expandedId === oportunidade.id ? (
@@ -321,6 +354,29 @@ export default function DetalhesOportunidades() {
           </div>
         </div>
       </div>
+
+      <AlertDialog open={!!oportunidadeExcluindo} onOpenChange={() => setOportunidadeExcluindo(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir a oportunidade <strong>{oportunidadeExcluindo?.titulo_curto}</strong>?
+              <br /><br />
+              Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => excluirOportunidadeMutation.mutate(oportunidadeExcluindo.id)}
+              className="bg-red-600 hover:bg-red-700"
+              disabled={excluirOportunidadeMutation.isPending}
+            >
+              {excluirOportunidadeMutation.isPending ? 'Excluindo...' : 'Excluir Oportunidade'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
