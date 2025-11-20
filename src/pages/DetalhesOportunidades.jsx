@@ -251,6 +251,12 @@ export default function DetalhesOportunidades() {
                               {oportunidade.periodo_relevante}
                             </div>
                           )}
+                          {oportunidade.data_vencimento_mais_proxima && (
+                            <div className="flex items-center gap-1 font-semibold text-blue-700">
+                              <Calendar className="w-4 h-4" />
+                              Vencimento: {new Date(oportunidade.data_vencimento_mais_proxima + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
+                            </div>
+                          )}
                           <div className="flex items-center gap-1">
                             <DollarSign className="w-4 h-4" />
                             {formatarValor(oportunidade.valor_potencial || 0)}

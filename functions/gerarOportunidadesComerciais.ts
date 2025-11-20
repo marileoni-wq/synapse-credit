@@ -111,6 +111,11 @@ Deno.serve(async (req) => {
         });
         
         if (oportunidadesExistentes.length === 0) {
+          // Encontrar data de vencimento mais próxima
+          const tituloMaisProximo = titulosNoPeriodo.length > 0 
+            ? titulosNoPeriodo.sort((a, b) => new Date(a.data_vencimento) - new Date(b.data_vencimento))[0]
+            : null;
+          
           const oportunidade = {
             cedente_id: cedente.id,
             cedente_nome: cedente.nome,
@@ -127,6 +132,7 @@ Deno.serve(async (req) => {
             insight_ia: insight.texto,
             timing_abordagem: insight.timing,
             justificativa: insight.justificativa,
+            data_vencimento_mais_proxima: tituloMaisProximo?.data_vencimento || null,
             data_geracao: new Date().toISOString().split('T')[0],
             data_ultima_atualizacao: new Date().toISOString().split('T')[0],
           };
