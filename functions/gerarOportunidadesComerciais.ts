@@ -266,10 +266,15 @@ async function gerarInsightFuturoIA(base44, cedente, periodo, valorProjetado, sa
     }
   };
   
+  // Calcular valor total dos títulos no período para usar no insight
+  const valorTotalPeriodo = titulosNoPeriodo && titulosNoPeriodo.length > 0 
+    ? titulosNoPeriodo.reduce((sum, t) => sum + (t.valor_nominal || 0), 0)
+    : valorProjetado;
+  
   const prompt = `Você é um analista comercial. Gere um insight SUCINTO (máximo 2-3 linhas) sobre esta oportunidade:
 
 CEDENTE: ${contexto.cedente.nome}
-HISTÓRICO: ${ocorrenciasHistoricas} operações em ${periodo.mes_label.split('/')[0]} com valor médio de ${formatarValor(valorProjetado)}
+HISTÓRICO: ${ocorrenciasHistoricas} operações em ${periodo.mes_label.split('/')[0]} no valor de ${formatarValor(valorTotalPeriodo)}
 ${sacadoPrincipal ? `SACADO: ${sacadoPrincipal.nome}` : ''}
 
 Escreva UMA FRASE CURTA E DIRETA explicando POR QUE esta é uma boa oportunidade comercial, focando em dados concretos do histórico.`;
@@ -297,8 +302,13 @@ Escreva UMA FRASE CURTA E DIRETA explicando POR QUE esta é uma boa oportunidade
     // Gerar timing preciso baseado em títulos reais
     const timingPreciso = gerarTimingPreciso(periodo, diasParaInicio, titulosNoPeriodo);
     
+    // Calcular valor real para justificativa
+    const valorReal = titulosNoPeriodo && titulosNoPeriodo.length > 0 
+      ? titulosNoPeriodo.reduce((sum, t) => sum + (t.valor_nominal || 0), 0)
+      : valorProjetado;
+    
     // Gerar justificativa
-    const justificativaTexto = gerarJustificativa(ocorrenciasHistoricas, valorProjetado, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente);
+    const justificativaTexto = gerarJustificativa(ocorrenciasHistoricas, valorReal, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente);
     
     // Fallback se ainda estiver vazio
     const resultado = gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado);
@@ -364,7 +374,7 @@ function gerarTimingPreciso(periodo, diasParaInicio, titulosNoPeriodo) {
 }
 
 function gerarJustificativa(ocorrencias, valorProjetado, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente) {
-  let justificativa = `Motivo: O histórico da operação indica que a empresa ${cedente.nome} possui um valor médio de transações de ${formatarValor(valorProjetado)}. `;
+  let justificativa = `Motivo: O histórico da operação indica que a empresa ${cedente.nome} possui transações no valor de ${formatarValor(valorProjetado)} neste período. `;
   
   justificativa += `Como a próxima data de vencimento está prevista para ${periodo.mes_label} e falta pouco mais de ${Math.ceil(periodo.diasParaInicio / 30)} mês${periodo.diasParaInicio > 60 ? 'es' : ''}, `;
   
@@ -384,7 +394,7 @@ function gerarJustificativa(ocorrencias, valorProjetado, periodo, sacadoPrincipa
 function gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado) {
   const ocorrencias = periodo.projecao.ocorrencias;
   
-  let texto = `Histórico indica ${ocorrencias} operações em ${periodo.mes_label.split('/')[0]} com valor médio de ${formatarValor(valorProjetado)}`;
+  let texto = `Histórico indica ${ocorrencias} operações em ${periodo.mes_label.split('/')[0]} no valor de ${formatarValor(valorProjetado)}`;
   if (sacadoPrincipal) {
     texto += `, principalmente com ${sacadoPrincipal.nome}`;
   }
