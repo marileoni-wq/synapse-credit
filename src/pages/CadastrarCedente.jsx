@@ -29,6 +29,7 @@ export default function CadastrarCedente() {
   const [documento, setDocumento] = useState('');
   const [segmentoCedente, setSegmentoCedente] = useState('');
   const [limiteCredito, setLimiteCredito] = useState(0);
+  const [faturamentoMensal, setFaturamentoMensal] = useState(0);
   const [emailContato, setEmailContato] = useState('');
   const [telefoneContato, setTelefoneContato] = useState('');
   const [gestorResponsavel, setGestorResponsavel] = useState('');
@@ -132,6 +133,7 @@ export default function CadastrarCedente() {
       documento,
       segmento_cedente: segmentoCedente,
       limite_credito: limiteCredito || 0,
+      faturamento_mensal: faturamentoMensal || 0,
       email_contato: emailContato || null,
       telefone_contato: telefoneContato.replace(/\D/g, ''),
       gestor_responsavel: gestorResponsavel || null,
@@ -260,6 +262,17 @@ export default function CadastrarCedente() {
                       <Badge variant="outline" className="text-blue-600 text-xs">Importante</Badge>
                     </Label>
                     <InputValor value={limiteCredito} onChange={setLimiteCredito} className="h-11" />
+                  </div>
+
+                  <div>
+                    <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                      Faturamento Mensal
+                      <Badge variant="outline" className="text-purple-600 text-xs">Análise Comercial</Badge>
+                    </Label>
+                    <InputValor value={faturamentoMensal} onChange={setFaturamentoMensal} className="h-11" />
+                    <p className="text-xs text-slate-500 mt-1.5">
+                      Usado para análise de oportunidades comerciais e inteligência de operações
+                    </p>
                   </div>
 
                   <div>

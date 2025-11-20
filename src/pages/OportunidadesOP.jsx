@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { TrendingUp, Search, Filter, Eye, Calendar, DollarSign, AlertCircle } from "lucide-react";
+import { TrendingUp, Search, Filter, Eye, Calendar, DollarSign, AlertCircle, Sparkles, X } from "lucide-react";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,10 +31,31 @@ const prioridadeColors = {
 };
 
 export default function OportunidadesOP() {
+  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [prioridadeFilter, setPrioridadeFilter] = useState('todas');
   const [statusFilter, setStatusFilter] = useState('todos');
   const [periodoFilter, setPeriodoFilter] = useState('todos');
+  const [showWelcome, setShowWelcome] = useState(false);
+
+  useEffect(() => {
+    const hasSeenWelcome = localStorage.getItem('hasSeenOportunidadesWelcome');
+    if (!hasSeenWelcome) {
+      setShowWelcome(true);
+      localStorage.setItem('hasSeenOportunidadesWelcome', 'true');
+    }
+  }, []);
+
+  const gerarOportunidadesMutation = useMutation({
+    mutationFn: () => base44.functions.invoke('gerarOportunidadesComerciais', {}),
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: ['oportunidades'] });
+      toast.success(response.data.mensagem || 'Oportunidades atualizadas!');
+    },
+    onError: () => {
+      toast.error('Erro ao gerar oportunidades');
+    },
+  });
 
   const { data: oportunidades = [], isLoading } = useQuery({
     queryKey: ['oportunidades'],
@@ -106,18 +128,68 @@ export default function OportunidadesOP() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-50">
+      {showWelcome && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-8 max-w-md shadow-2xl relative animate-in fade-in slide-in-from-bottom-4 duration-300">
+            <button
+              onClick={() => setShowWelcome(false)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="text-center space-y-4">
+              <div className="w-16 h-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl flex items-center justify-center mx-auto">
+                <Sparkles className="w-8 h-8 text-white" />
+              </div>
+              <h2 className="text-2xl font-bold text-slate-900">Pronto para estar um passo à frente?</h2>
+              <p className="text-slate-600 leading-relaxed">
+                Este módulo foi projetado especialmente para <strong>inteligência comercial</strong>. 
+                Aqui você encontra oportunidades de operação baseadas em análise de vencimentos, 
+                calendário de recebíveis e momentos ideais para abordar seus cedentes.
+              </p>
+              <p className="text-sm text-blue-600 font-medium">
+                Análise preditiva + timing perfeito = operações de sucesso
+              </p>
+              <Button
+                onClick={() => setShowWelcome(false)}
+                className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+              >
+                Vamos lá!
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto space-y-6 md:space-y-8">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div className="flex items-center gap-3 md:gap-4">
-              <div className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-xl shadow-blue-500/20">
+              <div className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center shadow-xl shadow-blue-500/20">
                 <TrendingUp className="w-6 h-6 md:w-7 md:h-7 text-white" />
               </div>
               <div>
                 <h1 className="text-2xl md:text-4xl font-bold text-slate-900 tracking-tight">Oportunidades OP</h1>
-                <p className="text-sm md:text-base text-slate-600 mt-1">Visão consolidada de oportunidades comerciais por cedente</p>
+                <p className="text-sm md:text-base text-slate-600 mt-1">Inteligência comercial: análise de vencimentos e timing de operações</p>
               </div>
             </div>
+            <Button
+              onClick={() => gerarOportunidadesMutation.mutate()}
+              disabled={gerarOportunidadesMutation.isPending}
+              className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+            >
+              {gerarOportunidadesMutation.isPending ? (
+                <>
+                  <Sparkles className="w-4 h-4 mr-2 animate-spin" />
+                  Analisando...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  Atualizar Oportunidades
+                </>
+              )}
+            </Button>
           </div>
 
           {/* KPIs Gerais */}
