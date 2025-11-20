@@ -62,15 +62,18 @@ Deno.serve(async (req) => {
         const limiteUtilizado = cedente.percentual_limite_utilizado || 0;
         const faturamento = cedente.faturamento_mensal || 0;
         
+        // Usar valor_em_aberto do cedente se disponível e maior que o projetado
+        const valorOportunidade = cedente.valor_em_aberto > valorProjetado ? cedente.valor_em_aberto : valorProjetado;
+        
         // Prioridade baseada em valor projetado e timing
         let prioridade = 'Média';
-        if (valorProjetado >= 100000 || periodo.diasParaInicio <= 30) prioridade = 'Alta';
-        if (valorProjetado < 50000 && periodo.diasParaInicio > 60) prioridade = 'Baixa';
+        if (valorOportunidade >= 100000 || periodo.diasParaInicio <= 30) prioridade = 'Alta';
+        if (valorOportunidade < 50000 && periodo.diasParaInicio > 60) prioridade = 'Baixa';
         
         // Tipo de operação baseado em padrão histórico
         let tipoOperacao = 'Antecipação';
         if (periodo.projecao.ocorrencias >= 3) tipoOperacao = 'Programa Recorrente';
-        if (valorProjetado >= 150000) tipoOperacao = 'Cessão';
+        if (valorOportunidade >= 150000) tipoOperacao = 'Cessão';
         
         // Sacado principal do histórico
         const sacadoPrincipalId = periodo.projecao.sacadoPrincipal;
@@ -84,7 +87,7 @@ Deno.serve(async (req) => {
           base44,
           cedente,
           periodo,
-          valorProjetado,
+          valorOportunidade,
           sacadoPrincipal,
           padroesSacado,
           limiteUtilizado,
@@ -108,7 +111,7 @@ Deno.serve(async (req) => {
             periodo_relevante: periodo.mes_label,
             mes_inicio: periodo.mes_inicio,
             mes_fim: `${periodo.mesAno}-${new Date(parseInt(periodo.mesAno.split('-')[0]), parseInt(periodo.mesAno.split('-')[1]), 0).getDate()}`,
-            valor_potencial: valorProjetado,
+            valor_potencial: valorOportunidade,
             tipo_operacao: tipoOperacao,
             prioridade: prioridade,
             status: 'Nova',
