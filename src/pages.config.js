@@ -21,6 +21,8 @@ import MinhasTarefas from './pages/MinhasTarefas';
 import DashboardRelatorios from './pages/DashboardRelatorios';
 import UploadSerasa from './pages/UploadSerasa';
 import GerenciarParcelas from './pages/GerenciarParcelas';
+import OportunidadesOP from './pages/OportunidadesOP';
+import DetalhesOportunidades from './pages/DetalhesOportunidades';
 import __Layout from './Layout.jsx';
 
 
@@ -48,6 +50,8 @@ export const PAGES = {
     "DashboardRelatorios": DashboardRelatorios,
     "UploadSerasa": UploadSerasa,
     "GerenciarParcelas": GerenciarParcelas,
+    "OportunidadesOP": OportunidadesOP,
+    "DetalhesOportunidades": DetalhesOportunidades,
 }
 
 export const pagesConfig = {

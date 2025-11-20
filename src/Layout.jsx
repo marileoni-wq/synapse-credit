@@ -108,6 +108,12 @@ const navigationItems = [
     key: "Titulos",
   },
   {
+    title: "Oportunidades OP",
+    url: createPageUrl("OportunidadesOP"),
+    icon: TrendingUp,
+    key: "OportunidadesOP",
+  },
+  {
     title: "Alertas",
     url: createPageUrl("Alertas"),
     icon: Bell,
