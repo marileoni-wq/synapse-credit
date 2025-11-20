@@ -61,6 +61,7 @@ export default function UploadNFeIA({ onCancel }) {
           nome: dadosAPI.nome || dados.nome,
           razao_social: dadosAPI.razao_social,
           documento: dados.cnpj,
+          segmento_cedente: 'Distribuidor',
           cnae_principal: dadosAPI.cnae_principal,
           cnae_descricao: dadosAPI.cnae_descricao,
           atividade_principal: dadosAPI.atividade_principal,
