@@ -254,7 +254,7 @@ async function gerarInsightFuturoIA(base44, cedente, periodo, valorProjetado, sa
     }
   };
   
-  const prompt = `Você é um analista comercial de uma securitizadora focado em GERAR NOVAS OPERAÇÕES.
+  const prompt = `Você é um analista comercial de uma securitizadora. Analise a oportunidade abaixo e gere um insight DIRETO e PRÁTICO em até 3 parágrafos curtos.
 
 CEDENTE: ${contexto.cedente.nome}
 SEGMENTO: ${contexto.cedente.segmento}
@@ -262,14 +262,10 @@ HISTÓRICO: ${ocorrenciasHistoricas} operações em ${periodo.mes_label.split('/
 ${sacadoPrincipal ? `SACADO PRINCIPAL: ${sacadoPrincipal.nome}` : ''}
 PRÓXIMO PERÍODO: ${periodo.mes_label} (faltam ${diasParaInicio} dias)
 
-SEU OBJETIVO: Sugerir uma abordagem comercial para CAPTAR NOVA OPERAÇÃO.
-
-Escreva 2-3 parágrafos diretos e práticos focando em:
-1. QUANDO e COMO abordar o cedente para propor antecipação/desconto de recebíveis
-2. Por que AGORA é o momento ideal baseado no histórico de emissão de notas
-3. Qual produto/operação propor (antecipação, cessão, programa recorrente)
-
-FOQUE EM OPORTUNIDADE COMERCIAL, não em cobrança ou inadimplência.`;
+Escreva UM TEXTO CORRIDO (não use tópicos nem numeração) que:
+- Sugira a AÇÃO comercial específica e o TIMING ideal (quando abordar)
+- Explique o MOTIVO baseado nos dados históricos
+- Seja direto e prático, sem rodeios`;
 
   try {
     const response = await base44.asServiceRole.integrations.Core.InvokeLLM({
@@ -337,29 +333,29 @@ function gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrinci
     timingTexto = 'com 30 dias de antecedência';
   }
   
-  let texto = `Oportunidade comercial: contatar ${cedente.nome} ${timingTexto} para propor antecipação de recebíveis em ${periodo.mes_label}`;
+  let texto = `Recomendamos contato com ${cedente.nome} ${timingTexto} para abordar operação em ${periodo.mes_label}`;
   if (sacadoPrincipal) {
-    texto += `. Focar na operação com ${sacadoPrincipal.nome}`;
+    texto += `, focando na relação com ${sacadoPrincipal.nome}`;
   }
   texto += `. `;
   
-  texto += `Histórico confirma padrão de ${ocorrencias} emissões de notas neste período, com volume médio de ${formatarValor(valorProjetado)}. Momento ideal para estruturar programa de antecipação recorrente.`;
+  texto += `O histórico mostra padrão consistente de ${ocorrencias} operações neste período com valor médio de ${formatarValor(valorProjetado)}.`;
   
-  let justificativa = `Janela comercial identificada: `;
+  let justificativa = `Análise baseada em dados históricos: `;
   
-  if (faturamento > 0 && valorProjetado > faturamento * 0.3) {
-    justificativa += `Volume projetado representa ${((valorProjetado / faturamento) * 100).toFixed(0)}% do faturamento mensal. `;
+  if (padroesSacado && padroesSacado.percentualPago >= 90) {
+    justificativa += `Sacado ${sacadoPrincipal?.nome || ''} apresenta ${padroesSacado.percentualPago.toFixed(0)}% de adimplência. `;
   }
   
-  if (padroesSacado && padroesSacado.percentualPago >= 85) {
-    justificativa += `Sacado ${sacadoPrincipal?.nome || ''} com bom histórico de pagamento (${padroesSacado.percentualPago.toFixed(0)}% adimplência), favorável para operação. `;
+  if (faturamento > 0 && valorProjetado > faturamento * 0.4) {
+    justificativa += `Operação representa ${((valorProjetado / faturamento) * 100).toFixed(0)}% do faturamento mensal estimado. `;
   }
   
   if (cedente.segmento_cedente) {
     const segmentoMsg = {
-      'Fabricante': 'Fabricante com ciclo previsível - propor programa estruturado de antecipação.',
-      'Distribuidor': 'Distribuidor com demanda recorrente - ideal para cessão mensal de recebíveis.',
-      'Serviço': 'Prestador de serviços - validar calendário de emissão de NF e propor antecipação.'
+      'Fabricante': 'Segmento de fabricação oferece maior previsibilidade de fluxo.',
+      'Distribuidor': 'Distribuidor com padrão de compras recorrente identificado.',
+      'Serviço': 'Setor de serviços - importante validar emissão das notas no período.'
     };
     justificativa += segmentoMsg[cedente.segmento_cedente] || '';
   }
