@@ -335,24 +335,24 @@ function gerarTimingPreciso(periodo, diasParaInicio, titulosNoPeriodo) {
   if (!titulosNoPeriodo || titulosNoPeriodo.length === 0) {
     const dataInicio = new Date(periodo.mes_inicio);
     const mesVencimento = meses[dataInicio.getMonth()];
-    return `Timing ideal: Iniciar contato entre os dias 2 a 5 de ${mesVencimento}. Isso dará tempo para responder a dúvidas e efetuar acordos, permitindo que qualquer ajuste necessário seja implementado antes do vencimento.`;
+    return `Timing ideal: Iniciar contato entre os dias 1 a 3 de ${mesVencimento}. Isso dará tempo para responder a dúvidas e efetuar acordos, permitindo que qualquer ajuste necessário seja implementado antes do vencimento.`;
   }
   
-  // Encontrar o título com vencimento mais próximo ou maior valor
+  // Encontrar o título com vencimento mais próximo
   const tituloReferencia = titulosNoPeriodo.sort((a, b) => {
     const dataA = new Date(a.data_vencimento);
     const dataB = new Date(b.data_vencimento);
-    return dataA - dataB; // Mais próximo primeiro
+    return dataA - dataB;
   })[0];
   
   const dataVencimento = new Date(tituloReferencia.data_vencimento);
   
-  // Calcular 2 a 5 dias antes do vencimento
+  // Calcular 1 a 3 dias antes do vencimento
   const dataContatoInicio = new Date(dataVencimento);
-  dataContatoInicio.setDate(dataVencimento.getDate() - 5);
+  dataContatoInicio.setDate(dataVencimento.getDate() - 3);
   
   const dataContatoFim = new Date(dataVencimento);
-  dataContatoFim.setDate(dataVencimento.getDate() - 2);
+  dataContatoFim.setDate(dataVencimento.getDate() - 1);
   
   const diaInicio = dataContatoInicio.getDate();
   const diaFim = dataContatoFim.getDate();
