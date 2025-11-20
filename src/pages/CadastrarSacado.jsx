@@ -25,6 +25,43 @@ export default function CadastrarSacado() {
   const [nome, setNome] = useState('');
   const [documento, setDocumento] = useState('');
   const [cedenteId, setCedenteId] = useState('');
+  const [razaoSocial, setRazaoSocial] = useState('');
+  const [enderecoLogradouro, setEnderecoLogradouro] = useState('');
+  const [enderecoNumero, setEnderecoNumero] = useState('');
+  const [enderecoComplemento, setEnderecoComplemento] = useState('');
+  const [enderecoBairro, setEnderecoBairro] = useState('');
+  const [enderecoCidade, setEnderecoCidade] = useState('');
+  const [enderecoUf, setEnderecoUf] = useState('');
+  const [enderecoCep, setEnderecoCep] = useState('');
+  const [emailContato, setEmailContato] = useState('');
+  const [telefoneContato, setTelefoneContato] = useState('');
+  const [telefoneContato2, setTelefoneContato2] = useState('');
+
+  const buscarDadosCNPJ = async (cnpj) => {
+    if (!cnpj || cnpj.replace(/\D/g, '').length < 14) return;
+
+    try {
+      const response = await base44.functions.invoke('buscarDadosCNPJ', { cnpj });
+      const dados = response.data;
+      
+      setNome(dados.nome || '');
+      setRazaoSocial(dados.razao_social || '');
+      setEmailContato(dados.email || '');
+      setTelefoneContato(dados.telefone1 || '');
+      setTelefoneContato2(dados.telefone2 || '');
+      setEnderecoLogradouro(dados.endereco?.logradouro || '');
+      setEnderecoNumero(dados.endereco?.numero || '');
+      setEnderecoComplemento(dados.endereco?.complemento || '');
+      setEnderecoBairro(dados.endereco?.bairro || '');
+      setEnderecoCidade(dados.endereco?.cidade || '');
+      setEnderecoUf(dados.endereco?.uf || '');
+      setEnderecoCep(dados.endereco?.cep || '');
+      
+      toast.success('Dados da empresa carregados!');
+    } catch (error) {
+      console.error('Erro ao buscar CNPJ:', error);
+    }
+  };
 
   const { data: cedentes = [] } = useQuery({
     queryKey: ['cedentes'],
@@ -55,9 +92,20 @@ export default function CadastrarSacado() {
 
     criarSacadoMutation.mutate({
       nome,
+      razao_social: razaoSocial || null,
       documento,
       cedente_id: cedenteId,
       cedente_nome: cedente?.nome,
+      email_contato: emailContato || null,
+      telefone_contato: telefoneContato || null,
+      telefone_contato_2: telefoneContato2 || null,
+      endereco_logradouro: enderecoLogradouro || null,
+      endereco_numero: enderecoNumero || null,
+      endereco_complemento: enderecoComplemento || null,
+      endereco_bairro: enderecoBairro || null,
+      endereco_cidade: enderecoCidade || null,
+      endereco_uf: enderecoUf || null,
+      endereco_cep: enderecoCep || null,
       quantidade_titulos_total: 0,
       quantidade_titulos_periodo: 0,
       titulos_aberto_atrasados: 0,
@@ -119,7 +167,15 @@ export default function CadastrarSacado() {
 
               <div>
                 <Label className="text-sm font-semibold text-slate-700 mb-2">CNPJ / CPF</Label>
-                <InputCNPJ value={documento} onChange={setDocumento} />
+                <InputCNPJ 
+                  value={documento} 
+                  onChange={(valor) => {
+                    setDocumento(valor);
+                    if (valor.replace(/\D/g, '').length === 14) {
+                      buscarDadosCNPJ(valor);
+                    }
+                  }} 
+                />
               </div>
 
               <div>

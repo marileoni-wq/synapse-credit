@@ -36,6 +36,17 @@ export default function CadastrarCedente() {
   const [analisandoRisco, setAnalisandoRisco] = useState(false);
   const [analiseRisco, setAnaliseRisco] = useState(null);
 
+  const [razaoSocial, setRazaoSocial] = useState('');
+  const [enderecoLogradouro, setEnderecoLogradouro] = useState('');
+  const [enderecoNumero, setEnderecoNumero] = useState('');
+  const [enderecoComplemento, setEnderecoComplemento] = useState('');
+  const [enderecoBairro, setEnderecoBairro] = useState('');
+  const [enderecoCidade, setEnderecoCidade] = useState('');
+  const [enderecoUf, setEnderecoUf] = useState('');
+  const [enderecoCep, setEnderecoCep] = useState('');
+  const [cnae, setCnae] = useState('');
+  const [cnaeDescricao, setCnaeDescricao] = useState('');
+
   const buscarDadosCNPJ = async (cnpj) => {
     if (!cnpj || cnpj.replace(/\D/g, '').length < 14) return;
 
@@ -44,8 +55,18 @@ export default function CadastrarCedente() {
       const dados = response.data;
       
       setNome(dados.nome || '');
+      setRazaoSocial(dados.razao_social || '');
       setEmailContato(dados.email || '');
       setTelefoneContato(dados.telefone1 || '');
+      setCnae(dados.cnae_principal || '');
+      setCnaeDescricao(dados.cnae_descricao || '');
+      setEnderecoLogradouro(dados.endereco?.logradouro || '');
+      setEnderecoNumero(dados.endereco?.numero || '');
+      setEnderecoComplemento(dados.endereco?.complemento || '');
+      setEnderecoBairro(dados.endereco?.bairro || '');
+      setEnderecoCidade(dados.endereco?.cidade || '');
+      setEnderecoUf(dados.endereco?.uf || '');
+      setEnderecoCep(dados.endereco?.cep || '');
       
       toast.success('Dados da empresa carregados!');
     } catch (error) {
@@ -98,6 +119,7 @@ export default function CadastrarCedente() {
 
     criarCedenteMutation.mutate({
       nome,
+      razao_social: razaoSocial || null,
       documento,
       segmento_cedente: segmentoCedente,
       limite_credito: limiteCredito || 0,
@@ -120,10 +142,17 @@ export default function CadastrarCedente() {
       percentual_limite_utilizado: 0,
       conflitos_totais: 0,
       interacoes_totais: 0,
-      cnae_principal: analiseRisco?.cnae_codigo || null,
-      cnae_descricao: analiseRisco?.cnae_descricao || null,
+      cnae_principal: analiseRisco?.cnae_codigo || cnae || null,
+      cnae_descricao: analiseRisco?.cnae_descricao || cnaeDescricao || null,
       analise_risco_cnae: analiseRisco?.analise || null,
       data_analise_cnae: analiseRisco?.data_analise || null,
+      endereco_logradouro: enderecoLogradouro || null,
+      endereco_numero: enderecoNumero || null,
+      endereco_complemento: enderecoComplemento || null,
+      endereco_bairro: enderecoBairro || null,
+      endereco_cidade: enderecoCidade || null,
+      endereco_uf: enderecoUf || null,
+      endereco_cep: enderecoCep || null,
     });
   };
 
