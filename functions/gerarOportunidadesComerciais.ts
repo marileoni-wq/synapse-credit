@@ -27,9 +27,13 @@ Deno.serve(async (req) => {
       // ANALISAR HISTÓRICO (todos os títulos, independente de status_oportunidade)
       const padraoHistorico = analisarPadraoHistorico(titulosCedente, sacados);
       
+      if (!padraoHistorico || !padraoHistorico.mesesComAtividade || padraoHistorico.mesesComAtividade.length === 0) {
+        continue; // Sem histórico suficiente, pular cedente
+      }
+      
       // PROJETAR PRÓXIMOS PERÍODOS baseado no histórico
       const hoje = new Date();
-      const proximosPeridos = [];
+      const proximosPeriodos = [];
       
       // Analisar próximos 6 meses
       for (let i = 1; i <= 6; i++) {
@@ -41,7 +45,7 @@ Deno.serve(async (req) => {
         const dadosHistoricoMes = padraoHistorico.mesesComAtividade.find(m => m.mes === mesNumero);
         
         if (dadosHistoricoMes && dadosHistoricoMes.mediaValor > 20000) {
-          proximosPeridos.push({
+          proximosPeriodos.push({
             mesAno,
             mes: mesNumero,
             mes_label: mesProjecao.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }),
@@ -53,7 +57,7 @@ Deno.serve(async (req) => {
       }
       
       // Gerar oportunidades para os períodos projetados
-      for (const periodo of proximosPeridos) {
+      for (const periodo of proximosPeriodos) {
         const valorProjetado = periodo.projecao.mediaValor;
         const limiteUtilizado = cedente.percentual_limite_utilizado || 0;
         const faturamento = cedente.faturamento_mensal || 0;
@@ -293,15 +297,24 @@ IMPORTANTE:
       add_context_from_internet: true
     });
     
-    const insightIA = typeof response === 'string' ? response : response.data || '';
+    const insightIA = typeof response === 'string' ? response : (response?.data || response?.output || '');
+    
+    // Se a IA não retornou nada útil, usar fallback
+    if (!insightIA || insightIA.length < 50) {
+      return gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado);
+    }
     
     // Parsear resposta da IA
     const secoes = insightIA.split(/\d\.|AÇÃO|MOTIVO|TIMING/i).filter(s => s.trim());
     
+    const textoFinal = secoes[0]?.trim() || `Histórico indica próxima operação em ${periodo.mes_label} com valor médio de ${formatarValor(valorProjetado)}`;
+    const timingFinal = secoes[2]?.trim() || `Abordar ${diasParaInicio <= 30 ? 'nos próximos 7-10 dias' : 'com 20-30 dias de antecedência'}`;
+    const justificativaFinal = secoes[1]?.trim() || `Baseado em ${ocorrenciasHistoricas} ocorrências históricas neste período.`;
+    
     return {
-      texto: secoes[0]?.trim() || `Histórico indica próxima operação em ${periodo.mes_label} com valor médio de ${formatarValor(valorProjetado)}`,
-      timing: secoes[2]?.trim() || `Abordar ${diasParaInicio <= 30 ? 'nos próximos 7-10 dias' : 'com 20-30 dias de antecedência'}`,
-      justificativa: secoes[1]?.trim() || `Baseado em ${ocorrenciasHistoricas} ocorrências históricas neste período.`
+      texto: textoFinal.substring(0, 500), // Limitar tamanho
+      timing: timingFinal.substring(0, 200),
+      justificativa: justificativaFinal.substring(0, 1000)
     };
   } catch (error) {
     console.error('Erro ao gerar insight com IA:', error);
