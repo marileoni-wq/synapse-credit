@@ -78,10 +78,12 @@ Deno.serve(async (req) => {
         // Sacado principal do histórico
         const sacadoPrincipalId = periodo.projecao.sacadoPrincipal;
         const sacadoPrincipal = sacados.find(s => s.id === sacadoPrincipalId);
-        
+        const valorSacadoPrincipal = periodo.projecao.valorSacadoPrincipal;
+        const ocorrenciasSacadoPrincipal = periodo.projecao.ocorrenciasSacadoPrincipal;
+
         // Analisar padrões do sacado
         const padroesSacado = sacadoPrincipal ? analisarPadroesSacado(sacadoPrincipal, titulos, interacoes) : null;
-        
+
         // Buscar títulos reais do cedente no período
         const titulosNoPeriodo = titulosCedente.filter(t => {
           if (!t.data_vencimento) return false;
@@ -89,7 +91,7 @@ Deno.serve(async (req) => {
           const mesVencimento = vencimento.getMonth();
           return mesVencimento === periodo.mes;
         });
-        
+
         // Gerar insight FOCADO NO FUTURO com IA
         const insight = await gerarInsightFuturoIA(
           base44,
@@ -101,7 +103,9 @@ Deno.serve(async (req) => {
           limiteUtilizado,
           faturamento,
           padraoHistorico,
-          titulosNoPeriodo
+          titulosNoPeriodo,
+          valorSacadoPrincipal,
+          ocorrenciasSacadoPrincipal
         );
         
         // Verificar se já existe oportunidade similar
@@ -167,6 +171,7 @@ function analisarPadraoHistorico(titulosCedente, sacados) {
       atividadePorMes[mes] = {
         valores: [],
         sacados: {},
+        ocorrenciasSacado: {},
         ocorrencias: 0
       };
     }
@@ -176,6 +181,7 @@ function analisarPadraoHistorico(titulosCedente, sacados) {
     
     if (t.sacado_id) {
       atividadePorMes[mes].sacados[t.sacado_id] = (atividadePorMes[mes].sacados[t.sacado_id] || 0) + (t.valor_nominal || 0);
+      atividadePorMes[mes].ocorrenciasSacado[t.sacado_id] = (atividadePorMes[mes].ocorrenciasSacado[t.sacado_id] || 0) + 1;
     }
   });
   
@@ -183,12 +189,16 @@ function analisarPadraoHistorico(titulosCedente, sacados) {
   const mesesComAtividade = Object.entries(atividadePorMes).map(([mes, dados]) => {
     const valorTotal = dados.valores.reduce((a, b) => a + b, 0);
     const sacadoPrincipal = Object.entries(dados.sacados).sort((a, b) => b[1] - a[1])[0]?.[0];
+    const valorSacadoPrincipal = sacadoPrincipal ? dados.sacados[sacadoPrincipal] : 0;
+    const ocorrenciasSacadoPrincipal = sacadoPrincipal ? dados.ocorrenciasSacado[sacadoPrincipal] : 0;
     
     return {
       mes: parseInt(mes),
       valorTotal,
       ocorrencias: dados.ocorrencias,
-      sacadoPrincipal
+      sacadoPrincipal,
+      valorSacadoPrincipal,
+      ocorrenciasSacadoPrincipal
     };
   }).filter(m => m.valorTotal > 0);
   
@@ -239,7 +249,7 @@ function analisarPadroesSacado(sacado, titulos, interacoes) {
   };
 }
 
-async function gerarInsightFuturoIA(base44, cedente, periodo, valorProjetado, sacadoPrincipal, padroesSacado, limiteUtilizado, faturamento, padraoHistorico, titulosNoPeriodo) {
+async function gerarInsightFuturoIA(base44, cedente, periodo, valorProjetado, sacadoPrincipal, padroesSacado, limiteUtilizado, faturamento, padraoHistorico, titulosNoPeriodo, valorSacadoPrincipal, ocorrenciasSacadoPrincipal) {
   const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const mesAno = periodo.mesAno;
   const mes = parseInt(mesAno.split('-')[1]);
@@ -279,10 +289,9 @@ async function gerarInsightFuturoIA(base44, cedente, periodo, valorProjetado, sa
     }
   };
   
-  // Calcular valor total dos títulos no período para usar no insight
-  const valorTotalPeriodo = titulosNoPeriodo && titulosNoPeriodo.length > 0 
-    ? titulosNoPeriodo.reduce((sum, t) => sum + (t.valor_nominal || 0), 0)
-    : valorProjetado;
+  // Usar valor do sacado principal se existir, senão usar valor projetado do cedente
+  const valorParaInsight = (sacadoPrincipal && valorSacadoPrincipal > 0) ? valorSacadoPrincipal : valorProjetado;
+  const ocorrenciasParaInsight = (sacadoPrincipal && ocorrenciasSacadoPrincipal > 0) ? ocorrenciasSacadoPrincipal : ocorrenciasHistoricas;
   
   let vencimentoPrompt = '';
   if (dataVencimentoReal) {
@@ -293,7 +302,7 @@ async function gerarInsightFuturoIA(base44, cedente, periodo, valorProjetado, sa
   const prompt = `Você é um analista comercial. Gere um insight SUCINTO (máximo 2-3 linhas) sobre esta oportunidade:
 
 CEDENTE: ${contexto.cedente.nome}
-${vencimentoPrompt}HISTÓRICO: ${ocorrenciasHistoricas} operações em ${periodo.mes_label.split('/')[0]} no valor de ${formatarValor(valorTotalPeriodo)}
+${vencimentoPrompt}HISTÓRICO: ${ocorrenciasParaInsight} operações ${sacadoPrincipal ? `com ${sacadoPrincipal.nome}` : ''} em ${periodo.mes_label.split('/')[0]} no valor de ${formatarValor(valorParaInsight)}
 ${sacadoPrincipal ? `SACADO: ${sacadoPrincipal.nome}` : ''}
 
 Escreva UMA FRASE CURTA E DIRETA explicando POR QUE esta é uma boa oportunidade comercial, focando em dados concretos do histórico.`;
@@ -322,7 +331,7 @@ Escreva UMA FRASE CURTA E DIRETA explicando POR QUE esta é uma boa oportunidade
     const timingPreciso = gerarTimingPreciso(periodo, diasParaInicio, titulosNoPeriodo);
     
     // Gerar justificativa
-    const justificativaTexto = gerarJustificativa(ocorrenciasHistoricas, valorTotalPeriodo, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente, dataVencimentoReal);
+    const justificativaTexto = gerarJustificativa(ocorrenciasParaInsight, valorParaInsight, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente, dataVencimentoReal);
     
     // Fallback se ainda estiver vazio
     const resultado = gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado, titulosNoPeriodo);
@@ -415,9 +424,13 @@ function gerarJustificativa(ocorrencias, valorProjetado, periodo, sacadoPrincipa
 }
 
 function gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado, titulosNoPeriodo) {
-  const ocorrencias = periodo.projecao.ocorrencias;
+  const valorSacadoPrincipal = periodo.projecao.valorSacadoPrincipal;
+  const ocorrenciasSacadoPrincipal = periodo.projecao.ocorrenciasSacadoPrincipal;
   
-  let texto = `Histórico indica ${ocorrencias} operações em ${periodo.mes_label.split('/')[0]} no valor de ${formatarValor(valorProjetado)}`;
+  const valorParaInsight = (sacadoPrincipal && valorSacadoPrincipal > 0) ? valorSacadoPrincipal : valorProjetado;
+  const ocorrenciasParaInsight = (sacadoPrincipal && ocorrenciasSacadoPrincipal > 0) ? ocorrenciasSacadoPrincipal : periodo.projecao.ocorrencias;
+  
+  let texto = `Histórico indica ${ocorrenciasParaInsight} operações em ${periodo.mes_label.split('/')[0]} no valor de ${formatarValor(valorParaInsight)}`;
   if (sacadoPrincipal) {
     texto += `, principalmente com ${sacadoPrincipal.nome}`;
   }
@@ -427,7 +440,7 @@ function gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrinci
   const dataVencimentoReal = titulosNoPeriodo && titulosNoPeriodo.length > 0 
     ? titulosNoPeriodo.sort((a, b) => new Date(a.data_vencimento + 'T00:00:00') - new Date(b.data_vencimento + 'T00:00:00'))[0]?.data_vencimento
     : null;
-  const justificativa = gerarJustificativa(ocorrencias, valorProjetado, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente, dataVencimentoReal);
+  const justificativa = gerarJustificativa(ocorrenciasParaInsight, valorParaInsight, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente, dataVencimentoReal);
   
   return { texto, timing, justificativa };
 }
