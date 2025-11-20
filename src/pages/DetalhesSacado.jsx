@@ -176,25 +176,95 @@ export default function DetalhesSacado() {
           </Badge>
         </div>
 
-        <Link to={`${createPageUrl("DetalhesCedente")}?id=${sacado.cedente_id}`}>
-          <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
-            <CardContent className="p-5">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-md">
-                  <Building2 className="w-6 h-6 text-white" />
-                </div>
+        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+          <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-purple-50 to-transparent">
+            <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-2">
+              <Users className="w-5 h-5 text-purple-600" />
+              Dados Básicos
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6 space-y-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+              <div>
+                <p className="text-sm text-slate-600 mb-1">CNPJ/CPF</p>
+                <p className="font-semibold text-slate-900">{sacado.documento || '-'}</p>
+              </div>
+              {sacado.razao_social && (
                 <div>
-                  <p className="text-sm text-slate-500 font-medium">
-                    Cedente vinculado
-                  </p>
-                  <p className="text-xl font-bold text-slate-900">
+                  <p className="text-sm text-slate-600 mb-1">Razão Social</p>
+                  <p className="font-semibold text-slate-900">{sacado.razao_social}</p>
+                </div>
+              )}
+              {sacado.email_contato && (
+                <div>
+                  <p className="text-sm text-slate-600 mb-1">E-mail</p>
+                  <p className="font-semibold text-slate-900">{sacado.email_contato}</p>
+                </div>
+              )}
+              {sacado.telefone_contato && (
+                <div>
+                  <p className="text-sm text-slate-600 mb-1">Telefone</p>
+                  <p className="font-semibold text-slate-900">{sacado.telefone_contato}</p>
+                </div>
+              )}
+              {sacado.telefone_contato_2 && (
+                <div>
+                  <p className="text-sm text-slate-600 mb-1">Telefone 2</p>
+                  <p className="font-semibold text-slate-900">{sacado.telefone_contato_2}</p>
+                </div>
+              )}
+              <Link to={`${createPageUrl("DetalhesCedente")}?id=${sacado.cedente_id}`} className="col-span-2">
+                <div className="bg-blue-50 rounded-lg p-3 hover:bg-blue-100 transition-colors cursor-pointer">
+                  <p className="text-sm text-blue-600 mb-1 font-medium">Cedente Vinculado</p>
+                  <p className="font-bold text-blue-900 flex items-center gap-2">
+                    <Building2 className="w-4 h-4" />
                     {sacado.cedente_nome}
                   </p>
                 </div>
+              </Link>
+            </div>
+
+            {(sacado.endereco_logradouro || sacado.endereco_cidade) && (
+              <div className="border-t border-slate-100 pt-6">
+                <p className="text-sm text-slate-600 mb-3 font-semibold">Endereço</p>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {sacado.endereco_logradouro && (
+                    <div className="col-span-2">
+                      <p className="text-sm text-slate-600 mb-1">Logradouro</p>
+                      <p className="font-semibold text-slate-900">
+                        {sacado.endereco_logradouro}{sacado.endereco_numero ? `, ${sacado.endereco_numero}` : ''}
+                      </p>
+                    </div>
+                  )}
+                  {sacado.endereco_complemento && (
+                    <div>
+                      <p className="text-sm text-slate-600 mb-1">Complemento</p>
+                      <p className="font-semibold text-slate-900">{sacado.endereco_complemento}</p>
+                    </div>
+                  )}
+                  {sacado.endereco_bairro && (
+                    <div>
+                      <p className="text-sm text-slate-600 mb-1">Bairro</p>
+                      <p className="font-semibold text-slate-900">{sacado.endereco_bairro}</p>
+                    </div>
+                  )}
+                  {sacado.endereco_cidade && (
+                    <div>
+                      <p className="text-sm text-slate-600 mb-1">Cidade</p>
+                      <p className="font-semibold text-slate-900">{sacado.endereco_cidade}/{sacado.endereco_uf}</p>
+                    </div>
+                  )}
+                  {sacado.endereco_cep && (
+                    <div>
+                      <p className="text-sm text-slate-600 mb-1">CEP</p>
+                      <p className="font-semibold text-slate-900">{sacado.endereco_cep}</p>
+                    </div>
+                  )}
+                </div>
               </div>
-            </CardContent>
-          </Card>
-        </Link>
+            )}
+          </CardContent>
+        </Card>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative">
