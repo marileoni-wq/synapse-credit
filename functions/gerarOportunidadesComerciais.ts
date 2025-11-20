@@ -82,6 +82,14 @@ Deno.serve(async (req) => {
         // Analisar padrões do sacado
         const padroesSacado = sacadoPrincipal ? analisarPadroesSacado(sacadoPrincipal, titulos, interacoes) : null;
         
+        // Buscar títulos reais do cedente no período
+        const titulosNoPeriodo = titulosCedente.filter(t => {
+          if (!t.data_vencimento) return false;
+          const vencimento = new Date(t.data_vencimento);
+          const mesVencimento = vencimento.getMonth();
+          return mesVencimento === periodo.mes;
+        });
+        
         // Gerar insight FOCADO NO FUTURO com IA
         const insight = await gerarInsightFuturoIA(
           base44,
@@ -92,7 +100,8 @@ Deno.serve(async (req) => {
           padroesSacado,
           limiteUtilizado,
           faturamento,
-          padraoHistorico
+          padraoHistorico,
+          titulosNoPeriodo
         );
         
         // Verificar se já existe oportunidade similar
@@ -224,7 +233,7 @@ function analisarPadroesSacado(sacado, titulos, interacoes) {
   };
 }
 
-async function gerarInsightFuturoIA(base44, cedente, periodo, valorProjetado, sacadoPrincipal, padroesSacado, limiteUtilizado, faturamento, padraoHistorico) {
+async function gerarInsightFuturoIA(base44, cedente, periodo, valorProjetado, sacadoPrincipal, padroesSacado, limiteUtilizado, faturamento, padraoHistorico, titulosNoPeriodo) {
   const mesAno = periodo.mesAno;
   const mes = parseInt(mesAno.split('-')[1]);
   const diasParaInicio = periodo.diasParaInicio;
@@ -285,8 +294,8 @@ Escreva UMA FRASE CURTA E DIRETA explicando POR QUE esta é uma boa oportunidade
     const linhas = textoLimpo.split('\n').filter(l => l.trim());
     const insightCurto = linhas.slice(0, 2).join(' ').substring(0, 400);
     
-    // Gerar timing preciso
-    const timingPreciso = gerarTimingPreciso(periodo, diasParaInicio);
+    // Gerar timing preciso baseado em títulos reais
+    const timingPreciso = gerarTimingPreciso(periodo, diasParaInicio, titulosNoPeriodo);
     
     // Gerar justificativa
     const justificativaTexto = gerarJustificativa(ocorrenciasHistoricas, valorProjetado, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente);
@@ -319,19 +328,39 @@ function extrairTiming(texto) {
   return null;
 }
 
-function gerarTimingPreciso(periodo, diasParaInicio) {
-  // Calcular data ideal: 2-5 dias antes do início do período
-  const dataInicio = new Date(periodo.mes_inicio);
-  const dataContato = new Date(dataInicio);
-  dataContato.setDate(dataContato.getDate() - 3); // 3 dias antes (meio termo entre 2-5)
-  
+function gerarTimingPreciso(periodo, diasParaInicio, titulosNoPeriodo) {
   const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-  const mes = meses[dataContato.getMonth()];
   
-  // Sempre usar 2 a 5 do mês do vencimento
-  const mesVencimento = meses[dataInicio.getMonth()];
+  // Se não há títulos reais no período, usar lógica antiga
+  if (!titulosNoPeriodo || titulosNoPeriodo.length === 0) {
+    const dataInicio = new Date(periodo.mes_inicio);
+    const mesVencimento = meses[dataInicio.getMonth()];
+    return `Timing ideal: Iniciar contato entre os dias 2 a 5 de ${mesVencimento}. Isso dará tempo para responder a dúvidas e efetuar acordos, permitindo que qualquer ajuste necessário seja implementado antes do vencimento.`;
+  }
   
-  return `Timing ideal: Iniciar contato entre os dias 2 a 5 de ${mesVencimento}. Isso dará tempo para responder a dúvidas e efetuar acordos, permitindo que qualquer ajuste necessário seja implementado antes do vencimento.`;
+  // Encontrar o título com vencimento mais próximo ou maior valor
+  const tituloReferencia = titulosNoPeriodo.sort((a, b) => {
+    const dataA = new Date(a.data_vencimento);
+    const dataB = new Date(b.data_vencimento);
+    return dataA - dataB; // Mais próximo primeiro
+  })[0];
+  
+  const dataVencimento = new Date(tituloReferencia.data_vencimento);
+  
+  // Calcular 2 a 5 dias antes do vencimento
+  const dataContatoInicio = new Date(dataVencimento);
+  dataContatoInicio.setDate(dataVencimento.getDate() - 5);
+  
+  const dataContatoFim = new Date(dataVencimento);
+  dataContatoFim.setDate(dataVencimento.getDate() - 2);
+  
+  const diaInicio = dataContatoInicio.getDate();
+  const diaFim = dataContatoFim.getDate();
+  const mesContato = meses[dataContatoInicio.getMonth()];
+  const diaVencimento = dataVencimento.getDate();
+  const mesVencimento = meses[dataVencimento.getMonth()];
+  
+  return `Timing ideal: Iniciar contato entre os dias ${diaInicio} a ${diaFim} de ${mesContato} (vencimento em ${diaVencimento} de ${mesVencimento}). Isso dará tempo para responder a dúvidas e efetuar acordos, permitindo que qualquer ajuste necessário seja implementado antes do vencimento.`;
 }
 
 function gerarJustificativa(ocorrencias, valorProjetado, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente) {
@@ -361,7 +390,7 @@ function gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrinci
   }
   texto += `.`;
   
-  const timing = gerarTimingPreciso(periodo, periodo.diasParaInicio);
+  const timing = gerarTimingPreciso(periodo, periodo.diasParaInicio, null);
   const justificativa = gerarJustificativa(ocorrencias, valorProjetado, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente);
   
   return { texto, timing, justificativa };
