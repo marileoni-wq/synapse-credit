@@ -168,19 +168,35 @@ export default function UploadPDFTitulo({ onCancel }) {
 
       const prompt = `
         Analise este documento financeiro COM EXTREMA PRECISÃO e extraia as seguintes informações EXATAMENTE como aparecem no documento:
+        
+        TÍTULO:
         - Número da nota fiscal ou título
-        - Nome completo do cedente/emissor
-        - CNPJ ou CPF do cedente (apenas números, sem formatação)
-        - Nome completo do sacado/pagador
-        - CNPJ ou CPF do sacado (apenas números, sem formatação)
         - Valor total EXATO em reais
-        - Data de emissão NO FORMATO EXATO YYYY-MM-DD (mantenha o dia correto)
-        - Data de vencimento NO FORMATO EXATO YYYY-MM-DD (mantenha o dia correto)
+        - Data de emissão NO FORMATO EXATO YYYY-MM-DD
+        - Data de vencimento NO FORMATO EXATO YYYY-MM-DD
         
-        IMPORTANTE: As datas devem ser extraídas EXATAMENTE como aparecem no documento. NÃO altere o dia.
+        CEDENTE (Emissor):
+        - Nome completo
+        - Razão social (se disponível)
+        - CNPJ ou CPF (apenas números)
+        - E-mail de contato (se disponível)
+        - Telefone de contato (se disponível)
+        - CNAE (se disponível)
+        - Endereço completo: logradouro, número, cidade, UF, CEP
         
-        Se houver múltiplas parcelas, extraia todas com seus respectivos valores e vencimentos EXATOS.
-        Para cada parcela extraia: número da parcela (ex: 1/3, 2/3), valor e data de vencimento.
+        SACADO (Pagador):
+        - Nome completo
+        - Razão social (se disponível)
+        - CNPJ ou CPF (apenas números)
+        - E-mail de contato (se disponível)
+        - Telefone de contato (se disponível)
+        - CNAE (se disponível)
+        - Endereço completo: logradouro, número, cidade, UF, CEP
+        
+        PARCELAS (se houver):
+        - Para cada parcela: número, valor e data de vencimento EXATA
+        
+        IMPORTANTE: As datas devem ser extraídas EXATAMENTE como aparecem no documento.
       `;
 
       const response = await base44.integrations.Core.InvokeLLM({
@@ -190,13 +206,41 @@ export default function UploadPDFTitulo({ onCancel }) {
           type: "object",
           properties: {
             numero_nota_fiscal: { type: "string" },
-            nome_cedente: { type: "string" },
-            documento_cedente: { type: "string" },
-            nome_sacado: { type: "string" },
-            documento_sacado: { type: "string" },
             valor_total: { type: "number" },
             data_emissao: { type: "string" },
             data_vencimento: { type: "string" },
+            nome_cedente: { type: "string" },
+            razao_social_cedente: { type: "string" },
+            documento_cedente: { type: "string" },
+            email_cedente: { type: "string" },
+            telefone_cedente: { type: "string" },
+            cnae_cedente: { type: "string" },
+            endereco_cedente: {
+              type: "object",
+              properties: {
+                logradouro: { type: "string" },
+                numero: { type: "string" },
+                cidade: { type: "string" },
+                uf: { type: "string" },
+                cep: { type: "string" }
+              }
+            },
+            nome_sacado: { type: "string" },
+            razao_social_sacado: { type: "string" },
+            documento_sacado: { type: "string" },
+            email_sacado: { type: "string" },
+            telefone_sacado: { type: "string" },
+            cnae_sacado: { type: "string" },
+            endereco_sacado: {
+              type: "object",
+              properties: {
+                logradouro: { type: "string" },
+                numero: { type: "string" },
+                cidade: { type: "string" },
+                uf: { type: "string" },
+                cep: { type: "string" }
+              }
+            },
             parcelas: {
               type: "array",
               items: {
@@ -232,6 +276,7 @@ export default function UploadPDFTitulo({ onCancel }) {
       if (!cedenteEncontrado && dados.nome_cedente) {
         const novoCedente = await base44.entities.Cedente.create({
           nome: dados.nome_cedente,
+          razao_social: dados.razao_social_cedente || null,
           documento: dados.documento_cedente || '',
           limite_credito: 0,
           arquetipo_sugerido: 'Conservador Consistente',
@@ -250,6 +295,14 @@ export default function UploadPDFTitulo({ onCancel }) {
           percentual_limite_utilizado: 0,
           conflitos_totais: 0,
           interacoes_totais: 0,
+          cnae_principal: dados.cnae_cedente || null,
+          endereco_logradouro: dados.endereco_cedente?.logradouro || null,
+          endereco_numero: dados.endereco_cedente?.numero || null,
+          endereco_cidade: dados.endereco_cedente?.cidade || null,
+          endereco_uf: dados.endereco_cedente?.uf || null,
+          endereco_cep: dados.endereco_cedente?.cep || null,
+          email_contato: dados.email_cedente || null,
+          telefone_contato: dados.telefone_cedente || null,
         });
         cedenteEncontrado = novoCedente;
         await refetchCedentes();
@@ -266,6 +319,7 @@ export default function UploadPDFTitulo({ onCancel }) {
       if (!sacadoEncontrado && dados.nome_sacado && cedenteEncontrado) {
         const novoSacado = await base44.entities.Sacado.create({
           nome: dados.nome_sacado,
+          razao_social: dados.razao_social_sacado || null,
           documento: dados.documento_sacado || '',
           cedente_id: cedenteEncontrado.id,
           cedente_nome: cedenteEncontrado.nome,
@@ -293,6 +347,14 @@ export default function UploadPDFTitulo({ onCancel }) {
           flag_saudavel: true,
           valor_em_aberto: 0,
           media_interacao_ponderada: 0,
+          cnae_principal: dados.cnae_sacado || null,
+          endereco_logradouro: dados.endereco_sacado?.logradouro || null,
+          endereco_numero: dados.endereco_sacado?.numero || null,
+          endereco_cidade: dados.endereco_sacado?.cidade || null,
+          endereco_uf: dados.endereco_sacado?.uf || null,
+          endereco_cep: dados.endereco_sacado?.cep || null,
+          email_contato: dados.email_sacado || null,
+          telefone_contato: dados.telefone_sacado || null,
         });
         sacadoEncontrado = novoSacado;
         await refetchSacados();

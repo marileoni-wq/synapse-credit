@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -12,6 +12,7 @@ import {
   MessageSquare,
   TrendingUp,
   CheckCircle,
+  Edit,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -27,6 +28,7 @@ import CardDadosSerasa from "../components/serasa/CardDadosSerasa";
 import GerenciadorArquivos from "../components/arquivos/GerenciadorArquivos";
 import TarefasCard from "../components/comunicacao/TarefasCard";
 import NotasTimeline from "../components/comunicacao/NotasTimeline";
+import EditarSacadoModal from "../components/sacados/EditarSacadoModal";
 
 const healthColors = {
   Saudável: "bg-emerald-500 text-white shadow-emerald-500/30",
@@ -44,6 +46,7 @@ export default function DetalhesSacado() {
   const urlParams = new URLSearchParams(window.location.search);
   const sacadoId = urlParams.get("id");
   const [health, setHealth] = React.useState("Atenção");
+  const [editandoSacado, setEditandoSacado] = useState(false);
 
   const { data: sacadoRaw, isLoading } = useQuery({
     queryKey: ["sacado", sacadoId],
@@ -178,10 +181,21 @@ export default function DetalhesSacado() {
 
         <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
           <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-purple-50 to-transparent">
-            <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-2">
-              <Users className="w-5 h-5 text-purple-600" />
-              Dados Básicos
-            </CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <Users className="w-5 h-5 text-purple-600" />
+                Dados Básicos
+              </CardTitle>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEditandoSacado(true)}
+                className="hover:bg-purple-50 border-purple-200"
+              >
+                <Edit className="w-4 h-4 mr-2" />
+                Editar
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="pt-6 space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
