@@ -97,11 +97,19 @@ export default function InsightsPreditivosIA({ contexto, tipoAnalise, dados, fil
 
   useEffect(() => {
     if (dados && Object.keys(dados).length > 0) {
-      verificarInsightExistente().then(existe => {
-        if (!existe) {
-          gerarInsights();
-        }
-      });
+      // Verificar se tem dados suficientes para análise
+      const temDadosSuficientes = 
+        (dados.resumo?.cedentes_total > 0) ||
+        (dados.cedentes_risco?.length > 0) ||
+        (dados.cedentes_expansao?.length > 0);
+      
+      if (temDadosSuficientes) {
+        verificarInsightExistente().then(existe => {
+          if (!existe) {
+            gerarInsights();
+          }
+        });
+      }
     }
   }, [JSON.stringify(filtros)]);
 

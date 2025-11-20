@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Building2, Mail, Phone, User, Calendar, Target, Factory, Check, X, Edit2 } from "lucide-react";
+import { ArrowLeft, Building2, Mail, Phone, User, Calendar, Target, Factory, Check, X, Edit2, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
@@ -149,7 +149,7 @@ export default function DetalhesCedente() {
             <CardTitle className="text-lg font-bold text-slate-900">Informações Básicas</CardTitle>
           </CardHeader>
           <CardContent className="pt-5 space-y-6">
-            <div className="grid md:grid-cols-3 gap-6">
+            <div className="grid md:grid-cols-4 gap-6">
               {cedente.razao_social && (
                 <div className="flex items-center gap-3 col-span-2">
                   <Building2 className="w-5 h-5 text-slate-400" />
@@ -159,6 +159,13 @@ export default function DetalhesCedente() {
                   </div>
                 </div>
               )}
+              <div className="flex items-center gap-3">
+                <TrendingUp className="w-5 h-5 text-purple-500" />
+                <div>
+                  <p className="text-sm text-slate-500">Faturamento Mensal</p>
+                  <p className="font-medium text-purple-900">{cedente.faturamento_mensal ? `R$ ${(cedente.faturamento_mensal / 1000).toFixed(0)}k` : 'Não informado'}</p>
+                </div>
+              </div>
               <div className="flex items-center gap-3">
                 <User className="w-5 h-5 text-slate-400" />
                 <div>
