@@ -317,22 +317,18 @@ function extrairTiming(texto) {
 }
 
 function gerarTimingPreciso(periodo, diasParaInicio) {
-  // Calcular data ideal: 5-7 dias antes do início do período
+  // Calcular data ideal: 2-5 dias antes do início do período
   const dataInicio = new Date(periodo.mes_inicio);
   const dataContato = new Date(dataInicio);
-  dataContato.setDate(dataContato.getDate() - 7); // 7 dias antes
+  dataContato.setDate(dataContato.getDate() - 3); // 3 dias antes (meio termo entre 2-5)
   
   const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-  const dia = dataContato.getDate();
   const mes = meses[dataContato.getMonth()];
   
-  // Se já passou a data ideal, sugerir "próximos dias"
-  const hoje = new Date();
-  if (dataContato <= hoje) {
-    return `Timing ideal: Iniciar contato entre os dias 1 e 5 de ${meses[dataInicio.getMonth()]}. Isso dará tempo para responder a dúvidas e efetuar acordos, permitindo que qualquer ajuste necessário seja implementado antes do vencimento.`;
-  }
+  // Sempre usar 2 a 5 do mês do vencimento
+  const mesVencimento = meses[dataInicio.getMonth()];
   
-  return `Timing ideal: Iniciar contato entre os dias ${Math.max(1, dia - 2)} e ${dia + 2} de ${mes}. Isso dará tempo para responder a dúvidas e efetuar acordos, permitindo que qualquer ajuste necessário seja implementado antes do vencimento.`;
+  return `Timing ideal: Iniciar contato entre os dias 2 a 5 de ${mesVencimento}. Isso dará tempo para responder a dúvidas e efetuar acordos, permitindo que qualquer ajuste necessário seja implementado antes do vencimento.`;
 }
 
 function gerarJustificativa(ocorrencias, valorProjetado, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente) {
