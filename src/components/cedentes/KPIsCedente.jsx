@@ -5,10 +5,23 @@ import { DollarSign, Users, AlertTriangle, TrendingUp } from 'lucide-react';
 export default function KPIsCedente({ cedente, sacadosCriticosCalculado }) {
   const kpis = [
     {
-      label: 'Valor em Aberto',
-      value: `R$ ${((cedente.valor_em_aberto || 0) / 1000).toFixed(0)}k`,
+      label: 'Faturamento Mensal',
+      value: `R$ ${((cedente.faturamento_mensal || 0) / 1000).toFixed(0)}k`,
+      icon: TrendingUp,
+      color: 'purple',
+    },
+    {
+      label: 'Limite de Crédito',
+      value: `R$ ${((cedente.limite_credito || 0) / 1000).toFixed(0)}k`,
       icon: DollarSign,
       color: 'blue',
+    },
+    {
+      label: 'Valor em Aberto',
+      value: `R$ ${((cedente.valor_em_aberto || 0) / 1000).toFixed(0)}k`,
+      subtitle: `${(cedente.percentual_limite_utilizado || 0).toFixed(0)}% utilizado`,
+      icon: DollarSign,
+      color: 'amber',
     },
     {
       label: 'Total de Sacados',
@@ -27,16 +40,10 @@ export default function KPIsCedente({ cedente, sacadosCriticosCalculado }) {
       icon: AlertTriangle,
       color: 'red',
     },
-    {
-      label: 'Atrito Médio',
-      value: (cedente.media_indice_atrito || 0).toFixed(0),
-      subtitle: 'Índice 0-100',
-      icon: TrendingUp,
-      color: 'amber',
-    },
   ];
 
   const colorClasses = {
+    purple: 'bg-purple-500',
     blue: 'bg-blue-500',
     slate: 'bg-slate-700',
     red: 'bg-red-500',
@@ -44,7 +51,7 @@ export default function KPIsCedente({ cedente, sacadosCriticosCalculado }) {
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
       {kpis.map((kpi, idx) => (
         <Card key={idx} className="p-5 bg-white border-slate-200">
           <div className="flex justify-between items-start">
