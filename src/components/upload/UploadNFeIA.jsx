@@ -333,20 +333,21 @@ Seja PRECISO nas datas e valores.
     if (!doc) return;
 
     const parcelasSelecionadas = doc.parcelas?.filter((_, idx) => parcelas.includes(idx)) || [];
-    const valorTotal = parcelasSelecionadas.reduce((sum, p) => sum + (p.valor || 0), 0);
+    const valorTotal = parcelasSelecionadas.length > 0
+      ? parcelasSelecionadas.reduce((sum, p) => sum + (p.valor || 0), 0)
+      : doc.valor_total || 0;
+    
     const ultimaData = parcelasSelecionadas.length > 0
       ? parcelasSelecionadas.sort((a, b) => new Date(b.data_vencimento) - new Date(a.data_vencimento))[0]?.data_vencimento
       : doc.data_emissao;
 
     setDocumentoSelecionado(docId);
-    setNumeroTitulo(doc.numero_nf || '');
+    setNumeroTitulo(doc.numero_nf || doc.numero_titulo || '');
     setCedenteId(doc.cedente_id || '');
     setSacadoId(doc.sacado_id || '');
-    setValorNominal(valorTotal || doc.valor_total || 0);
+    setValorNominal(valorTotal);
     setDataEmissao(doc.data_emissao || '');
-    setDataVencimento(ultimaData || '');
-
-    // Nota: Insights de operação serão gerados em background para o módulo OPORTUNIDADES OP
+    setDataVencimento(ultimaData || doc.data_emissao || '');
   };
 
 
@@ -432,8 +433,13 @@ Seja PRECISO nas datas e valores.
   });
 
   const handleSalvar = async () => {
-    if (!numeroTitulo || !cedenteId || !sacadoId || !valorNominal || !dataVencimento) {
-      toast.error('Preencha todos os campos obrigatórios');
+    if (!numeroTitulo || !valorNominal || !dataVencimento) {
+      toast.error('Preencha número, valor e data de vencimento');
+      return;
+    }
+
+    if (!cedenteId || !sacadoId) {
+      toast.error('Selecione o cedente e o sacado');
       return;
     }
 
@@ -537,7 +543,7 @@ Seja PRECISO nas datas e valores.
         </div>
       )}
 
-      {documentoSelecionado && cedenteId && sacadoId && (
+      {documentoSelecionado && (
         <>
           <Card className="bg-white border-slate-200">
             <CardHeader className="border-b border-slate-100">
