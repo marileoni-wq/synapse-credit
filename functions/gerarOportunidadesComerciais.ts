@@ -61,25 +61,26 @@ Deno.serve(async (req) => {
         const valorProjetado = periodo.projecao.valorTotal;
         const limiteUtilizado = cedente.percentual_limite_utilizado || 0;
         const faturamento = cedente.faturamento_mensal || 0;
-        
-        // Usar o valor projetado como oportunidade
-        const valorOportunidade = valorProjetado;
-        
-        // Prioridade baseada em valor projetado e timing
-        let prioridade = 'Média';
-        if (valorOportunidade >= 100000 || periodo.diasParaInicio <= 30) prioridade = 'Alta';
-        if (valorOportunidade < 50000 && periodo.diasParaInicio > 60) prioridade = 'Baixa';
-        
-        // Tipo de operação baseado em padrão histórico
-        let tipoOperacao = 'Antecipação';
-        if (periodo.projecao.ocorrencias >= 3) tipoOperacao = 'Programa Recorrente';
-        if (valorOportunidade >= 150000) tipoOperacao = 'Cessão';
-        
+
         // Sacado principal do histórico
         const sacadoPrincipalId = periodo.projecao.sacadoPrincipal;
         const sacadoPrincipal = sacados.find(s => s.id === sacadoPrincipalId);
         const valorSacadoPrincipal = periodo.projecao.valorSacadoPrincipal;
         const ocorrenciasSacadoPrincipal = periodo.projecao.ocorrenciasSacadoPrincipal;
+
+        // USAR O VALOR DO SACADO PRINCIPAL SE EXISTIR, SENÃO USAR O TOTAL DO CEDENTE
+        const valorOportunidade = (sacadoPrincipal && valorSacadoPrincipal > 0) ? valorSacadoPrincipal : valorProjetado;
+        const ocorrenciasOportunidade = (sacadoPrincipal && ocorrenciasSacadoPrincipal > 0) ? ocorrenciasSacadoPrincipal : periodo.projecao.ocorrencias;
+
+        // Prioridade baseada em valor real
+        let prioridade = 'Média';
+        if (valorOportunidade >= 100000 || periodo.diasParaInicio <= 30) prioridade = 'Alta';
+        if (valorOportunidade < 50000 && periodo.diasParaInicio > 60) prioridade = 'Baixa';
+
+        // Tipo de operação baseado em padrão histórico
+        let tipoOperacao = 'Antecipação';
+        if (ocorrenciasOportunidade >= 3) tipoOperacao = 'Programa Recorrente';
+        if (valorOportunidade >= 150000) tipoOperacao = 'Cessão';
 
         // Analisar padrões do sacado
         const padroesSacado = sacadoPrincipal ? analisarPadroesSacado(sacadoPrincipal, titulos, interacoes) : null;
@@ -98,14 +99,13 @@ Deno.serve(async (req) => {
           cedente,
           periodo,
           valorOportunidade,
+          ocorrenciasOportunidade,
           sacadoPrincipal,
           padroesSacado,
           limiteUtilizado,
           faturamento,
           padraoHistorico,
-          titulosNoPeriodo,
-          valorSacadoPrincipal,
-          ocorrenciasSacadoPrincipal
+          titulosNoPeriodo
         );
         
         // Verificar se já existe oportunidade similar
@@ -249,49 +249,17 @@ function analisarPadroesSacado(sacado, titulos, interacoes) {
   };
 }
 
-async function gerarInsightFuturoIA(base44, cedente, periodo, valorProjetado, sacadoPrincipal, padroesSacado, limiteUtilizado, faturamento, padraoHistorico, titulosNoPeriodo, valorSacadoPrincipal, ocorrenciasSacadoPrincipal) {
+async function gerarInsightFuturoIA(base44, cedente, periodo, valorOportunidade, ocorrenciasOportunidade, sacadoPrincipal, padroesSacado, limiteUtilizado, faturamento, padraoHistorico, titulosNoPeriodo) {
   const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const mesAno = periodo.mesAno;
   const mes = parseInt(mesAno.split('-')[1]);
   const diasParaInicio = periodo.diasParaInicio;
-  const ocorrenciasHistoricas = periodo.projecao.ocorrencias;
   
   // Encontrar título com vencimento mais próximo
   const tituloMaisProximo = titulosNoPeriodo.length > 0 
     ? titulosNoPeriodo.sort((a, b) => new Date(a.data_vencimento + 'T00:00:00') - new Date(b.data_vencimento + 'T00:00:00'))[0]
     : null;
   const dataVencimentoReal = tituloMaisProximo?.data_vencimento || null;
-  
-  // Construir contexto FOCADO NO FUTURO
-  const contexto = {
-    cedente: {
-      nome: cedente.nome,
-      segmento: cedente.segmento_cedente,
-      cnae: cedente.cnae_principal,
-      cnae_descricao: cedente.cnae_descricao,
-      faturamento_mensal: faturamento,
-      limite_utilizado: limiteUtilizado,
-      analise_risco_cnae: cedente.analise_risco_cnae
-    },
-    sacado_principal: sacadoPrincipal ? {
-      nome: sacadoPrincipal.nome,
-      cnae: sacadoPrincipal.cnae_principal,
-      atividade_principal: sacadoPrincipal.atividade_principal,
-      padroes: padroesSacado
-    } : null,
-    projecao: {
-      valor_medio: valorProjetado,
-      mes_numero: mes,
-      mes_label: periodo.mes_label,
-      dias_para_inicio: diasParaInicio,
-      ocorrencias_historicas: ocorrenciasHistoricas,
-      base_historico: padraoHistorico.totalTitulos
-    }
-  };
-  
-  // Usar valor do sacado principal se existir, senão usar valor projetado do cedente
-  const valorParaInsight = (sacadoPrincipal && valorSacadoPrincipal > 0) ? valorSacadoPrincipal : valorProjetado;
-  const ocorrenciasParaInsight = (sacadoPrincipal && ocorrenciasSacadoPrincipal > 0) ? ocorrenciasSacadoPrincipal : ocorrenciasHistoricas;
   
   let vencimentoPrompt = '';
   if (dataVencimentoReal) {
@@ -301,8 +269,8 @@ async function gerarInsightFuturoIA(base44, cedente, periodo, valorProjetado, sa
   
   const prompt = `Você é um analista comercial. Gere um insight SUCINTO (máximo 2-3 linhas) sobre esta oportunidade:
 
-CEDENTE: ${contexto.cedente.nome}
-${vencimentoPrompt}HISTÓRICO: ${ocorrenciasParaInsight} operações ${sacadoPrincipal ? `com ${sacadoPrincipal.nome}` : ''} em ${periodo.mes_label.split('/')[0]} no valor de ${formatarValor(valorParaInsight)}
+CEDENTE: ${cedente.nome}
+${vencimentoPrompt}HISTÓRICO: ${ocorrenciasOportunidade} operações ${sacadoPrincipal ? `com ${sacadoPrincipal.nome}` : ''} em ${periodo.mes_label.split('/')[0]} no valor de ${formatarValor(valorOportunidade)}
 ${sacadoPrincipal ? `SACADO: ${sacadoPrincipal.nome}` : ''}
 
 Escreva UMA FRASE CURTA E DIRETA explicando POR QUE esta é uma boa oportunidade comercial, focando em dados concretos do histórico.`;
@@ -317,7 +285,7 @@ Escreva UMA FRASE CURTA E DIRETA explicando POR QUE esta é uma boa oportunidade
     
     // Se a IA não retornou nada útil, usar fallback
     if (!insightIA || insightIA.length < 50) {
-      return gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado, titulosNoPeriodo);
+      return gerarInsightFuturoBasico(cedente, periodo, valorOportunidade, ocorrenciasOportunidade, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado, titulosNoPeriodo);
     }
     
     // Limpar caracteres especiais e markdown
@@ -331,10 +299,10 @@ Escreva UMA FRASE CURTA E DIRETA explicando POR QUE esta é uma boa oportunidade
     const timingPreciso = gerarTimingPreciso(periodo, diasParaInicio, titulosNoPeriodo);
     
     // Gerar justificativa
-    const justificativaTexto = gerarJustificativa(ocorrenciasParaInsight, valorParaInsight, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente, dataVencimentoReal);
+    const justificativaTexto = gerarJustificativa(ocorrenciasOportunidade, valorOportunidade, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente, dataVencimentoReal);
     
     // Fallback se ainda estiver vazio
-    const resultado = gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado, titulosNoPeriodo);
+    const resultado = gerarInsightFuturoBasico(cedente, periodo, valorOportunidade, ocorrenciasOportunidade, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado, titulosNoPeriodo);
     
     return {
       texto: insightCurto || resultado.texto,
@@ -343,7 +311,7 @@ Escreva UMA FRASE CURTA E DIRETA explicando POR QUE esta é uma boa oportunidade
     };
   } catch (error) {
     console.error('Erro ao gerar insight com IA:', error);
-    return gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado, titulosNoPeriodo);
+    return gerarInsightFuturoBasico(cedente, periodo, valorOportunidade, ocorrenciasOportunidade, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado, titulosNoPeriodo);
   }
 }
 
@@ -423,14 +391,8 @@ function gerarJustificativa(ocorrencias, valorProjetado, periodo, sacadoPrincipa
   return justificativa;
 }
 
-function gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado, titulosNoPeriodo) {
-  const valorSacadoPrincipal = periodo.projecao.valorSacadoPrincipal;
-  const ocorrenciasSacadoPrincipal = periodo.projecao.ocorrenciasSacadoPrincipal;
-  
-  const valorParaInsight = (sacadoPrincipal && valorSacadoPrincipal > 0) ? valorSacadoPrincipal : valorProjetado;
-  const ocorrenciasParaInsight = (sacadoPrincipal && ocorrenciasSacadoPrincipal > 0) ? ocorrenciasSacadoPrincipal : periodo.projecao.ocorrencias;
-  
-  let texto = `Histórico indica ${ocorrenciasParaInsight} operações em ${periodo.mes_label.split('/')[0]} no valor de ${formatarValor(valorParaInsight)}`;
+function gerarInsightFuturoBasico(cedente, periodo, valorOportunidade, ocorrenciasOportunidade, sacadoPrincipal, limiteUtilizado, faturamento, padroesSacado, titulosNoPeriodo) {
+  let texto = `Histórico indica ${ocorrenciasOportunidade} operações em ${periodo.mes_label.split('/')[0]} no valor de ${formatarValor(valorOportunidade)}`;
   if (sacadoPrincipal) {
     texto += `, principalmente com ${sacadoPrincipal.nome}`;
   }
@@ -440,7 +402,7 @@ function gerarInsightFuturoBasico(cedente, periodo, valorProjetado, sacadoPrinci
   const dataVencimentoReal = titulosNoPeriodo && titulosNoPeriodo.length > 0 
     ? titulosNoPeriodo.sort((a, b) => new Date(a.data_vencimento + 'T00:00:00') - new Date(b.data_vencimento + 'T00:00:00'))[0]?.data_vencimento
     : null;
-  const justificativa = gerarJustificativa(ocorrenciasParaInsight, valorParaInsight, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente, dataVencimentoReal);
+  const justificativa = gerarJustificativa(ocorrenciasOportunidade, valorOportunidade, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente, dataVencimentoReal);
   
   return { texto, timing, justificativa };
 }
