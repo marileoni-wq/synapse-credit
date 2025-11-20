@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowLeft,
   Users,
   Building2,
   TrendingDown,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
+import PageHeader from "../components/navigation/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -150,34 +150,28 @@ export default function DetalhesSacado() {
     ["Aberto", "Em Atraso"].includes(t.status)
   );
 
+  const cedente = cedentes.find(c => c.id === sacado.cedente_id);
+  const breadcrumbs = [
+    { label: "Sacados", url: createPageUrl("Sacados") },
+    { label: sacado.nome }
+  ];
+
   return (
-    <div className="p-6 md:p-8 bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50 min-h-screen">
-      <div className="max-w-7xl mx-auto space-y-8">
-        <div className="flex items-center gap-4">
-          <Link to={createPageUrl("Sacados")}>
-            <Button
-              variant="outline"
-              size="icon"
-              className="hover:bg-purple-50 border-purple-200"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Button>
-          </Link>
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-purple-700 flex items-center justify-center shadow-xl shadow-purple-500/20">
-            <Users className="w-7 h-7 text-white" />
-          </div>
-          <div className="flex-1">
-            <h1 className="text-4xl font-bold text-slate-900 tracking-tight">
-              {sacado.nome}
-            </h1>
-            <p className="text-slate-600 mt-2 text-lg">{sacado.documento}</p>
-          </div>
-          <Badge
-            className={`${healthColors[health]} border-0 text-base px-4 py-2 shadow-lg`}
-          >
-            {health}
-          </Badge>
-        </div>
+    <div className="p-4 md:p-6 lg:p-8 bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50 min-h-screen">
+      <div className="max-w-7xl mx-auto space-y-6 md:space-y-8">
+        <PageHeader
+          titulo={sacado.nome}
+          subtitulo={sacado.documento}
+          icon={Users}
+          breadcrumbs={breadcrumbs}
+          voltarPara={createPageUrl("Sacados")}
+          voltarLabel="Voltar para Sacados"
+          acoes={
+            <Badge className={`${healthColors[health]} border-0 text-sm md:text-base px-3 md:px-4 py-1.5 md:py-2 shadow-lg`}>
+              {health}
+            </Badge>
+          }
+        />
 
         <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
           <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-purple-50 to-transparent">

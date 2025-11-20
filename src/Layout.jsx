@@ -331,18 +331,23 @@ export default function Layout({ children, currentPageName }) {
           </SidebarFooter>
         </Sidebar>
 
-        <main className="flex-1 flex flex-col">
-          <header className="bg-white border-b border-slate-200 px-6 py-4 md:hidden">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="hover:bg-slate-100 p-2 rounded-lg transition-colors" />
-              <h1 className="text-lg font-semibold text-slate-900">Synapse Credit</h1>
-            </div>
-          </header>
+        <main className="flex-1 flex flex-col min-h-screen">
+                  <header className="bg-white border-b border-slate-200 px-4 md:px-6 py-3 md:py-4 sticky top-0 z-10 md:hidden shadow-sm">
+                    <div className="flex items-center gap-3">
+                      <SidebarTrigger className="hover:bg-slate-100 p-2 rounded-lg transition-colors" />
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 bg-gradient-to-br from-cyan-500 to-blue-700 rounded-lg flex items-center justify-center shadow-md">
+                          <SynapseIcon />
+                        </div>
+                        <h1 className="text-base font-semibold text-slate-900">Synapse Credit</h1>
+                      </div>
+                    </div>
+                  </header>
 
-          <div className="flex-1 overflow-auto">
-            {children}
-          </div>
-        </main>
+                  <div className="flex-1 overflow-auto bg-slate-50">
+                    {children}
+                  </div>
+                </main>
       </div>
     </SidebarProvider>
   );

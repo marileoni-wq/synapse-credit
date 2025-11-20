@@ -8,8 +8,9 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, Building2, Shield, Search } from "lucide-react";
+import { Save, Building2, Search } from "lucide-react";
 import { toast } from "sonner";
+import PageHeader from "../components/navigation/PageHeader";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import InputValor from "@/components/ui/InputValor";
 import InputCNPJ from "@/components/ui/InputCNPJ";
@@ -167,23 +168,22 @@ export default function CadastrarCedente() {
     });
   };
 
+  const breadcrumbs = [
+    { label: "Cedentes", url: createPageUrl("Cedentes") },
+    { label: "Cadastrar" }
+  ];
+
   return (
-    <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
+    <div className="p-4 md:p-6 lg:p-8 bg-slate-50 min-h-screen">
       <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="outline" size="icon" onClick={() => navigate(createPageUrl('Cedentes'))}>
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-              <Building2 className="w-6 h-6 text-blue-600" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Cadastrar Cedente</h1>
-              <p className="text-slate-600 mt-1">Novo cliente na carteira</p>
-            </div>
-          </div>
-        </div>
+        <PageHeader
+          titulo="Cadastrar Cedente"
+          subtitulo="Novo cliente na carteira"
+          icon={Building2}
+          breadcrumbs={breadcrumbs}
+          voltarPara={createPageUrl("Cedentes")}
+          voltarLabel="Voltar para Cedentes"
+        />
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <Card className="bg-white border-slate-200 shadow-sm">

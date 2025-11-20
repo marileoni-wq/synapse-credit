@@ -8,8 +8,9 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, Users, Shield } from "lucide-react";
+import { Save, Users } from "lucide-react";
 import { toast } from "sonner";
+import PageHeader from "../components/navigation/PageHeader";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import InputCNPJ from "@/components/ui/InputCNPJ";
 
@@ -149,23 +150,22 @@ export default function CadastrarSacado() {
     });
   };
 
+  const breadcrumbs = [
+    { label: "Sacados", url: createPageUrl("Sacados") },
+    { label: "Cadastrar" }
+  ];
+
   return (
-    <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
+    <div className="p-4 md:p-6 lg:p-8 bg-slate-50 min-h-screen">
       <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="outline" size="icon" onClick={() => navigate(createPageUrl('Sacados'))}>
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-              <Users className="w-6 h-6 text-purple-600" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Cadastrar Sacado</h1>
-              <p className="text-slate-600 mt-1">Novo pagador vinculado a um cedente</p>
-            </div>
-          </div>
-        </div>
+        <PageHeader
+          titulo="Cadastrar Sacado"
+          subtitulo="Novo pagador vinculado a um cedente"
+          icon={Users}
+          breadcrumbs={breadcrumbs}
+          voltarPara={createPageUrl("Sacados")}
+          voltarLabel="Voltar para Sacados"
+        />
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <Card className="bg-white border-slate-200 shadow-sm">
