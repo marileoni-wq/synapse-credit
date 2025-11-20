@@ -1,50 +1,42 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { TrendingUp, Search, Filter, Eye, Calendar, DollarSign, AlertCircle, Sparkles, X } from "lucide-react";
+import { TrendingUp, Calendar, DollarSign, AlertCircle, Sparkles, ChevronRight, Target, Activity } from "lucide-react";
 import { toast } from "sonner";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatarValor } from "@/components/utils/formatters";
 
-const healthColors = {
-  'Saudável': 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  'Atenção': 'bg-amber-100 text-amber-800 border-amber-200',
-  'Crítico': 'bg-rose-100 text-rose-800 border-rose-200',
+const prioridadeColors = {
+  'Alta': 'bg-red-600 text-white',
+  'Média': 'bg-amber-600 text-white',
+  'Baixa': 'bg-slate-600 text-white',
 };
 
-const prioridadeColors = {
-  'Alta': 'bg-red-500 text-white',
-  'Média': 'bg-amber-500 text-white',
-  'Baixa': 'bg-blue-500 text-white',
+const statusColors = {
+  'Nova': 'bg-emerald-700/80 text-white',
+  'Em análise': 'bg-blue-700/80 text-white',
+  'Proposta enviada': 'bg-purple-700/80 text-white',
+  'Contato realizado': 'bg-cyan-700/80 text-white',
+  'Convertida': 'bg-green-700/80 text-white',
+  'Arquivada': 'bg-slate-700/80 text-white',
 };
 
 export default function OportunidadesOP() {
   const queryClient = useQueryClient();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [prioridadeFilter, setPrioridadeFilter] = useState('todas');
-  const [statusFilter, setStatusFilter] = useState('todos');
-  const [periodoFilter, setPeriodoFilter] = useState('todos');
-  const [showWelcome, setShowWelcome] = useState(false);
-
-  useEffect(() => {
-    const hasSeenWelcome = localStorage.getItem('hasSeenOportunidadesWelcome');
-    if (!hasSeenWelcome) {
-      setShowWelcome(true);
-      localStorage.setItem('hasSeenOportunidadesWelcome', 'true');
-    }
-  }, []);
+  const [selectedCedente, setSelectedCedente] = useState(null);
+  const [selectedOportunidade, setSelectedOportunidade] = useState(null);
 
   const gerarOportunidadesMutation = useMutation({
     mutationFn: () => base44.functions.invoke('gerarOportunidadesComerciais', {}),
@@ -67,314 +59,377 @@ export default function OportunidadesOP() {
     queryFn: () => base44.entities.Cedente.list(),
   });
 
-  // Agregar oportunidades por cedente
-  const oportunidadesPorCedente = React.useMemo(() => {
-    const mapa = {};
-    
+  const { data: titulos = [] } = useQuery({
+    queryKey: ['titulos'],
+    queryFn: () => base44.entities.Titulo.list(),
+  });
+
+  // Calcular dados para os chips da Command Bar
+  const commandBarData = useMemo(() => {
+    const hoje = new Date();
+    const data60Dias = new Date();
+    data60Dias.setDate(hoje.getDate() + 60);
+
+    const cedentesComJanela = new Set();
+    let volumePotencial60Dias = 0;
+    let acoesHoje = 0;
+
     oportunidades.forEach(op => {
-      if (!mapa[op.cedente_id]) {
-        const cedente = cedentes.find(c => c.id === op.cedente_id);
-        mapa[op.cedente_id] = {
+      if (op.mes_inicio) {
+        const dataInicio = new Date(op.mes_inicio + 'T00:00:00');
+        if (dataInicio <= data60Dias) {
+          cedentesComJanela.add(op.cedente_id);
+          volumePotencial60Dias += op.valor_potencial || 0;
+        }
+      }
+      
+      // Contar ações para hoje (oportunidades com status Nova ou Em análise)
+      if (op.status === 'Nova' || op.status === 'Em análise') {
+        acoesHoje++;
+      }
+    });
+
+    return {
+      cedentesComJanela: cedentesComJanela.size,
+      volumePotencial60Dias,
+      acoesHoje
+    };
+  }, [oportunidades]);
+
+  // Preparar dados do heatmap (Mapa temporal)
+  const heatmapData = useMemo(() => {
+    const hoje = new Date();
+    const proximos6Meses = Array.from({ length: 6 }, (_, i) => {
+      const mes = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
+      return {
+        mesLabel: mes.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' }),
+        mesNumero: mes.getMonth(),
+        ano: mes.getFullYear()
+      };
+    });
+
+    // Agregar oportunidades por cedente
+    const cedentesMap = {};
+    oportunidades.forEach(op => {
+      if (!cedentesMap[op.cedente_id]) {
+        cedentesMap[op.cedente_id] = {
           cedente_id: op.cedente_id,
-          cedente_nome: op.cedente_nome || cedente?.nome || 'Cedente desconhecido',
-          health: cedente?.health_cedente || 'Atenção',
-          oportunidades: [],
-          total_oportunidades: 0,
-          valor_potencial_total: 0,
-          oportunidades_alta: 0,
-          oportunidades_novas: 0,
+          cedente_nome: op.cedente_nome,
+          valorTotal: 0,
+          meses: {}
         };
       }
       
-      mapa[op.cedente_id].oportunidades.push(op);
-      mapa[op.cedente_id].total_oportunidades += 1;
-      mapa[op.cedente_id].valor_potencial_total += op.valor_potencial || 0;
-      if (op.prioridade === 'Alta') mapa[op.cedente_id].oportunidades_alta += 1;
-      if (op.status === 'Nova') mapa[op.cedente_id].oportunidades_novas += 1;
+      if (op.mes_inicio) {
+        const mesInicio = new Date(op.mes_inicio + 'T00:00:00');
+        const mesKey = `${mesInicio.getFullYear()}-${mesInicio.getMonth()}`;
+        
+        if (!cedentesMap[op.cedente_id].meses[mesKey]) {
+          cedentesMap[op.cedente_id].meses[mesKey] = 0;
+        }
+        cedentesMap[op.cedente_id].meses[mesKey] += op.valor_potencial || 0;
+        cedentesMap[op.cedente_id].valorTotal += op.valor_potencial || 0;
+      }
     });
-    
-    return Object.values(mapa);
-  }, [oportunidades, cedentes]);
 
-  const cedentesFiltrados = oportunidadesPorCedente.filter(item => {
-    const matchSearch = item.cedente_nome.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchPrioridade = prioridadeFilter === 'todas' || 
-      item.oportunidades.some(op => op.prioridade === prioridadeFilter);
-    
-    const matchStatus = statusFilter === 'todos' || 
-      item.oportunidades.some(op => op.status === statusFilter);
-    
-    const matchPeriodo = periodoFilter === 'todos' || (() => {
-      const hoje = new Date();
-      const diasLimite = periodoFilter === '30' ? 30 : periodoFilter === '60' ? 60 : 90;
-      const dataLimite = new Date();
-      dataLimite.setDate(hoje.getDate() + diasLimite);
-      
-      return item.oportunidades.some(op => {
-        if (!op.mes_inicio) return false;
-        const dataInicio = new Date(op.mes_inicio);
-        return dataInicio <= dataLimite;
-      });
-    })();
-    
-    return matchSearch && matchPrioridade && matchStatus && matchPeriodo;
-  });
+    // Top 5 cedentes por valor total
+    const topCedentes = Object.values(cedentesMap)
+      .sort((a, b) => b.valorTotal - a.valorTotal)
+      .slice(0, 5);
 
-  const totalOportunidades = oportunidades.length;
-  const totalNovas = oportunidades.filter(o => o.status === 'Nova').length;
-  const totalAlta = oportunidades.filter(o => o.prioridade === 'Alta').length;
-  const valorTotalPotencial = oportunidades.reduce((sum, o) => sum + (o.valor_potencial || 0), 0);
+    return { proximos6Meses, topCedentes };
+  }, [oportunidades]);
+
+  // Dados do painel tático
+  const painelTaticoData = useMemo(() => {
+    if (!selectedCedente) return null;
+
+    const cedente = cedentes.find(c => c.id === selectedCedente);
+    const oportunidadesCedente = oportunidades.filter(op => op.cedente_id === selectedCedente);
+    
+    // Janela de oportunidade (próximos vencimentos)
+    const hoje = new Date();
+    const oportunidadesProximas = oportunidadesCedente
+      .filter(op => op.mes_inicio && new Date(op.mes_inicio + 'T00:00:00') <= new Date(hoje.getTime() + 90 * 24 * 60 * 60 * 1000))
+      .sort((a, b) => new Date(a.mes_inicio + 'T00:00:00') - new Date(b.mes_inicio + 'T00:00:00'));
+
+    const valorTotal = oportunidadesCedente.reduce((sum, op) => sum + (op.valor_potencial || 0), 0);
+
+    // Sacados principais
+    const sacadosCount = {};
+    oportunidadesCedente.forEach(op => {
+      if (op.sacado_nome) {
+        sacadosCount[op.sacado_nome] = (sacadosCount[op.sacado_nome] || 0) + (op.valor_potencial || 0);
+      }
+    });
+    const sacadoPrincipal = Object.entries(sacadosCount).sort((a, b) => b[1] - a[1])[0];
+
+    return {
+      cedente,
+      oportunidadesProximas,
+      valorTotal,
+      sacadoPrincipal: sacadoPrincipal ? sacadoPrincipal[0] : null,
+      valorSacadoPrincipal: sacadoPrincipal ? sacadoPrincipal[1] : 0
+    };
+  }, [selectedCedente, cedentes, oportunidades]);
+
+  const getHeatmapIntensity = (cedenteId, mesNumero, ano) => {
+    const mesKey = `${ano}-${mesNumero}`;
+    const cedente = heatmapData.topCedentes.find(c => c.cedente_id === cedenteId);
+    if (!cedente || !cedente.meses[mesKey]) return 0;
+    
+    const valor = cedente.meses[mesKey];
+    const maxValor = Math.max(...Object.values(cedente.meses));
+    
+    return (valor / maxValor) * 100;
+  };
+
+  const getHeatmapColor = (intensity) => {
+    if (intensity === 0) return 'bg-slate-900';
+    if (intensity < 25) return 'bg-orange-900/30';
+    if (intensity < 50) return 'bg-orange-800/50';
+    if (intensity < 75) return 'bg-orange-700/70';
+    return 'bg-orange-600/90';
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#05070B] flex items-center justify-center">
+        <p className="text-slate-400">Carregando inteligência comercial...</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-50">
-      {showWelcome && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-8 max-w-md shadow-2xl relative animate-in fade-in slide-in-from-bottom-4 duration-300">
-            <button
-              onClick={() => setShowWelcome(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl flex items-center justify-center mx-auto">
-                <Sparkles className="w-8 h-8 text-white" />
-              </div>
-              <h2 className="text-2xl font-bold text-slate-900">Pronto para estar um passo à frente?</h2>
-              <p className="text-slate-600 leading-relaxed">
-                Este módulo foi projetado especialmente para <strong>inteligência comercial</strong>. 
-                Aqui você encontra oportunidades de operação baseadas em análise de vencimentos, 
-                calendário de recebíveis e momentos ideais para abordar seus cedentes.
-              </p>
-              <p className="text-sm text-blue-600 font-medium">
-                Análise preditiva + timing perfeito = operações de sucesso
-              </p>
-              <Button
-                onClick={() => setShowWelcome(false)}
-                className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
-              >
-                Vamos lá!
-              </Button>
-            </div>
+    <div className="min-h-screen bg-[#05070B]">
+      {/* Command Bar */}
+      <div className="bg-[#0B0F16] border-b border-slate-800 px-6 py-4">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-100 uppercase tracking-tighter">OPORTUNIDADES OP</h1>
+            <p className="text-sm text-slate-400 mt-1 tracking-wide">Inteligência comercial por Cedente – visão futura da carteira</p>
           </div>
-        </div>
-      )}
-
-      <div className="p-4 md:p-6 lg:p-8">
-        <div className="max-w-7xl mx-auto space-y-6 md:space-y-8">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div className="flex items-center gap-3 md:gap-4">
-              <div className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center shadow-xl shadow-blue-500/20">
-                <TrendingUp className="w-6 h-6 md:w-7 md:h-7 text-white" />
-              </div>
-              <div>
-                <h1 className="text-2xl md:text-4xl font-bold text-slate-900 tracking-tight">Oportunidades OP</h1>
-                <p className="text-sm md:text-base text-slate-600 mt-1">Inteligência comercial: análise de vencimentos e timing de operações</p>
-              </div>
+          <div className="flex items-center gap-4">
+            {/* Chips */}
+            <div className="bg-slate-800 rounded-lg border border-slate-700 p-3 shadow-md">
+              <p className="text-xs text-slate-400">Cedentes com janela ativa</p>
+              <p className="text-2xl font-bold text-[#F97316] mt-1">{commandBarData.cedentesComJanela}</p>
+            </div>
+            <div className="bg-slate-800 rounded-lg border border-slate-700 p-3 shadow-md">
+              <p className="text-xs text-slate-400">Volume próximos 60 dias</p>
+              <p className="text-xl font-bold text-[#F97316] mt-1">{formatarValor(commandBarData.volumePotencial60Dias)}</p>
+            </div>
+            <div className="bg-slate-800 rounded-lg border border-slate-700 p-3 shadow-md">
+              <p className="text-xs text-slate-400">Ações sugeridas hoje</p>
+              <p className="text-2xl font-bold text-[#F97316] mt-1">{commandBarData.acoesHoje}</p>
             </div>
             <Button
               onClick={() => gerarOportunidadesMutation.mutate()}
               disabled={gerarOportunidadesMutation.isPending}
-              className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+              className="bg-[#F97316] hover:bg-[#F97316]/90 text-white ml-4"
             >
               {gerarOportunidadesMutation.isPending ? (
                 <>
                   <Sparkles className="w-4 h-4 mr-2 animate-spin" />
-                  Analisando...
+                  Analisando
                 </>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4 mr-2" />
-                  Atualizar Oportunidades
+                  Atualizar
                 </>
               )}
             </Button>
           </div>
+        </div>
+      </div>
 
-          {/* KPIs Gerais */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm overflow-hidden relative group hover:shadow-2xl transition-all duration-300">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-slate-100 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform"></div>
-              <CardContent className="p-6 relative z-10">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-slate-600 font-medium">Total de Oportunidades</p>
-                    <p className="text-4xl font-bold text-slate-900 mt-1">{totalOportunidades}</p>
-                  </div>
-                  <TrendingUp className="w-12 h-12 text-blue-500 opacity-20" />
-                </div>
-              </CardContent>
-            </Card>
+      {/* Modelo técnico */}
+      <div className="absolute top-20 right-6 text-xs text-slate-500 font-mono">
+        Modelo IA: OP v1.3 – atualizado às {new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · base: Títulos + NF XML (últimos 12 meses)
+      </div>
 
-            <Card className="border-0 shadow-xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-white overflow-hidden relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
-              <CardContent className="p-6 relative z-10">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-emerald-100 text-sm font-medium">Novas</p>
-                    <p className="text-4xl font-bold mt-1">{totalNovas}</p>
-                  </div>
-                  <AlertCircle className="w-12 h-12 text-white opacity-30" />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-0 shadow-xl bg-gradient-to-br from-red-500 to-red-600 text-white overflow-hidden relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
-              <CardContent className="p-6 relative z-10">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-red-100 text-sm font-medium">Alta Prioridade</p>
-                    <p className="text-4xl font-bold mt-1">{totalAlta}</p>
-                  </div>
-                  <AlertCircle className="w-12 h-12 text-white opacity-30" />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-500 to-blue-600 text-white overflow-hidden relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
-              <CardContent className="p-6 relative z-10">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-blue-100 text-sm font-medium">Valor Potencial</p>
-                    <p className="text-3xl font-bold mt-1">{formatarValor(valorTotalPotencial)}</p>
-                  </div>
-                  <DollarSign className="w-12 h-12 text-white opacity-30" />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Filtros */}
-          <Card className="p-5 bg-white/80 backdrop-blur-sm border-0 shadow-xl">
-            <div className="grid md:grid-cols-4 gap-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                <Input
-                  placeholder="Buscar cedente..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-11 h-12 border-slate-200 focus:border-blue-500 focus:ring-blue-500"
-                />
-              </div>
-              <Select value={prioridadeFilter} onValueChange={setPrioridadeFilter}>
-                <SelectTrigger className="h-12 border-slate-200">
-                  <SelectValue placeholder="Prioridade" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todas">Todas as Prioridades</SelectItem>
-                  <SelectItem value="Alta">Alta</SelectItem>
-                  <SelectItem value="Média">Média</SelectItem>
-                  <SelectItem value="Baixa">Baixa</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="h-12 border-slate-200">
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todos">Todos os Status</SelectItem>
-                  <SelectItem value="Nova">Nova</SelectItem>
-                  <SelectItem value="Em análise">Em análise</SelectItem>
-                  <SelectItem value="Proposta enviada">Proposta enviada</SelectItem>
-                  <SelectItem value="Contato realizado">Contato realizado</SelectItem>
-                  <SelectItem value="Convertida">Convertida</SelectItem>
-                  <SelectItem value="Arquivada">Arquivada</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={periodoFilter} onValueChange={setPeriodoFilter}>
-                <SelectTrigger className="h-12 border-slate-200">
-                  <SelectValue placeholder="Período" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todos">Todos os Períodos</SelectItem>
-                  <SelectItem value="30">Próximos 30 dias</SelectItem>
-                  <SelectItem value="60">Próximos 60 dias</SelectItem>
-                  <SelectItem value="90">Próximos 90 dias</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </Card>
-
-          {/* Lista de Cedentes com Oportunidades */}
-          <div className="grid gap-5">
-            {isLoading ? (
-              <div className="text-center py-20 text-slate-400">Carregando oportunidades...</div>
-            ) : cedentesFiltrados.length > 0 ? (
-              cedentesFiltrados.map((item) => (
-                <Card key={item.cedente_id} className="group bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-300">
-                  <CardContent className="p-6">
-                    <div className="flex items-start gap-5">
-                      <div className="w-14 h-14 bg-gradient-to-br from-blue-100 to-blue-200 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
-                        <TrendingUp className="w-7 h-7 text-blue-600" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-4 mb-3">
-                          <div className="flex-1 min-w-0">
-                            <h3 className="font-bold text-slate-900 text-xl mb-2 truncate">{item.cedente_nome}</h3>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <Badge className={`${healthColors[item.health]} border-0 shadow-lg px-4 py-1.5 text-sm font-semibold`}>
-                                {item.health}
-                              </Badge>
-                              {item.oportunidades_alta > 0 && (
-                                <Badge className="bg-red-600 text-white border-0 shadow-lg px-3 py-1">
-                                  {item.oportunidades_alta} Alta Prioridade
-                                </Badge>
-                              )}
-                              {item.oportunidades_novas > 0 && (
-                                <Badge variant="outline" className="border-2 border-emerald-300 text-emerald-700 px-3 py-1">
-                                  {item.oportunidades_novas} Novas
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
+      <div className="p-6">
+        <div className="max-w-7xl mx-auto space-y-6">
+          {/* Mapa de Guerra + Painel Tático */}
+          <div className="space-y-4">
+            {/* Bloco A - Mapa temporal */}
+            <Card className="bg-[#0B0F16] border-slate-800 animate-in fade-in duration-500">
+              <CardHeader>
+                <CardTitle className="text-slate-200 uppercase tracking-wide text-sm">Mapa de Oportunidades por Mês</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <div className="min-w-[800px]">
+                    {/* Header dos meses */}
+                    <div className="grid grid-cols-7 gap-2 mb-2">
+                      <div className="text-xs text-slate-500 uppercase tracking-wider">Cedente</div>
+                      {heatmapData.proximos6Meses.map((mes, idx) => (
+                        <div key={idx} className="text-xs text-slate-400 uppercase tracking-wider text-center">
+                          {mes.mesLabel}
                         </div>
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-4">
-                          <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl p-4">
-                            <p className="text-xs text-slate-600 font-medium">Total de Oportunidades</p>
-                            <p className="font-bold text-slate-900 text-lg mt-1">{item.total_oportunidades}</p>
-                          </div>
-                          <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-xl p-4">
-                            <p className="text-xs text-blue-700 font-medium">Valor Potencial</p>
-                            <p className="font-bold text-blue-900 text-lg mt-1">
-                              {formatarValor(item.valor_potencial_total)}
-                            </p>
-                          </div>
-                          <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-xl p-4">
-                            <p className="text-xs text-emerald-700 font-medium">Concentração</p>
-                            <p className="font-bold text-emerald-900 text-sm mt-1">
-                              {item.oportunidades[0]?.periodo_relevante || 'N/A'}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="mt-4">
-                          <Link to={`${createPageUrl('DetalhesOportunidades')}?cedente_id=${item.cedente_id}`}>
-                            <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg shadow-blue-500/30">
-                              <Eye className="w-4 h-4 mr-2" />
-                              Ver Oportunidades
-                            </Button>
-                          </Link>
-                        </div>
-                      </div>
+                      ))}
                     </div>
-                  </CardContent>
-                </Card>
-              ))
-            ) : (
-              <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
-                <CardContent className="py-20">
-                  <div className="text-center">
-                    <AlertCircle className="w-20 h-20 text-slate-300 mx-auto mb-4" />
-                    <p className="text-slate-400 text-lg">
-                      Nenhuma oportunidade encontrada com os filtros aplicados
-                    </p>
+                    {/* Linhas dos cedentes */}
+                    {heatmapData.topCedentes.map((cedenteData) => (
+                      <div key={cedenteData.cedente_id} className="grid grid-cols-7 gap-2 mb-2">
+                        <div className="text-sm text-slate-300 truncate pr-2 flex items-center">
+                          {cedenteData.cedente_nome}
+                        </div>
+                        {heatmapData.proximos6Meses.map((mes, idx) => {
+                          const intensity = getHeatmapIntensity(cedenteData.cedente_id, mes.mesNumero, mes.ano);
+                          const color = getHeatmapColor(intensity);
+                          const mesKey = `${mes.ano}-${mes.mesNumero}`;
+                          const valor = cedenteData.meses[mesKey] || 0;
+                          
+                          return (
+                            <button
+                              key={idx}
+                              onClick={() => setSelectedCedente(cedenteData.cedente_id)}
+                              className={`h-12 rounded ${color} border border-slate-700 hover:border-[#F97316] transition-all cursor-pointer relative group`}
+                              title={valor > 0 ? `${formatarValor(valor)}` : 'Sem oportunidades'}
+                            >
+                              {valor > 0 && (
+                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900/90 rounded text-xs text-slate-200">
+                                  {formatarValor(valor)}
+                                </div>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Bloco B - Painel tático */}
+            {painelTaticoData && (
+              <Card className="bg-[#0B0F16] border-slate-800">
+                <CardHeader className="border-b border-slate-800">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-100 uppercase tracking-tight">
+                        {painelTaticoData.cedente?.nome || 'Cedente'}
+                      </h3>
+                      <p className="text-sm text-slate-400 mt-1">
+                        Perfil: {painelTaticoData.cedente?.arquetipo_sugerido || 'N/A'} · 
+                        Limite: {formatarValor(painelTaticoData.cedente?.limite_credito || 0)} · 
+                        % Utilizado: {(painelTaticoData.cedente?.percentual_limite_utilizado || 0).toFixed(0)}%
+                      </p>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-6">
+                  <div className="grid md:grid-cols-3 gap-6">
+                    {/* Janela de Oportunidade */}
+                    <div className="space-y-3">
+                      <h4 className="text-slate-300 uppercase tracking-wide text-xs font-semibold">Janela de Oportunidade</h4>
+                      <div className="space-y-2">
+                        {painelTaticoData.oportunidadesProximas.slice(0, 3).map((op, idx) => (
+                          <div key={idx} className="flex items-center justify-between text-sm">
+                            <span className="text-slate-400">{op.periodo_relevante}</span>
+                            <span className="text-slate-200 font-medium">{formatarValor(op.valor_potencial)}</span>
+                          </div>
+                        ))}
+                      </div>
+                      {painelTaticoData.oportunidadesProximas.length > 0 && (
+                        <p className="text-sm text-[#F97316] font-medium mt-4">
+                          Janela crítica: {painelTaticoData.oportunidadesProximas[0].periodo_relevante} – 
+                          {painelTaticoData.sacadoPrincipal && ` concentração com ${painelTaticoData.sacadoPrincipal}`}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Ação Recomendada */}
+                    <div className="space-y-3">
+                      <h4 className="text-slate-300 uppercase tracking-wide text-xs font-semibold">Ação Sugerida</h4>
+                      <p className="text-slate-100 font-semibold leading-relaxed text-sm">
+                        {painelTaticoData.oportunidadesProximas[0]?.timing_abordagem || 
+                         'Agendar contato com o cedente para discutir próximas operações.'}
+                      </p>
+                    </div>
+
+                    {/* Base de Dados */}
+                    <div className="space-y-3">
+                      <h4 className="text-slate-300 uppercase tracking-wide text-xs font-semibold">Por que esta ação</h4>
+                      <ul className="space-y-2 text-sm text-slate-300">
+                        <li className="flex items-start gap-2">
+                          <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
+                          <span>{formatarValor(painelTaticoData.valorTotal)} em oportunidades totais</span>
+                        </li>
+                        {painelTaticoData.sacadoPrincipal && (
+                          <li className="flex items-start gap-2">
+                            <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
+                            <span>{painelTaticoData.sacadoPrincipal} representa {formatarValor(painelTaticoData.valorSacadoPrincipal)}</span>
+                          </li>
+                        )}
+                        <li className="flex items-start gap-2">
+                          <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
+                          <span>{painelTaticoData.oportunidadesProximas.length} janelas identificadas nos próximos 90 dias</span>
+                        </li>
+                      </ul>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
             )}
           </div>
+
+          {/* Quadro de Oportunidades */}
+          <Card className="bg-[#0B0F16] border-slate-800">
+            <div className="h-1 bg-[#F97316]"></div>
+            <CardContent className="pt-6">
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-slate-800 hover:bg-transparent">
+                    <TableHead className="text-slate-400 uppercase text-xs tracking-wider">Cedente</TableHead>
+                    <TableHead className="text-slate-400 uppercase text-xs tracking-wider">Sacado Foco</TableHead>
+                    <TableHead className="text-slate-400 uppercase text-xs tracking-wider">Período</TableHead>
+                    <TableHead className="text-slate-400 uppercase text-xs tracking-wider">Valor Potencial</TableHead>
+                    <TableHead className="text-slate-400 uppercase text-xs tracking-wider">Tipo</TableHead>
+                    <TableHead className="text-slate-400 uppercase text-xs tracking-wider">Ação</TableHead>
+                    <TableHead className="text-slate-400 uppercase text-xs tracking-wider">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {oportunidades.map((op) => (
+                    <TableRow
+                      key={op.id}
+                      onClick={() => {
+                        setSelectedOportunidade(op.id);
+                        setSelectedCedente(op.cedente_id);
+                      }}
+                      className={`border-slate-800 cursor-pointer transition-colors ${
+                        selectedOportunidade === op.id 
+                          ? 'bg-slate-800/50 border-l-4 border-l-[#F97316]' 
+                          : 'hover:bg-slate-900/30'
+                      }`}
+                    >
+                      <TableCell className="text-slate-200 font-medium">{op.cedente_nome}</TableCell>
+                      <TableCell className="text-slate-300">{op.sacado_nome || '-'}</TableCell>
+                      <TableCell className="text-slate-300">{op.periodo_relevante}</TableCell>
+                      <TableCell className="text-slate-200 font-semibold">{formatarValor(op.valor_potencial)}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="border-slate-600 text-slate-300 text-xs">
+                          {op.tipo_operacao}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-slate-300 text-sm">
+                        {op.status === 'Nova' ? 'Contatar' : op.status === 'Em análise' ? 'Acompanhar' : 'Finalizar'}
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={`${statusColors[op.status]} text-xs px-2 py-1`}>
+                          {op.status}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>
