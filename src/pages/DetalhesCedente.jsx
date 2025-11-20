@@ -148,8 +148,17 @@ export default function DetalhesCedente() {
           <CardHeader className="border-b border-slate-100 pb-4">
             <CardTitle className="text-lg font-bold text-slate-900">Informações Básicas</CardTitle>
           </CardHeader>
-          <CardContent className="pt-5">
+          <CardContent className="pt-5 space-y-6">
             <div className="grid md:grid-cols-3 gap-6">
+              {cedente.razao_social && (
+                <div className="flex items-center gap-3 col-span-2">
+                  <Building2 className="w-5 h-5 text-slate-400" />
+                  <div>
+                    <p className="text-sm text-slate-500">Razão Social</p>
+                    <p className="font-medium text-slate-900">{cedente.razao_social}</p>
+                  </div>
+                </div>
+              )}
               <div className="flex items-center gap-3">
                 <User className="w-5 h-5 text-slate-400" />
                 <div>
@@ -171,6 +180,24 @@ export default function DetalhesCedente() {
                   <p className="font-medium text-slate-900">{cedente.telefone_contato || '-'}</p>
                 </div>
               </div>
+              {cedente.telefone_contato_2 && (
+                <div className="flex items-center gap-3">
+                  <Phone className="w-5 h-5 text-slate-400" />
+                  <div>
+                    <p className="text-sm text-slate-500">Telefone 2</p>
+                    <p className="font-medium text-slate-900">{cedente.telefone_contato_2}</p>
+                  </div>
+                </div>
+              )}
+              {cedente.cnae_principal && (
+                <div className="flex items-center gap-3 col-span-2">
+                  <Factory className="w-5 h-5 text-slate-400" />
+                  <div>
+                    <p className="text-sm text-slate-500">CNAE</p>
+                    <p className="font-medium text-slate-900">{cedente.cnae_principal} - {cedente.cnae_descricao}</p>
+                  </div>
+                </div>
+              )}
               <div className="flex items-center gap-3">
                 <Calendar className="w-5 h-5 text-slate-400" />
                 <div>
@@ -198,6 +225,46 @@ export default function DetalhesCedente() {
                 </div>
               </div>
             </div>
+
+            {(cedente.endereco_logradouro || cedente.endereco_cidade) && (
+              <div className="border-t border-slate-100 pt-6">
+                <p className="text-sm text-slate-600 mb-3 font-semibold">Endereço</p>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {cedente.endereco_logradouro && (
+                    <div className="col-span-2">
+                      <p className="text-sm text-slate-500 mb-1">Logradouro</p>
+                      <p className="font-medium text-slate-900">
+                        {cedente.endereco_logradouro}{cedente.endereco_numero ? `, ${cedente.endereco_numero}` : ''}
+                      </p>
+                    </div>
+                  )}
+                  {cedente.endereco_complemento && (
+                    <div>
+                      <p className="text-sm text-slate-500 mb-1">Complemento</p>
+                      <p className="font-medium text-slate-900">{cedente.endereco_complemento}</p>
+                    </div>
+                  )}
+                  {cedente.endereco_bairro && (
+                    <div>
+                      <p className="text-sm text-slate-500 mb-1">Bairro</p>
+                      <p className="font-medium text-slate-900">{cedente.endereco_bairro}</p>
+                    </div>
+                  )}
+                  {cedente.endereco_cidade && (
+                    <div>
+                      <p className="text-sm text-slate-500 mb-1">Cidade</p>
+                      <p className="font-medium text-slate-900">{cedente.endereco_cidade}/{cedente.endereco_uf}</p>
+                    </div>
+                  )}
+                  {cedente.endereco_cep && (
+                    <div>
+                      <p className="text-sm text-slate-500 mb-1">CEP</p>
+                      <p className="font-medium text-slate-900">{cedente.endereco_cep}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Segmento do Cedente - Destaque */}
             <div className="mt-6 pt-6 border-t border-slate-200">
