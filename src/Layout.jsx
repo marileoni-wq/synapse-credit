@@ -38,67 +38,100 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { base44 } from "@/api/base44Client";
 
+const location = useLocation();
+
+const getModuloAtivo = () => {
+  const path = location.pathname;
+  if (path.includes('Cedente')) return 'Cedentes';
+  if (path.includes('Sacado')) return 'Sacados';
+  if (path.includes('Titulo')) return 'Titulos';
+  if (path.includes('Alerta')) return 'Alertas';
+  if (path.includes('Interacao')) return 'ListaInteracoes';
+  if (path.includes('Visita')) return 'VisitasEmLoco';
+  if (path.includes('Serasa')) return 'UploadSerasa';
+  if (path.includes('Dashboard')) {
+    if (path.includes('Relacionamento')) return 'DashboardRelacionamento';
+    if (path.includes('Relatorios')) return 'DashboardRelatorios';
+    return 'Dashboard';
+  }
+  return null;
+};
+
+const moduloAtivo = getModuloAtivo();
+
 const navigationItems = [
   {
     title: "Dashboard Principal",
     url: createPageUrl("DashboardRelatorios"),
     icon: LayoutDashboard,
     destaque: true,
+    key: "DashboardRelatorios",
   },
   {
     title: "Dashboard Executivo",
     url: createPageUrl("Dashboard"),
     icon: TrendingUp,
+    key: "Dashboard",
   },
   {
     title: "Análise de Relacionamento",
     url: createPageUrl("DashboardRelacionamento"),
     icon: BarChart3,
+    key: "DashboardRelacionamento",
   },
   {
     title: "Relatórios Financeiros",
     url: createPageUrl("RelatoriosFinanceiros"),
     icon: FileBarChart,
+    key: "RelatoriosFinanceiros",
   },
   {
     title: "Cedentes",
     url: createPageUrl("Cedentes"),
     icon: Building2,
+    key: "Cedentes",
   },
   {
     title: "Sacados",
     url: createPageUrl("Sacados"),
     icon: Users,
+    key: "Sacados",
   },
   {
     title: "Títulos",
     url: createPageUrl("Titulos"),
     icon: FileText,
+    key: "Titulos",
   },
   {
     title: "Alertas",
     url: createPageUrl("Alertas"),
     icon: Bell,
+    key: "Alertas",
   },
   {
     title: "Interações",
     url: createPageUrl("ListaInteracoes"),
     icon: MessageSquare,
+    key: "ListaInteracoes",
   },
   {
     title: "Visitas in Loco",
     url: createPageUrl("VisitasEmLoco"),
     icon: MapPin,
+    key: "VisitasEmLoco",
   },
   {
     title: "Upload Serasa",
     url: createPageUrl("UploadSerasa"),
     icon: Upload,
+    key: "UploadSerasa",
   },
   {
     title: "Guia de Métricas",
     url: createPageUrl("GuiaMetricas"),
     icon: BookOpen,
+    key: "GuiaMetricas",
   },
 ];
 
@@ -220,7 +253,7 @@ export default function Layout({ children, currentPageName }) {
               <SidebarGroupContent>
                 <SidebarMenu>
                   {navigationItems.map((item) => {
-                    const isActive = location.pathname === item.url;
+                    const isActive = location.pathname === item.url || moduloAtivo === item.key;
                     return (
                       <SidebarMenuItem key={item.title}>
                         <SidebarMenuButton 

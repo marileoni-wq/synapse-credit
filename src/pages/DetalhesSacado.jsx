@@ -150,11 +150,30 @@ export default function DetalhesSacado() {
     ["Aberto", "Em Atraso"].includes(t.status)
   );
 
+  const urlParams = new URLSearchParams(window.location.search);
+  const origem = urlParams.get('origem');
+  const cedenteOrigemId = urlParams.get('cedenteId');
+
   const cedente = cedentes.find(c => c.id === sacado.cedente_id);
-  const breadcrumbs = [
-    { label: "Sacados", url: createPageUrl("Sacados") },
-    { label: sacado.nome }
-  ];
+  
+  const breadcrumbs = origem === 'cedente' && cedenteOrigemId
+    ? [
+        { label: "Cedentes", url: createPageUrl("Cedentes") },
+        { label: cedente?.nome || "Cedente", url: `${createPageUrl("DetalhesCedente")}?id=${cedenteOrigemId}` },
+        { label: sacado.nome }
+      ]
+    : [
+        { label: "Sacados", url: createPageUrl("Sacados") },
+        { label: sacado.nome }
+      ];
+
+  const voltarPara = origem === 'cedente' && cedenteOrigemId
+    ? `${createPageUrl("DetalhesCedente")}?id=${cedenteOrigemId}`
+    : createPageUrl("Sacados");
+
+  const voltarLabel = origem === 'cedente' && cedenteOrigemId
+    ? `Voltar para ${cedente?.nome || 'Cedente'}`
+    : "Voltar para Sacados";
 
   return (
     <div className="p-4 md:p-6 lg:p-8 bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50 min-h-screen">
@@ -164,8 +183,8 @@ export default function DetalhesSacado() {
           subtitulo={sacado.documento}
           icon={Users}
           breadcrumbs={breadcrumbs}
-          voltarPara={createPageUrl("Sacados")}
-          voltarLabel="Voltar para Sacados"
+          voltarPara={voltarPara}
+          voltarLabel={voltarLabel}
           acoes={
             <Badge className={`${healthColors[health]} border-0 text-sm md:text-base px-3 md:px-4 py-1.5 md:py-2 shadow-lg`}>
               {health}

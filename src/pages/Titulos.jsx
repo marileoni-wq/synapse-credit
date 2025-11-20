@@ -182,20 +182,20 @@ export default function Titulos() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-emerald-50/30 to-slate-50">
-      <div className="p-6 md:p-8">
-        <div className="max-w-7xl mx-auto space-y-8">
+      <div className="p-4 md:p-6 lg:p-8">
+        <div className="max-w-7xl mx-auto space-y-6 md:space-y-8">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-700 flex items-center justify-center shadow-xl shadow-emerald-500/20">
-                <FileText className="w-7 h-7 text-white" />
+            <div className="flex items-center gap-3 md:gap-4">
+              <div className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-700 flex items-center justify-center shadow-xl shadow-emerald-500/20">
+                <FileText className="w-6 h-6 md:w-7 md:h-7 text-white" />
               </div>
               <div>
-                <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Títulos</h1>
-                <p className="text-slate-600 mt-1">Gestão completa de recebíveis e cobrança</p>
+                <h1 className="text-2xl md:text-4xl font-bold text-slate-900 tracking-tight">Títulos</h1>
+                <p className="text-sm md:text-base text-slate-600 mt-1">Gestão completa de recebíveis e cobrança</p>
               </div>
             </div>
-            <Link to={createPageUrl('CadastrarTitulo')}>
-              <Button className="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 shadow-lg shadow-emerald-500/30">
+            <Link to={createPageUrl('CadastrarTitulo')} className="w-full md:w-auto">
+              <Button className="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 shadow-lg shadow-emerald-500/30 w-full md:w-auto" size="sm">
                 <Plus className="w-4 h-4 mr-2" />
                 Novo Título
               </Button>
