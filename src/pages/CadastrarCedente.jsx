@@ -186,127 +186,115 @@ export default function CadastrarCedente() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <Card className="bg-white border-slate-200">
+          <Card className="bg-white border-slate-200 shadow-sm">
             <CardHeader className="border-b border-slate-100 pb-4">
               <CardTitle className="text-lg font-bold text-slate-900">Dados Básicos</CardTitle>
             </CardHeader>
-            <CardContent className="pt-5 space-y-4">
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                  Nome do Cedente
-                  <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
-                </Label>
-                <Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: Empresa ABC Ltda" />
-              </div>
+            <CardContent className="pt-6">
+              <div className="grid md:grid-cols-2 gap-x-6 gap-y-5">
+                {/* Coluna Esquerda */}
+                <div className="space-y-5">
+                  <div>
+                    <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                      Nome do Cedente
+                      <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
+                    </Label>
+                    <Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: Empresa XYZ Ltda" className="h-11" />
+                  </div>
 
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2">CNPJ / CPF</Label>
-                  <div className="flex gap-2">
-                    <InputCNPJ 
-                      value={documento} 
-                      onChange={(valor) => {
-                        setDocumento(valor);
-                        if (valor.replace(/\D/g, '').length === 14) {
-                          buscarDadosCNPJ(valor);
-                        }
-                      }} 
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={analisarRiscoCNAE}
-                      disabled={!documento || analisandoRisco}
-                      className="shrink-0"
-                    >
-                      <Search className="w-4 h-4 mr-2" />
-                      {analisandoRisco ? 'Analisando...' : 'Analisar Risco'}
-                    </Button>
+                  <div>
+                    <Label className="text-sm font-semibold text-slate-700 mb-2">CNPJ / CPF</Label>
+                    <div className="flex gap-2">
+                      <InputCNPJ 
+                        value={documento} 
+                        onChange={(valor) => {
+                          setDocumento(valor);
+                          if (valor.replace(/\D/g, '').length === 14) {
+                            buscarDadosCNPJ(valor);
+                          }
+                        }}
+                        className="h-11"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={analisarRiscoCNAE}
+                        disabled={!documento || analisandoRisco}
+                        className="shrink-0 h-11"
+                      >
+                        <Search className="w-4 h-4 mr-2" />
+                        {analisandoRisco ? 'Analisar' : 'Análise'}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                      Segmento do Cedente
+                      <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
+                    </Label>
+                    <Select value={segmentoCedente} onValueChange={setSegmentoCedente}>
+                      <SelectTrigger className="h-11">
+                        <SelectValue placeholder="Selecione o segmento" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Fabricante">Fabricante</SelectItem>
+                        <SelectItem value="Distribuidor">Distribuidor</SelectItem>
+                        <SelectItem value="Serviço">Serviço</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-slate-500 mt-1.5">
+                      {segmentoCedente === 'Fabricante' && 'Produz bens físicos'}
+                      {segmentoCedente === 'Distribuidor' && 'Compra e revende produtos'}
+                      {segmentoCedente === 'Serviço' && 'Presta serviços'}
+                      {!segmentoCedente && 'Tipo de atividade econômica principal do cedente'}
+                    </p>
                   </div>
                 </div>
-                <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                    Limite de Crédito
-                    <Badge variant="outline" className="text-blue-600 text-xs">Importante</Badge>
-                  </Label>
-                  <InputValor value={limiteCredito} onChange={setLimiteCredito} />
-                </div>
-              </div>
 
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                  Segmento do Cedente
-                  <Badge variant="outline" className="text-red-600 text-xs">Obrigatório</Badge>
-                </Label>
-                <Select value={segmentoCedente} onValueChange={setSegmentoCedente}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione o segmento de atividade" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Fabricante">Fabricante</SelectItem>
-                    <SelectItem value="Distribuidor">Distribuidor</SelectItem>
-                    <SelectItem value="Serviço">Serviço</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-slate-500 mt-1">
-                  {segmentoCedente === 'Fabricante' && '🏭 Produz bens físicos. Maior previsibilidade de faturamento.'}
-                  {segmentoCedente === 'Distribuidor' && '📦 Compra e revende produtos. Risco e margem intermediários.'}
-                  {segmentoCedente === 'Serviço' && '🔧 Presta serviços. Mais sensível a cancelamentos de notas.'}
-                  {!segmentoCedente && 'Tipo de atividade econômica principal do cedente'}
-                </p>
-              </div>
+                {/* Coluna Direita */}
+                <div className="space-y-5">
+                  <div>
+                    <Label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                      Limite de Crédito
+                      <Badge variant="outline" className="text-blue-600 text-xs">Importante</Badge>
+                    </Label>
+                    <InputValor value={limiteCredito} onChange={setLimiteCredito} className="h-11" />
+                  </div>
 
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2">E-mail de Contato</Label>
-                  <Input type="email" value={emailContato} onChange={(e) => setEmailContato(e.target.value)} placeholder="contato@empresa.com" />
-                </div>
-                <div>
-                  <Label className="text-sm font-semibold text-slate-700 mb-2">Telefone</Label>
-                  <Input value={telefoneContato} onChange={(e) => setTelefoneContato(formatarTelefone(e.target.value))} placeholder="(00) 00000-0000" maxLength={15} />
-                </div>
-              </div>
+                  <div>
+                    <Label className="text-sm font-semibold text-slate-700 mb-2">E-mail de Contato</Label>
+                    <Input type="email" value={emailContato} onChange={(e) => setEmailContato(e.target.value)} placeholder="contato@empresa.com" className="h-11" />
+                  </div>
 
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">Gestor Responsável</Label>
-                <Input value={gestorResponsavel} onChange={(e) => setGestorResponsavel(e.target.value)} placeholder="Nome do gerente comercial" />
+                  <div>
+                    <Label className="text-sm font-semibold text-slate-700 mb-2">Telefone</Label>
+                    <Input value={telefoneContato} onChange={(e) => setTelefoneContato(e.target.value)} placeholder="(00) 00000-0000" className="h-11" />
+                  </div>
+                </div>
+
+                {/* Campos que ocupam linha completa */}
+                <div>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">Gestor Responsável</Label>
+                  <Input value={gestorResponsavel} onChange={(e) => setGestorResponsavel(e.target.value)} placeholder="Nome do gestor" className="h-11" />
+                </div>
+                
+                <div>
+                  <Label className="text-sm font-semibold text-slate-700 mb-2">Status de Atividade</Label>
+                  <Select value={statusAtividade} onValueChange={setStatusAtividade}>
+                    <SelectTrigger className="h-11">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Ativo">Ativo</SelectItem>
+                      <SelectItem value="Inativo">Inativo</SelectItem>
+                      <SelectItem value="Em Reativação">Em Reativação</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </CardContent>
           </Card>
-
-          <Card className="bg-white border-slate-200">
-            <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="text-lg font-bold text-slate-900">Classificação Inicial</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-5 space-y-4">
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">Arquétipo de Relacionamento</Label>
-                <Select value={arquetipo} onValueChange={setArquetipo}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Expansão Estruturada">Expansão Estruturada</SelectItem>
-                    <SelectItem value="Conservador Consistente">Conservador Consistente</SelectItem>
-                    <SelectItem value="Sensível a Condições">Sensível a Condições</SelectItem>
-                    <SelectItem value="Transacional de Baixo Engajamento">Transacional de Baixo Engajamento</SelectItem>
-                    <SelectItem value="Crítico em Ajuste">Crítico em Ajuste</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label className="text-sm font-semibold text-slate-700 mb-2">Status de Atividade</Label>
-                <Select value={statusAtividade} onValueChange={setStatusAtividade}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Ativo">Ativo</SelectItem>
-                    <SelectItem value="Inativo">Inativo</SelectItem>
-                    <SelectItem value="Em Reativação">Em Reativação</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              </CardContent>
-              </Card>
 
               {dadosAPI && (
               <Card className="bg-gradient-to-br from-slate-50 to-white border-slate-200 shadow-sm">
