@@ -23,6 +23,7 @@ import UploadSerasa from './pages/UploadSerasa';
 import GerenciarParcelas from './pages/GerenciarParcelas';
 import OportunidadesOP from './pages/OportunidadesOP';
 import DetalhesOportunidades from './pages/DetalhesOportunidades';
+import LandingPage from './pages/LandingPage';
 import __Layout from './Layout.jsx';
 
 
@@ -52,6 +53,7 @@ export const PAGES = {
     "GerenciarParcelas": GerenciarParcelas,
     "OportunidadesOP": OportunidadesOP,
     "DetalhesOportunidades": DetalhesOportunidades,
+    "LandingPage": LandingPage,
 }
 
 export const pagesConfig = {
