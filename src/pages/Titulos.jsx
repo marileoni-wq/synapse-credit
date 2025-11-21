@@ -37,7 +37,7 @@ import AlertaCobrancaPreditiva from "../components/titulos/AlertaCobrancaPrediti
 const statusColors = {
   'Pago': 'bg-emerald-500 text-white shadow-emerald-500/20',
   'Aberto': 'bg-blue-500 text-white shadow-blue-500/20',
-  'Atenção': 'bg-amber-500 text-white shadow-amber-500/20 animate-pulse',
+  'Atenção': 'bg-orange-500 text-white shadow-orange-500/20',
   'Vencido': 'bg-amber-500 text-white shadow-amber-500/20',
   'Em Atraso': 'bg-rose-500 text-white shadow-rose-500/20',
   'Cancelado': 'bg-slate-400 text-white shadow-slate-400/20',
@@ -126,7 +126,6 @@ export default function Titulos() {
       const cedente = cedentes.find(c => c.id === t.cedente_id);
       const sacado = sacados.find(s => s.id === t.sacado_id);
       const dataVenc = new Date(t.data_vencimento + 'T00:00:00');
-      dataVenc.setHours(0, 0, 0, 0);
       const diasParaVencer = Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24));
 
       // Se o título tem parcelas atrasadas, mudar o status para "Em Atraso"
@@ -134,9 +133,9 @@ export default function Titulos() {
       if (titulosComParcelasAtrasadas.has(t.id) && t.status !== 'Pago' && t.status !== 'Cancelado') {
         statusFinal = 'Em Atraso';
       }
-
-      // Se vence hoje e está em aberto, mudar para "Atenção"
-      if (diasParaVencer === 0 && (t.status === 'Aberto' || statusFinal === 'Aberto')) {
+      
+      // Se vence hoje, status especial
+      if (diasParaVencer === 0 && statusFinal === 'Aberto') {
         statusFinal = 'Atenção';
       }
 
@@ -151,8 +150,8 @@ export default function Titulos() {
     });
   }, [titulos, cedentes, sacados, titulosComParcelasAtrasadas]);
 
-  const titulosFiltrados = titulosEnriquecidos
-    .filter(t => {
+  const titulosFiltrados = React.useMemo(() => {
+    const filtrados = titulosEnriquecidos.filter(t => {
       const matchSearch = t.numero_titulo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          t.cedente_nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          t.sacado_nome?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -169,25 +168,23 @@ export default function Titulos() {
       }
       
       return matchSearch && matchFiltro;
-    })
-    .sort((a, b) => {
-      // Prioridade 1: Títulos em atraso no topo
+    });
+    
+    // Ordenar: títulos/parcelas em atraso no topo, por dias de atraso (maior -> menor)
+    return filtrados.sort((a, b) => {
       const aEmAtraso = ['Em Atraso', 'Vencido'].includes(a.status);
       const bEmAtraso = ['Em Atraso', 'Vencido'].includes(b.status);
       
       if (aEmAtraso && !bEmAtraso) return -1;
       if (!aEmAtraso && bEmAtraso) return 1;
       
-      // Prioridade 2: Dentro dos atrasados, ordenar por dias de atraso (maior primeiro)
       if (aEmAtraso && bEmAtraso) {
         return (b.atraso_dias || 0) - (a.atraso_dias || 0);
       }
       
-      // Prioridade 3: Demais títulos por data de vencimento
-      const dataA = new Date(a.data_vencimento + 'T00:00:00');
-      const dataB = new Date(b.data_vencimento + 'T00:00:00');
-      return dataA - dataB;
+      return 0;
     });
+  }, [titulosEnriquecidos, searchTerm, tipoFiltro, titulosComParcelasAtrasadas]);
 
   const valorTotalAberto = titulosFiltrados
     .filter(t => ['Aberto', 'Vencido', 'Em Atraso'].includes(t.status))

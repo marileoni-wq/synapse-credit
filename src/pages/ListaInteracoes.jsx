@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { MessageSquare, Search, Trash2, Filter, AlertCircle } from "lucide-react";
+import { MessageSquare, Search, Trash2, Filter, AlertCircle, Edit } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -27,6 +27,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { excluirInteracaoComConsistencia } from "@/components/utils/consistenciaDados";
 import { toast } from "sonner";
+import EditarInteracaoModal from "../components/interacoes/EditarInteracaoModal";
 
 const climaColors = {
   'Suave': 'bg-green-100 text-green-800',
@@ -48,6 +49,7 @@ export default function ListaInteracoes() {
   const [areaFilter, setAreaFilter] = useState('todas');
   const [climaFilter, setClimaFilter] = useState('todos');
   const [interacaoExcluindo, setInteracaoExcluindo] = useState(null);
+  const [interacaoEditando, setInteracaoEditando] = useState(null);
 
   const { data: interacoes = [], isLoading } = useQuery({
     queryKey: ['interacoes'],
@@ -210,14 +212,24 @@ export default function ListaInteracoes() {
                               </Badge>
                             </div>
                           </div>
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={() => setInteracaoExcluindo(interacao)}
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              onClick={() => setInteracaoEditando(interacao)}
+                              className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200"
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              onClick={() => setInteracaoExcluindo(interacao)}
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
                         </div>
                         {interacao.observacao && (
                           <p className="text-sm text-slate-700 mt-2 line-clamp-2">{interacao.observacao}</p>
@@ -271,6 +283,12 @@ export default function ListaInteracoes() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <EditarInteracaoModal
+        interacao={interacaoEditando}
+        open={!!interacaoEditando}
+        onClose={() => setInteracaoEditando(null)}
+      />
     </div>
   );
 }

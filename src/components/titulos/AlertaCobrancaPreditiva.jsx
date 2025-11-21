@@ -49,12 +49,12 @@ export default function AlertaCobrancaPreditiva({ alertas, open, onClose }) {
       sacado_id: alerta.titulo.sacado_id,
       sacado_nome: alerta.sacado_nome,
       titulo_id: alerta.titulo.id,
-      area_responsavel: "CS",
-      tipos_interacao: ["Cobrança Preditiva - Follow-up Suave"],
+      area_responsavel: "Cobrança",
+      tipos_interacao: ["Dúvida de cobrança"],
       clima: "Suave",
-      resultados: ["Lembrete de vencimento enviado"],
+      resultados: ["Em acompanhamento"],
       impactos: ["Impacto positivo (cliente se sentiu cuidado)"],
-      observacao: `${tipoContato}: ${observacao}\n\nParcela ${
+      observacao: `Cobrança preditiva - ${tipoContato}: ${observacao}\n\nParcela ${
         alerta.parcela.numero_parcela
       } - ${formatarValor(alerta.parcela.valor)} - Vence em ${formatarDataBR(
         alerta.parcela.data_vencimento
