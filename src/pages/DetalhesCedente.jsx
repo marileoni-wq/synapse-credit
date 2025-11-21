@@ -30,6 +30,7 @@ import IndicadorCompletude from "../components/detalhes/IndicadorCompletude";
 import BotoesAcaoContextuais from "../components/detalhes/BotoesAcaoContextuais";
 import FeedAtividades from "../components/detalhes/FeedAtividades";
 import EditarCedenteModal from "../components/cedentes/EditarCedenteModal";
+import CardAnaliseCredito from "../components/credito/CardAnaliseCredito";
 
 const healthColors = {
   'Saudável': 'bg-green-100 text-green-800 border-green-200',
@@ -362,6 +363,14 @@ export default function DetalhesCedente() {
 
         {/* Dados Serasa */}
         <CardDadosSerasa tipoEntidade="Cedente" entidadeId={cedenteId} />
+
+        {/* Análise de Crédito Externa */}
+        {cedente.documento && (
+          <CardAnaliseCredito 
+            documento={cedente.documento} 
+            entidadeNome={cedente.nome} 
+          />
+        )}
 
         {/* Gerenciador de Arquivos */}
         <GerenciadorArquivos 
