@@ -79,8 +79,8 @@ export default function Cedentes() {
 
   // Usar sacados diretamente do banco (já com health calculado)
 
-  // Recalcular valor em aberto e sacados para cada cedente
-  const cedentesComValorAtualizado = React.useMemo(() => {
+  // Usar cedentes diretamente do banco com health já calculado
+  const cedentes = React.useMemo(() => {
     return cedentesRaw.map(cedente => {
       const titulosCedente = titulos.filter(t => t.cedente_id === cedente.id);
       const valorEmAberto = titulosCedente
@@ -91,11 +91,8 @@ export default function Cedentes() {
         ? (valorEmAberto / cedente.limite_credito) * 100
         : 0;
 
-      // Calcular sacados únicos vinculados via títulos
       const sacadosCedente = sacados.filter(s => s.cedente_id === cedente.id);
       const quantidadeSacados = sacadosCedente.length;
-
-      // Calcular sacados críticos desse cedente usando health do banco
       const sacadosCriticos = sacadosCedente.filter(sacado => sacado.health_sacado === 'Crítico').length;
 
       return {
@@ -107,9 +104,6 @@ export default function Cedentes() {
       };
     });
   }, [cedentesRaw, titulos, sacados]);
-
-  // Usar cedentes diretamente do banco (já com health calculado)
-  const cedentes = cedentesComValorAtualizado;
 
   // Calcular total de sacados críticos do banco
   const totalSacadosCriticos = React.useMemo(() => {

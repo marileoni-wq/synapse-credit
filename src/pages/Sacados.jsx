@@ -73,19 +73,16 @@ export default function Sacados() {
     [sacadosRaw, titulos]
   );
 
-  // Usar sacados diretamente do banco (já com health calculado)
+  // Usar sacados do banco com health já calculado
   const sacadosEnriquecidos = React.useMemo(() => {
     return sacadosBase.map(sacado => {
       const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
       const interacoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
       
-      const isCriticoByInteracoes = interacoesCriticas > 2;
-      
       return {
         ...sacado,
         interacoes_criticas_count: interacoesCriticas,
-        is_critico_forcado: isCriticoByInteracoes,
-        flag_critico_real: sacado.health_sacado === 'Crítico',
+        is_critico_forcado: interacoesCriticas > 2,
       };
     });
   }, [sacadosBase, interacoes]);
