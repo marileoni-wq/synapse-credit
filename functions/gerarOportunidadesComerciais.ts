@@ -68,8 +68,16 @@ Deno.serve(async (req) => {
         const valorSacadoPrincipal = periodo.projecao.valorSacadoPrincipal;
         const ocorrenciasSacadoPrincipal = periodo.projecao.ocorrenciasSacadoPrincipal;
 
-        // USAR O VALOR DO SACADO PRINCIPAL SE EXISTIR, SENÃO USAR O TOTAL DO CEDENTE
-        const valorOportunidade = (sacadoPrincipal && valorSacadoPrincipal > 0) ? valorSacadoPrincipal : valorProjetado;
+        // Calcular valor real em aberto que pode gerar operação
+        const titulosEmAbertoNoPeriodo = titulosNoPeriodo.filter(t => 
+          t.status === 'Aberto' && t.status_oportunidade === 'Em aberto / ainda pode gerar operação'
+        );
+        const valorRealAberto = titulosEmAbertoNoPeriodo.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+
+        // USAR O VALOR REAL EM ABERTO, OU O HISTÓRICO SE NÃO HOUVER TÍTULOS AINDA
+        const valorOportunidade = valorRealAberto > 0 
+          ? valorRealAberto 
+          : ((sacadoPrincipal && valorSacadoPrincipal > 0) ? valorSacadoPrincipal : valorProjetado);
         const ocorrenciasOportunidade = (sacadoPrincipal && ocorrenciasSacadoPrincipal > 0) ? ocorrenciasSacadoPrincipal : periodo.projecao.ocorrencias;
 
         // Prioridade baseada em valor real
