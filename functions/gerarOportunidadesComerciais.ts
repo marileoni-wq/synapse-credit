@@ -33,10 +33,11 @@ Deno.serve(async (req) => {
       
       // PROJETAR PRÓXIMOS PERÍODOS baseado no histórico
       const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0);
       const proximosPeriodos = [];
       
-      // Analisar próximos 6 meses
-      for (let i = 1; i <= 6; i++) {
+      // Analisar próximos 6 meses (incluindo o mês atual se ainda há dias nele)
+      for (let i = 0; i <= 6; i++) {
         const mesProjecao = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
         const mesNumero = mesProjecao.getMonth();
         const mesAno = `${mesProjecao.getFullYear()}-${String(mesProjecao.getMonth() + 1).padStart(2, '0')}`;
@@ -62,17 +63,31 @@ Deno.serve(async (req) => {
         const limiteUtilizado = cedente.percentual_limite_utilizado || 0;
         const faturamento = cedente.faturamento_mensal || 0;
 
-        // Sacado principal do histórico
-        const sacadoPrincipalId = periodo.projecao.sacadoPrincipal;
-        const sacadoPrincipal = sacados.find(s => s.id === sacadoPrincipalId);
-        const valorSacadoPrincipal = periodo.projecao.valorSacadoPrincipal;
-        const ocorrenciasSacadoPrincipal = periodo.projecao.ocorrenciasSacadoPrincipal;
-
+        // Buscar títulos reais do cedente no período ESPECÍFICO (mês e ano corretos)
+        const anoProjecao = parseInt(periodo.mesAno.split('-')[0]);
+        const mesProjecao = parseInt(periodo.mesAno.split('-')[1]) - 1; // JavaScript months são 0-indexed
+        
+        const titulosNoPeriodo = titulosCedente.filter(t => {
+          if (!t.data_vencimento) return false;
+          const vencimento = new Date(t.data_vencimento + 'T00:00:00');
+          const mesVencimento = vencimento.getMonth();
+          const anoVencimento = vencimento.getFullYear();
+          
+          // Filtrar por mês E ano corretos
+          return mesVencimento === mesProjecao && anoVencimento === anoProjecao;
+        });
+        
         // Calcular valor real em aberto que pode gerar operação
         const titulosEmAbertoNoPeriodo = titulosNoPeriodo.filter(t => 
           t.status === 'Aberto' && t.status_oportunidade === 'Em aberto / ainda pode gerar operação'
         );
         const valorRealAberto = titulosEmAbertoNoPeriodo.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+
+        // Sacado principal do histórico
+        const sacadoPrincipalId = periodo.projecao.sacadoPrincipal;
+        const sacadoPrincipal = sacados.find(s => s.id === sacadoPrincipalId);
+        const valorSacadoPrincipal = periodo.projecao.valorSacadoPrincipal;
+        const ocorrenciasSacadoPrincipal = periodo.projecao.ocorrenciasSacadoPrincipal;
 
         // USAR O VALOR REAL EM ABERTO, OU O HISTÓRICO SE NÃO HOUVER TÍTULOS AINDA
         const valorOportunidade = valorRealAberto > 0 
@@ -92,27 +107,6 @@ Deno.serve(async (req) => {
 
         // Analisar padrões do sacado
         const padroesSacado = sacadoPrincipal ? analisarPadroesSacado(sacadoPrincipal, titulos, interacoes) : null;
-
-        // Buscar títulos reais do cedente no período ESPECÍFICO (mês e ano corretos)
-        const anoProjecao = parseInt(periodo.mesAno.split('-')[0]);
-        const mesProjecao = parseInt(periodo.mesAno.split('-')[1]) - 1; // JavaScript months são 0-indexed
-        
-        const titulosNoPeriodo = titulosCedente.filter(t => {
-          if (!t.data_vencimento) return false;
-          const vencimento = new Date(t.data_vencimento + 'T00:00:00');
-          const mesVencimento = vencimento.getMonth();
-          const anoVencimento = vencimento.getFullYear();
-          
-          // Filtrar por mês E ano corretos
-          const mesAnoMatch = mesVencimento === mesProjecao && anoVencimento === anoProjecao;
-          
-          // Se há sacado principal, filtrar também por ele
-          if (sacadoPrincipalId && mesAnoMatch) {
-            return t.sacado_id === sacadoPrincipalId;
-          }
-          
-          return mesAnoMatch;
-        });
 
         // Gerar insight FOCADO NO FUTURO com IA
         const insight = await gerarInsightFuturoIA(
@@ -186,7 +180,7 @@ function analisarPadraoHistorico(titulosCedente, sacados) {
   
   titulosCedente.forEach(t => {
     if (!t.data_vencimento) return;
-    const mes = new Date(t.data_vencimento).getMonth();
+    const mes = new Date(t.data_vencimento + 'T00:00:00').getMonth();
     
     if (!atividadePorMes[mes]) {
       atividadePorMes[mes] = {
@@ -248,7 +242,7 @@ function analisarPadroesSacado(sacado, titulos, interacoes) {
   const volumePorMes = {};
   titulosSacado.forEach(t => {
     if (!t.data_vencimento) return;
-    const mes = new Date(t.data_vencimento).getMonth();
+    const mes = new Date(t.data_vencimento + 'T00:00:00').getMonth();
     volumePorMes[mes] = (volumePorMes[mes] || 0) + (t.valor_nominal || 0);
   });
   
@@ -358,12 +352,14 @@ function gerarTimingPreciso(periodo, diasParaInicio, titulosNoPeriodo) {
     return "";
   }
   
-  // Encontrar o título com vencimento mais próximo
-  const tituloReferencia = titulosNoPeriodo.sort((a, b) => {
+  // Encontrar o título com vencimento mais próximo (não mutate o array original)
+  const titulosOrdenados = [...titulosNoPeriodo].sort((a, b) => {
     const dataA = new Date(a.data_vencimento + 'T00:00:00');
     const dataB = new Date(b.data_vencimento + 'T00:00:00');
     return dataA - dataB;
-  })[0];
+  });
+  
+  const tituloReferencia = titulosOrdenados[0];
   
   // Parsear corretamente a data evitando problemas de timezone
   const dataVencimento = new Date(tituloReferencia.data_vencimento + 'T00:00:00');
@@ -377,13 +373,21 @@ function gerarTimingPreciso(periodo, diasParaInicio, titulosNoPeriodo) {
   
   const diaInicio = dataContatoInicio.getDate();
   const diaFim = dataContatoFim.getDate();
-  const mesContato = meses[dataContatoInicio.getMonth()];
-  const anoContato = dataContatoInicio.getFullYear();
+  const mesContatoInicio = meses[dataContatoInicio.getMonth()];
+  const mesContatoFim = meses[dataContatoFim.getMonth()];
+  const anoContatoInicio = dataContatoInicio.getFullYear();
+  const anoContatoFim = dataContatoFim.getFullYear();
   const diaVencimento = dataVencimento.getDate();
   const mesVencimento = meses[dataVencimento.getMonth()];
   const anoVencimento = dataVencimento.getFullYear();
   
-  return `Timing ideal: Iniciar contato entre os dias ${diaInicio} e ${diaFim} de ${mesContato} de ${anoContato}, para ter 1 a 3 dias de antecedência em relação ao vencimento real em ${diaVencimento} de ${mesVencimento} de ${anoVencimento}. Isso dará tempo para responder a dúvidas e efetuar acordos, permitindo que qualquer ajuste necessário seja implementado antes do vencimento.`;
+  // Se as datas de início e fim do contato estão no mesmo mês
+  if (mesContatoInicio === mesContatoFim && anoContatoInicio === anoContatoFim) {
+    return `Timing ideal: Iniciar contato entre os dias ${diaInicio} e ${diaFim} de ${mesContatoInicio} de ${anoContatoInicio}, para ter 1 a 3 dias de antecedência em relação ao vencimento real em ${diaVencimento} de ${mesVencimento} de ${anoVencimento}.`;
+  } else {
+    // Se as datas cruzam meses (ex: 30/jan a 1/fev)
+    return `Timing ideal: Iniciar contato entre ${diaInicio} de ${mesContatoInicio} e ${diaFim} de ${mesContatoFim} de ${anoContatoFim}, para ter 1 a 3 dias de antecedência em relação ao vencimento real em ${diaVencimento} de ${mesVencimento} de ${anoVencimento}.`;
+  }
 }
 
 function gerarJustificativa(ocorrencias, valorProjetado, periodo, sacadoPrincipal, padroesSacado, faturamento, cedente, dataVencimentoReal = null) {
