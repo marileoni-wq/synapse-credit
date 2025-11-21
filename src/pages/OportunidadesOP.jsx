@@ -241,35 +241,35 @@ export default function OportunidadesOP() {
   return (
     <div className="min-h-screen bg-[#05070B]">
       {/* Command Bar */}
-      <div className="bg-[#0B0F16] border-b border-slate-800 px-6 py-6">
+      <div className="bg-[#0B0F16] border-b border-slate-800 px-6 py-5">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-8">
           <div className="flex-shrink-0 flex items-center gap-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg flex items-center justify-center shadow-lg">
+            <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg flex items-center justify-center shadow-lg flex-shrink-0">
               <Crosshair className="w-7 h-7 text-white" />
             </div>
-            <div>
-              <h1 className="text-3xl font-bold text-slate-100 uppercase tracking-tight">WAR ROOM</h1>
-              <p className="text-sm text-slate-400 mt-1 tracking-wide">Inteligência comercial por Cedente – visão futura da carteira</p>
+            <div className="flex flex-col justify-center">
+              <h1 className="text-3xl font-bold text-slate-100 uppercase tracking-tight leading-none">WAR ROOM</h1>
+              <p className="text-sm text-slate-400 mt-1.5 tracking-wide">Inteligência comercial por Cedente – visão futura da carteira</p>
             </div>
           </div>
-          <div className="flex items-center gap-4 flex-shrink-0">
+          <div className="flex items-center gap-3 flex-shrink-0">
             {/* Chips */}
-            <div className="bg-slate-800 rounded-lg border border-slate-700 p-4 shadow-md min-w-[140px]">
-              <p className="text-xs text-slate-400 mb-1.5">Cedentes com janela</p>
-              <p className="text-2xl font-bold text-[#F97316]">{commandBarData.cedentesComJanela}</p>
+            <div className="bg-slate-800 rounded-lg border border-slate-700 px-4 py-3 shadow-md min-w-[140px]">
+              <p className="text-xs text-slate-400 mb-1">Cedentes com janela</p>
+              <p className="text-2xl font-bold text-[#F97316] leading-none">{commandBarData.cedentesComJanela}</p>
             </div>
-            <div className="bg-slate-800 rounded-lg border border-slate-700 p-4 shadow-md min-w-[180px]">
-              <p className="text-xs text-slate-400 mb-1.5">Volume próximos 60 dias</p>
-              <p className="text-xl font-bold text-[#F97316]">{formatarValor(commandBarData.volumePotencial60Dias)}</p>
+            <div className="bg-slate-800 rounded-lg border border-slate-700 px-4 py-3 shadow-md min-w-[180px]">
+              <p className="text-xs text-slate-400 mb-1">Volume próximos 60 dias</p>
+              <p className="text-xl font-bold text-[#F97316] leading-none">{formatarValor(commandBarData.volumePotencial60Dias)}</p>
             </div>
-            <div className="bg-slate-800 rounded-lg border border-slate-700 p-4 shadow-md min-w-[140px]">
-              <p className="text-xs text-slate-400 mb-1.5">Ações sugeridas hoje</p>
-              <p className="text-2xl font-bold text-[#F97316]">{commandBarData.acoesHoje}</p>
+            <div className="bg-slate-800 rounded-lg border border-slate-700 px-4 py-3 shadow-md min-w-[140px]">
+              <p className="text-xs text-slate-400 mb-1">Ações sugeridas hoje</p>
+              <p className="text-2xl font-bold text-[#F97316] leading-none">{commandBarData.acoesHoje}</p>
             </div>
             <Button
               onClick={() => gerarOportunidadesMutation.mutate()}
               disabled={gerarOportunidadesMutation.isPending}
-              className="bg-[#F97316] hover:bg-[#F97316]/90 text-white px-5 py-2.5"
+              className="bg-[#F97316] hover:bg-[#F97316]/90 text-white px-5 h-[60px]"
             >
               {gerarOportunidadesMutation.isPending ? (
                 <>
