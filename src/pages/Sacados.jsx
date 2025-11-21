@@ -87,6 +87,35 @@ export default function Sacados() {
     });
   }, [sacadosBase, interacoes]);
 
+  // Sincronização automática: recalcula health de sacados com títulos em atraso
+  React.useEffect(() => {
+    const sincronizarAutomaticamente = async () => {
+      // Identificar sacados com títulos em atraso que não estão críticos
+      const sacadosDesatualizados = sacadosEnriquecidos.filter(sacado => {
+        const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id);
+        const temTituloAtrasado = titulosSacado.some(t => t.status === 'Em Atraso');
+        const naoEstaCritico = sacado.health_sacado !== 'Crítico';
+        return temTituloAtrasado && naoEstaCritico;
+      });
+
+      if (sacadosDesatualizados.length > 0) {
+        console.log('🔄 Sincronização automática: encontrados', sacadosDesatualizados.length, 'sacados desatualizados');
+        
+        for (const sacado of sacadosDesatualizados) {
+          await recalcularMetricasSacado(sacado.id);
+        }
+
+        // Atualizar dados após sincronização
+        queryClient.invalidateQueries({ queryKey: ['sacados'] });
+        queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+      }
+    };
+
+    if (sacadosEnriquecidos.length > 0 && titulos.length > 0) {
+      sincronizarAutomaticamente();
+    }
+  }, [titulos]);
+
   const excluirSacadoMutation = useMutation({
     mutationFn: async (sacado) => {
       await excluirSacadoComConsistencia(sacado, titulos, cedentes);
