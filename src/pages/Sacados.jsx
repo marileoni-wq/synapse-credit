@@ -87,15 +87,34 @@ export default function Sacados() {
     });
   }, [sacadosBase, interacoes]);
 
-  // Sincronização automática: recalcula health de sacados com títulos em atraso
+  // Sincronização automática: recalcula health de sacados com títulos desatualizados
   React.useEffect(() => {
     const sincronizarAutomaticamente = async () => {
-      // Identificar sacados com títulos em atraso que não estão críticos
+      const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0);
+      
+      // Identificar sacados que precisam de recálculo
       const sacadosDesatualizados = sacadosEnriquecidos.filter(sacado => {
         const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id);
+        
+        // Verificar se há títulos que DEVERIAM estar em atraso mas não estão marcados
+        const temTituloDesatualizado = titulosSacado.some(t => {
+          if (t.status === 'Pago' || t.status === 'Cancelado' || !t.data_vencimento) {
+            return false;
+          }
+          
+          const dataVencimento = new Date(t.data_vencimento);
+          dataVencimento.setHours(0, 0, 0, 0);
+          
+          // Se venceu e não está marcado como "Em Atraso"
+          return dataVencimento < hoje && t.status !== 'Em Atraso';
+        });
+        
+        // Ou se já tem título em atraso mas não está crítico
         const temTituloAtrasado = titulosSacado.some(t => t.status === 'Em Atraso');
         const naoEstaCritico = sacado.health_sacado !== 'Crítico';
-        return temTituloAtrasado && naoEstaCritico;
+        
+        return temTituloDesatualizado || (temTituloAtrasado && naoEstaCritico);
       });
 
       if (sacadosDesatualizados.length > 0) {
@@ -105,16 +124,20 @@ export default function Sacados() {
           await recalcularMetricasSacado(sacado.id);
         }
 
-        // Atualizar dados após sincronização
-        queryClient.invalidateQueries({ queryKey: ['sacados'] });
-        queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+        // Atualizar dados e recarregar página
+        await queryClient.invalidateQueries({ queryKey: ['sacados'] });
+        await queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+        await queryClient.invalidateQueries({ queryKey: ['titulos'] });
+        
+        toast.success('Health atualizado automaticamente');
+        setTimeout(() => window.location.reload(), 1000);
       }
     };
 
     if (sacadosEnriquecidos.length > 0 && titulos.length > 0) {
       sincronizarAutomaticamente();
     }
-  }, [titulos]);
+  }, []);
 
   const excluirSacadoMutation = useMutation({
     mutationFn: async (sacado) => {

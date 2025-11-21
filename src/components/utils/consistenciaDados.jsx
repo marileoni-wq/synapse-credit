@@ -28,7 +28,31 @@ export const recalcularMetricasSacado = async (sacadoId) => {
   console.log('📋 Sacado:', sacado.nome);
 
   // Buscar dados relacionados
-  const titulos = await base44.entities.Titulo.filter({ sacado_id: sacadoId });
+  let titulos = await base44.entities.Titulo.filter({ sacado_id: sacadoId });
+  
+  // CRÍTICO: Recalcular status dos títulos ANTES de calcular health
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  
+  for (const titulo of titulos) {
+    if (!titulo.data_vencimento || titulo.status === 'Pago' || titulo.status === 'Cancelado') {
+      continue;
+    }
+    
+    const dataVencimento = new Date(titulo.data_vencimento);
+    dataVencimento.setHours(0, 0, 0, 0);
+    
+    const statusAtual = titulo.status;
+    const statusCorreto = dataVencimento < hoje ? 'Em Atraso' : 'Aberto';
+    
+    // Atualizar apenas se o status estiver errado
+    if (statusAtual !== statusCorreto && statusAtual !== 'Pago' && statusAtual !== 'Cancelado') {
+      console.log(`🔄 Corrigindo status do título ${titulo.numero_titulo}: ${statusAtual} → ${statusCorreto}`);
+      await base44.entities.Titulo.update(titulo.id, { status: statusCorreto });
+      titulo.status = statusCorreto; // Atualizar localmente também
+    }
+  }
+  
   const interacoes = await base44.entities.Interacao.filter({ sacado_id: sacadoId });
   
   console.log('📊 Total de títulos encontrados:', titulos.length);
