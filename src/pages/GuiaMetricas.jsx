@@ -2,8 +2,6 @@ import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { base44 } from "@/api/base44Client";
 import { 
   BookOpen, 
   TrendingUp, 
@@ -22,35 +20,10 @@ import {
   Zap,
   Clock,
   Brain,
-  Award,
-  Download
+  Award
 } from "lucide-react";
 
 export default function GuiaMetricas() {
-  const [downloadingPDF, setDownloadingPDF] = React.useState(false);
-
-  const handleDownloadMidiaKit = async () => {
-    try {
-      setDownloadingPDF(true);
-      const response = await base44.functions.invoke('gerarMidiaKitPDF');
-      
-      const blob = new Blob([response.data], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'Synapse-Credit-Midia-Kit.pdf';
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      a.remove();
-    } catch (error) {
-      console.error('Erro ao baixar mídia kit:', error);
-      alert('Erro ao gerar PDF. Tente novamente.');
-    } finally {
-      setDownloadingPDF(false);
-    }
-  };
-
   return (
     <div className="p-6 md:p-8 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
       <div className="max-w-6xl mx-auto space-y-8">
@@ -66,16 +39,6 @@ export default function GuiaMetricas() {
             <p className="text-lg text-slate-600 mt-2">
               Domine o Synapse Credit: Métricas, Conceitos e Treinamento Completo
             </p>
-          </div>
-          <div className="flex justify-center">
-            <Button
-              onClick={handleDownloadMidiaKit}
-              disabled={downloadingPDF}
-              className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white"
-            >
-              <Download className="w-4 h-4 mr-2" />
-              {downloadingPDF ? 'Gerando PDF...' : 'Baixar Mídia Kit (PDF)'}
-            </Button>
           </div>
         </div>
 
