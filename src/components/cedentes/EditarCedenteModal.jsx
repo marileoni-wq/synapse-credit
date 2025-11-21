@@ -23,7 +23,7 @@ import InputCNPJ from "@/components/ui/InputCNPJ";
 import InputValor from "@/components/ui/InputValor";
 import { formatarTelefone } from "@/components/utils/formatters";
 
-export default function EditarCedenteModal({ cedente, open, onClose }) {
+export default function EditarCedenteModal({ cedente, onClose, onSuccess }) {
   const queryClient = useQueryClient();
   const [nome, setNome] = useState(cedente?.nome || '');
   const [documento, setDocumento] = useState(cedente?.documento || '');
@@ -39,7 +39,9 @@ export default function EditarCedenteModal({ cedente, open, onClose }) {
     mutationFn: (data) => base44.entities.Cedente.update(cedente.id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+      queryClient.invalidateQueries({ queryKey: ['cedente', cedente.id] });
       toast.success('Cedente atualizado com sucesso!');
+      if (onSuccess) onSuccess();
       onClose();
     },
     onError: () => {
@@ -73,7 +75,7 @@ export default function EditarCedenteModal({ cedente, open, onClose }) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
+    <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Editar Cedente: {cedente?.nome}</DialogTitle>

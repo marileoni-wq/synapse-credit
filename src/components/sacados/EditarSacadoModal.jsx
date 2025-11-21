@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import InputCNPJ from "@/components/ui/InputCNPJ";
 
-export default function EditarSacadoModal({ sacado, open, onClose }) {
+export default function EditarSacadoModal({ sacado, onClose, onSuccess }) {
   const queryClient = useQueryClient();
   
   const [nome, setNome] = useState(sacado?.nome || '');
@@ -31,6 +31,7 @@ export default function EditarSacadoModal({ sacado, open, onClose }) {
       queryClient.invalidateQueries({ queryKey: ['sacado'] });
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
       toast.success('Sacado atualizado com sucesso!');
+      if (onSuccess) onSuccess();
       onClose();
     },
     onError: () => {
@@ -62,7 +63,7 @@ export default function EditarSacadoModal({ sacado, open, onClose }) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
+    <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Editar Informações do Sacado</DialogTitle>

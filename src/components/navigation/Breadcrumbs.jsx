@@ -15,7 +15,7 @@ export default function Breadcrumbs({ items }) {
       </Link>
       
       {items.map((item, index) => (
-        <React.Fragment key={index}>
+        <React.Fragment key={`breadcrumb-${index}`}>
           <ChevronRight className="w-4 h-4 text-slate-400" />
           {item.url && index < items.length - 1 ? (
             <Link 
