@@ -28,7 +28,7 @@ import {
 import { recalcularValoresAberto } from "@/components/utils/recalcularValorAberto";
 import { recalcularHealthSacados } from "@/components/utils/healthCalculator";
 import { formatarValor } from "@/components/utils/formatters";
-import { excluirSacadoComConsistencia, recalcularSacadosCriticos } from "@/components/utils/consistenciaDados";
+import { excluirSacadoComConsistencia, recalcularSacadosCriticos, recalcularMetricasSacado } from "@/components/utils/consistenciaDados";
 import { toast } from "sonner";
 
 const healthColors = {
@@ -104,7 +104,7 @@ export default function Sacados() {
   const excluirSacadoMutation = useMutation({
     mutationFn: async (sacado) => {
       await excluirSacadoComConsistencia(sacado, titulos, cedentes);
-      
+
       if (sacado.cedente_id) {
         await recalcularSacadosCriticos(sacado.cedente_id);
       }
@@ -118,6 +118,22 @@ export default function Sacados() {
     onError: (error) => {
       toast.error(error.message || 'Erro ao excluir sacado');
       setSacadoExcluindo(null);
+    },
+  });
+
+  const sincronizarHealthMutation = useMutation({
+    mutationFn: async () => {
+      for (const sacado of sacadosRaw) {
+        await recalcularMetricasSacado(sacado.id);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sacados'] });
+      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+      toast.success('Health dos sacados sincronizado!');
+    },
+    onError: (error) => {
+      toast.error('Erro ao sincronizar health');
     },
   });
 
@@ -140,14 +156,23 @@ export default function Sacados() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50">
       <div className="p-6 md:p-8">
         <div className="max-w-7xl mx-auto space-y-8">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-purple-700 flex items-center justify-center shadow-xl shadow-purple-500/20">
-              <Users className="w-7 h-7 text-white" />
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-purple-700 flex items-center justify-center shadow-xl shadow-purple-500/20">
+                <Users className="w-7 h-7 text-white" />
+              </div>
+              <div>
+                <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Sacados</h1>
+                <p className="text-slate-600 mt-1">Monitoramento de devedores da carteira</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Sacados</h1>
-              <p className="text-slate-600 mt-1">Monitoramento de devedores da carteira</p>
-            </div>
+            <Button
+              onClick={() => sincronizarHealthMutation.mutate()}
+              disabled={sincronizarHealthMutation.isPending}
+              className="bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white"
+            >
+              {sincronizarHealthMutation.isPending ? 'Sincronizando...' : 'Sincronizar Health'}
+            </Button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
