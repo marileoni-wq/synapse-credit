@@ -1,12 +1,12 @@
 import React from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { TrendingUp, Building2, AlertTriangle, DollarSign, Lock, Users, RefreshCw } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { TrendingUp, Building2, AlertTriangle, DollarSign, Lock, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { formatarValor } from "@/components/utils/formatters";
 import { calcularMetricasCedentes, calcularMetricasSacados, calcularMetricasTitulos } from "@/components/utils/metricasUnificadas";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
 
 import EvolucaoTemporal from "../components/dashboard/EvolucaoTemporal";
 import TopCedentes from "../components/dashboard/TopCedentes";
@@ -16,64 +16,40 @@ import AnalisePreditiva from "../components/dashboard/AnalisePreditiva";
 import InsightsPreditivosIA from "../components/ia/InsightsPreditivosIA";
 
 export default function Dashboard() {
-  const queryClient = useQueryClient();
-  const [isRefreshing, setIsRefreshing] = React.useState(false);
-
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["cedentes"] }),
-      queryClient.invalidateQueries({ queryKey: ["sacados"] }),
-      queryClient.invalidateQueries({ queryKey: ["titulos"] }),
-      queryClient.invalidateQueries({ queryKey: ["parcelas"] }),
-      queryClient.invalidateQueries({ queryKey: ["interacoes"] }),
-      queryClient.invalidateQueries({ queryKey: ["alertas"] }),
-      queryClient.invalidateQueries({ queryKey: ["oportunidades"] }),
-    ]);
-    toast.success("Dashboard atualizado!");
-    setIsRefreshing(false);
-  };
-
-  const { data: cedentes = [], isLoading: loadingCedentes } = useQuery({
+  const { data: cedentes = [], isLoading: loadingCedentes, refetch: refetchCedentes } = useQuery({
     queryKey: ["cedentes"],
     queryFn: () => base44.entities.Cedente.list(),
-    refetchInterval: 5000,
+    refetchInterval: 10000,
   });
 
-  const { data: sacados = [] } = useQuery({
+  const { data: sacados = [], refetch: refetchSacados } = useQuery({
     queryKey: ["sacados"],
     queryFn: () => base44.entities.Sacado.list(),
-    refetchInterval: 5000,
+    refetchInterval: 10000,
   });
 
-  const { data: alertas = [] } = useQuery({
+  const { data: alertas = [], refetch: refetchAlertas } = useQuery({
     queryKey: ["alertas"],
     queryFn: () => base44.entities.Alerta.filter({ status: "Novo" }),
-    refetchInterval: 5000,
+    refetchInterval: 10000,
   });
 
-  const { data: interacoes = [] } = useQuery({
+  const { data: interacoes = [], refetch: refetchInteracoes } = useQuery({
     queryKey: ["interacoes"],
     queryFn: () => base44.entities.Interacao.list("-created_date"),
-    refetchInterval: 5000,
+    refetchInterval: 10000,
   });
 
-  const { data: titulos = [] } = useQuery({
+  const { data: titulos = [], refetch: refetchTitulos } = useQuery({
     queryKey: ["titulos"],
     queryFn: () => base44.entities.Titulo.list("-data_vencimento"),
-    refetchInterval: 5000,
+    refetchInterval: 10000,
   });
 
-  const { data: parcelas = [] } = useQuery({
+  const { data: parcelas = [], refetch: refetchParcelas } = useQuery({
     queryKey: ["parcelas"],
     queryFn: () => base44.entities.Parcela.list(),
-    refetchInterval: 5000,
-  });
-
-  const { data: oportunidades = [] } = useQuery({
-    queryKey: ["oportunidades"],
-    queryFn: () => base44.entities.Oportunidade.list(),
-    refetchInterval: 5000,
+    refetchInterval: 10000,
   });
 
   const metricasCedentes = React.useMemo(
@@ -206,21 +182,10 @@ export default function Dashboard() {
     return { scoreRisco, tendencia };
   }, [interacoes]);
 
-  const cedentesComTitulosAberto = React.useMemo(() => {
-    const cedentesComAberto = new Set();
-    titulos.forEach(t => {
-      if ((t.status === 'Aberto' || t.status === 'Em Atraso') && t.cedente_id) {
-        cedentesComAberto.add(t.cedente_id);
-      }
-    });
-    return cedentesComAberto;
-  }, [titulos]);
-
   const cedentesRisco = React.useMemo(
     () =>
       metricasCedentes.cedentesEnriquecidos
         .filter(c => {
-          if (!cedentesComTitulosAberto.has(c.id)) return false;
           const isHealthRuim = c.health_cedente === "Crítico" || c.health_cedente === "Atenção";
           
           const sacadosCedente = sacadosPorCedente.get(c.id) ?? [];
@@ -249,7 +214,7 @@ export default function Dashboard() {
           return scoreB - scoreA;
         })
         .slice(0, 5),
-    [metricasCedentes.cedentesEnriquecidos, sacadosPorCedente, titulos, interacoesPorCedente, calcularScoreRisco, cedentesComTitulosAberto]
+    [metricasCedentes.cedentesEnriquecidos, sacadosPorCedente, titulos, interacoesPorCedente, calcularScoreRisco]
   );
 
   const cedentesExpansao = React.useMemo(
@@ -259,7 +224,6 @@ export default function Dashboard() {
       return metricasCedentes.cedentesEnriquecidos
         .filter((c) => {
           if (riscoIds.has(c.id)) return false;
-          if (!cedentesComTitulosAberto.has(c.id)) return false;
 
           const atrito = c.media_indice_atrito ?? 0;
           const valorAberto = c.valor_em_aberto ?? 0;
@@ -276,7 +240,7 @@ export default function Dashboard() {
         .sort((a, b) => (b.valor_em_aberto ?? 0) - (a.valor_em_aberto ?? 0))
         .slice(0, 5);
     },
-    [metricasCedentes.cedentesEnriquecidos, cedentesRisco, cedentesComTitulosAberto]
+    [metricasCedentes.cedentesEnriquecidos, cedentesRisco]
   );
 
   const cedentesPuxarOperacao = React.useMemo(
@@ -294,7 +258,6 @@ export default function Dashboard() {
         .filter((c) => {
           if (riscoIds.has(c.id) || expansaoIds.has(c.id)) return false;
           if (c.status_atividade !== "Ativo") return false;
-          if (!cedentesComTitulosAberto.has(c.id)) return false;
 
           if (cedentesComAlertaOportunidade.has(c.id)) {
             return true;
@@ -339,7 +302,7 @@ export default function Dashboard() {
         })
         .slice(0, 5);
     },
-    [metricasCedentes.cedentesEnriquecidos, titulos, sacadosPorCedente, interacoesPorCedente, alertas, cedentesRisco, cedentesExpansao, cedentesComTitulosAberto]
+    [metricasCedentes.cedentesEnriquecidos, titulos, sacadosPorCedente, interacoesPorCedente, alertas, cedentesRisco, cedentesExpansao]
   );
 
   const dadosParaIA = React.useMemo(() => {
@@ -387,7 +350,7 @@ export default function Dashboard() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-cyan-50/20 to-slate-50">
       <div className="p-6 md:p-8">
         <div className="max-w-7xl mx-auto space-y-8">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center shadow-xl shadow-cyan-500/20">
                 <TrendingUp className="w-7 h-7 text-white" />
@@ -400,12 +363,18 @@ export default function Dashboard() {
               </div>
             </div>
             <Button
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              variant="outline"
-              className="gap-2"
+              onClick={() => {
+                refetchCedentes();
+                refetchSacados();
+                refetchAlertas();
+                refetchInteracoes();
+                refetchTitulos();
+                refetchParcelas();
+                toast.success('Dashboard atualizado!');
+              }}
+              className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700"
             >
-              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <TrendingUp className="w-4 h-4 mr-2" />
               Atualizar Agora
             </Button>
           </div>

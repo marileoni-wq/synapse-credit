@@ -5,6 +5,7 @@ import { Building2, TrendingUp, AlertCircle, Zap } from 'lucide-react';
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatarValor } from "@/components/utils/formatters";
 
 const healthColors = {
   'Saudável': 'bg-green-100 text-green-800 border-green-200',
@@ -40,6 +41,12 @@ export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }
     );
   }
 
+  // Filtrar cedentes sem valor em aberto para o tipo "expansao" e "puxar"
+  const cedentesFiltrados = React.useMemo(() => {
+    if (tipo === 'risco') return cedentes;
+    return cedentes.filter(c => (c.valor_em_aberto || 0) > 0);
+  }, [cedentes, tipo]);
+
   return (
     <Card className="bg-white border-slate-200">
       <CardHeader className="border-b border-slate-100 pb-4">
@@ -52,9 +59,9 @@ export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }
         </div>
       </CardHeader>
       <CardContent className="pt-4">
-        {cedentes.length > 0 ? (
+        {cedentesFiltrados.length > 0 ? (
           <div className="space-y-3">
-            {cedentes.map((cedente) => (
+            {cedentesFiltrados.map((cedente) => (
               <Link
                 key={cedente.id}
                 to={`${createPageUrl('DetalhesCedente')}?id=${cedente.id}`}
@@ -77,7 +84,7 @@ export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }
                         <div>
                           <span className="text-slate-500">Valor em aberto:</span>
                           <span className="ml-1 font-medium text-slate-700">
-                            R$ {((cedente.valor_em_aberto || 0) / 1000).toFixed(0)}k
+                            {formatarValor(cedente.valor_em_aberto || 0)}
                           </span>
                         </div>
                         <div>
