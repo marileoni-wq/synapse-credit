@@ -45,7 +45,8 @@ Deno.serve(async (req) => {
         // Verificar se há padrão histórico para este mês
         const dadosHistoricoMes = padraoHistorico.mesesComAtividade.find(m => m.mes === mesNumero);
         
-        if (dadosHistoricoMes && dadosHistoricoMes.valorTotal > 20000) {
+        // Incluir todos os meses com histórico, independente do valor (remover threshold de 20k)
+        if (dadosHistoricoMes && dadosHistoricoMes.valorTotal > 0) {
           proximosPeriodos.push({
             mesAno,
             mes: mesNumero,
