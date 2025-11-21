@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { TrendingUp, Calendar, DollarSign, AlertCircle, Sparkles, ChevronRight, Target, Activity, Crosshair } from "lucide-react";
+import { TrendingUp, Calendar, DollarSign, AlertCircle, Sparkles, ChevronRight, Target, Activity, Crosshair, Brain } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { formatarValor } from "@/components/utils/formatters";
 
 const prioridadeColors = {
@@ -37,6 +44,7 @@ export default function OportunidadesOP() {
   const queryClient = useQueryClient();
   const [selectedCedente, setSelectedCedente] = useState(null);
   const [selectedOportunidade, setSelectedOportunidade] = useState(null);
+  const [showAirviewDialog, setShowAirviewDialog] = useState(true);
 
   const gerarOportunidadesMutation = useMutation({
     mutationFn: () => base44.functions.invoke('gerarOportunidadesComerciais', {}),
@@ -67,8 +75,10 @@ export default function OportunidadesOP() {
   // Calcular dados para os chips da Command Bar
   const commandBarData = useMemo(() => {
     const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
     const data60Dias = new Date();
     data60Dias.setDate(hoje.getDate() + 60);
+    data60Dias.setHours(23, 59, 59, 999);
 
     const cedentesComJanela = new Set();
     let volumePotencial60Dias = 0;
@@ -77,7 +87,8 @@ export default function OportunidadesOP() {
     oportunidades.forEach(op => {
       if (op.mes_inicio) {
         const dataInicio = new Date(op.mes_inicio + 'T00:00:00');
-        if (dataInicio <= data60Dias) {
+        // Só contar oportunidades futuras (>= hoje) e dentro dos 60 dias
+        if (dataInicio >= hoje && dataInicio <= data60Dias) {
           cedentesComJanela.add(op.cedente_id);
           volumePotencial60Dias += op.valor_potencial || 0;
         }
@@ -240,6 +251,37 @@ export default function OportunidadesOP() {
 
   return (
     <div className="min-h-screen bg-[#05070B]">
+      {/* Airview Dialog */}
+      <Dialog open={showAirviewDialog} onOpenChange={setShowAirviewDialog}>
+        <DialogContent className="bg-black border-2 border-orange-500 max-w-md">
+          <DialogHeader>
+            <div className="flex flex-col items-center justify-center gap-4 py-6">
+              <div className="w-20 h-20 bg-gradient-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center shadow-2xl">
+                <Brain className="w-10 h-10 text-white" />
+              </div>
+              <DialogTitle className="text-2xl font-bold text-white text-center">
+                Ativar Airview da carteira?
+              </DialogTitle>
+            </div>
+          </DialogHeader>
+          <div className="flex justify-center gap-3 pb-4">
+            <Button
+              onClick={() => setShowAirviewDialog(false)}
+              className="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-black font-bold px-8"
+            >
+              Ativar
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setShowAirviewDialog(false)}
+              className="border-slate-600 text-slate-300 hover:bg-slate-800"
+            >
+              Cancelar
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Command Bar */}
       <div className="bg-[#0B0F16] border-b border-slate-800 px-6 py-5">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-8">
