@@ -1,7 +1,6 @@
 import React from 'react';
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import { AlertTriangle, TrendingUp, Eye, AlertCircle, RotateCcw, Bell } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -57,71 +56,61 @@ const statusColors = {
   'Arquivado': 'bg-slate-100 text-slate-800 border-slate-200',
 };
 
-export default function AlertCard({ alerta, onClick, isSelected, onSelect, showCheckbox }) {
+export default function AlertCard({ alerta, onClick }) {
   const config = tipoConfig[alerta.tipo] || tipoConfig['Atenção Operacional'];
   const Icon = config.icon;
 
   return (
     <Card
-      className={`p-5 bg-white border-slate-200 hover:shadow-lg hover:border-slate-300 transition-all duration-200 ${
-        isSelected ? 'ring-2 ring-blue-500 border-blue-500' : ''
-      }`}
+      onClick={onClick}
+      className="p-5 bg-white border-slate-200 hover:shadow-lg hover:border-slate-300 transition-all duration-200 cursor-pointer"
     >
       <div className="flex items-start gap-4">
-        {showCheckbox && (
-          <Checkbox
-            checked={isSelected}
-            onCheckedChange={(checked) => onSelect(alerta.id, checked)}
-            className="mt-1"
-            onClick={(e) => e.stopPropagation()}
-          />
-        )}
+        {/* Ícone */}
+        <div className={`p-3 rounded-xl ${config.bgClass} border ${config.borderClass} flex-shrink-0`}>
+          <Icon className={`w-5 h-5 ${config.textClass}`} />
+        </div>
 
-        <div 
-          className="flex items-start gap-4 flex-1 cursor-pointer"
-          onClick={onClick}
-        >
-          <div className={`p-3 rounded-xl ${config.bgClass} border ${config.borderClass} flex-shrink-0`}>
-            <Icon className={`w-5 h-5 ${config.textClass}`} />
-          </div>
-
-          <div className="flex-1 min-w-0 space-y-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <Badge className={`${prioridadeColors[alerta.prioridade]} border text-xs`}>
-                    {alerta.prioridade}
-                  </Badge>
-                  <Badge variant="outline" className="text-xs">
-                    {alerta.tipo}
-                  </Badge>
-                  <Badge className={`${statusColors[alerta.status]} border text-xs`}>
-                    {alerta.status}
-                  </Badge>
-                </div>
-                <h3 className="font-bold text-slate-900 text-lg truncate">{alerta.cedente_nome}</h3>
-                {alerta.sacado_nome && (
-                  <p className="text-sm text-slate-500 truncate">Sacado: {alerta.sacado_nome}</p>
-                )}
-              </div>
-              <p className="text-xs text-slate-400 flex-shrink-0">
-                {format(new Date(alerta.created_date), "dd/MM/yyyy", { locale: ptBR })}
-              </p>
-            </div>
-
-            <p className="text-sm text-slate-700 leading-relaxed line-clamp-2">
-              {alerta.descricao}
-            </p>
-
-            <div className="bg-slate-50 rounded-lg p-3 border border-slate-200">
-              <p className="text-xs text-slate-500 mb-1 font-medium">Ação Recomendada:</p>
-              <p className="text-sm text-slate-700 font-medium">{alerta.acao_sugerida}</p>
-              {alerta.tipo_contato_sugerido && (
-                <Badge variant="outline" className="mt-2 text-xs">
-                  {alerta.tipo_contato_sugerido}
+        {/* Conteúdo */}
+        <div className="flex-1 min-w-0 space-y-3">
+          {/* Header */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
+                <Badge className={`${prioridadeColors[alerta.prioridade]} border text-xs`}>
+                  {alerta.prioridade}
                 </Badge>
+                <Badge variant="outline" className="text-xs">
+                  {alerta.tipo}
+                </Badge>
+                <Badge className={`${statusColors[alerta.status]} border text-xs`}>
+                  {alerta.status}
+                </Badge>
+              </div>
+              <h3 className="font-bold text-slate-900 text-lg truncate">{alerta.cedente_nome}</h3>
+              {alerta.sacado_nome && (
+                <p className="text-sm text-slate-500 truncate">Sacado: {alerta.sacado_nome}</p>
               )}
             </div>
+            <p className="text-xs text-slate-400 flex-shrink-0">
+              {format(new Date(alerta.created_date), "dd/MM/yyyy", { locale: ptBR })}
+            </p>
+          </div>
+
+          {/* Descrição */}
+          <p className="text-sm text-slate-700 leading-relaxed line-clamp-2">
+            {alerta.descricao}
+          </p>
+
+          {/* Ação sugerida */}
+          <div className="bg-slate-50 rounded-lg p-3 border border-slate-200">
+            <p className="text-xs text-slate-500 mb-1 font-medium">Ação Recomendada:</p>
+            <p className="text-sm text-slate-700 font-medium">{alerta.acao_sugerida}</p>
+            {alerta.tipo_contato_sugerido && (
+              <Badge variant="outline" className="mt-2 text-xs">
+                {alerta.tipo_contato_sugerido}
+              </Badge>
+            )}
           </div>
         </div>
       </div>

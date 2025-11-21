@@ -458,6 +458,14 @@ export default function DetalhesSacado() {
 
         <CardDadosSerasa tipoEntidade="Sacado" entidadeId={sacadoId} />
 
+        {/* Análise de Crédito Externa */}
+        {sacado.documento && (
+          <CardAnaliseCredito 
+            documento={sacado.documento} 
+            entidadeNome={sacado.nome} 
+          />
+        )}
+
         <GerenciadorArquivos 
           tipoEntidade="Sacado" 
           entidadeId={sacadoId} 

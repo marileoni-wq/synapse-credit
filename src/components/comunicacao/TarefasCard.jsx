@@ -46,6 +46,17 @@ const statusColors = {
   'Cancelada': 'bg-red-100 text-red-700',
 };
 
+const formatarDataSegura = (data) => {
+  if (!data) return '';
+  try {
+    const dataObj = new Date(data + 'T00:00:00');
+    if (isNaN(dataObj.getTime())) return '';
+    return format(dataObj, 'dd/MM/yyyy', { locale: ptBR });
+  } catch {
+    return '';
+  }
+};
+
 export default function TarefasCard({ tipoEntidade, entidadeId, entidadeNome }) {
   const queryClient = useQueryClient();
   const [showDialog, setShowDialog] = useState(false);
@@ -60,26 +71,28 @@ export default function TarefasCard({ tipoEntidade, entidadeId, entidadeNome }) 
 
   const { data: user } = useQuery({
     queryKey: ['user'],
-    queryFn: () => base44.auth.me(),
+    queryFn: async () => await base44.auth.me(),
   });
 
   const { data: usuarios = [] } = useQuery({
     queryKey: ['usuarios'],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: async () => await base44.entities.User.list(),
   });
 
-  const { data: tarefas = [] } = useQuery({
+  const { data: tarefas = [], isLoading } = useQuery({
     queryKey: ['tarefas', tipoEntidade, entidadeId],
-    queryFn: () => 
-      base44.entities.Tarefa.filter(
+    queryFn: async () => {
+      const result = await base44.entities.Tarefa.filter(
         { tipo_entidade: tipoEntidade, entidade_id: entidadeId },
         '-created_date'
-      ),
+      );
+      return result || [];
+    },
     enabled: !!entidadeId,
   });
 
   const criarTarefaMutation = useMutation({
-    mutationFn: (data) => base44.entities.Tarefa.create(data),
+    mutationFn: async (data) => await base44.entities.Tarefa.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tarefas'] });
       toast.success('Tarefa criada com sucesso!');
@@ -97,7 +110,7 @@ export default function TarefasCard({ tipoEntidade, entidadeId, entidadeNome }) 
   });
 
   const atualizarTarefaMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Tarefa.update(id, data),
+    mutationFn: async ({ id, data }) => await base44.entities.Tarefa.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tarefas'] });
       toast.success('Tarefa atualizada!');
@@ -134,6 +147,16 @@ export default function TarefasCard({ tipoEntidade, entidadeId, entidadeNome }) 
 
   const tarefasPendentes = tarefas.filter(t => t.status !== 'Concluída' && t.status !== 'Cancelada');
   const tarefasConcluidas = tarefas.filter(t => t.status === 'Concluída');
+
+  if (isLoading) {
+    return (
+      <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+        <CardContent className="p-6">
+          <p className="text-slate-400 text-center">Carregando tarefas...</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
@@ -192,7 +215,7 @@ export default function TarefasCard({ tipoEntidade, entidadeId, entidadeNome }) 
                           {tarefa.data_vencimento && (
                             <div className="flex items-center gap-1">
                               <Calendar className="w-3 h-3" />
-                              {format(new Date(tarefa.data_vencimento), 'dd/MM/yyyy', { locale: ptBR })}
+                              {formatarDataSegura(tarefa.data_vencimento)}
                             </div>
                           )}
                           {tarefa.setor && (
@@ -234,7 +257,7 @@ export default function TarefasCard({ tipoEntidade, entidadeId, entidadeNome }) 
                           {tarefa.data_conclusao && (
                             <div className="flex items-center gap-1">
                               <Clock className="w-3 h-3" />
-                              Concluída em {format(new Date(tarefa.data_conclusao), 'dd/MM/yyyy', { locale: ptBR })}
+                              Concluída em {formatarDataSegura(tarefa.data_conclusao)}
                             </div>
                           )}
                         </div>
