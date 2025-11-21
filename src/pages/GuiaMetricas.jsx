@@ -108,20 +108,41 @@ export default function GuiaMetricas() {
 
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                 <h4 className="font-bold text-blue-900 mb-2">Lógica de Classificação de Health:</h4>
-                <p className="text-sm text-blue-800 leading-relaxed mb-2">
-                  <strong>REGRA ABSOLUTA:</strong> Se <code>limite_bloqueado = true</code> OU <code>% limite utilizado ≥ 100%</code>, 
-                  o cedente é automaticamente classificado como <strong>Crítico</strong>, independente de outras métricas.
-                </p>
-                <p className="text-sm text-blue-800 leading-relaxed">
-                  Caso contrário, o sistema atribui pontos de risco com base em: 
-                  Índice de Atrito (peso alto), % Sacados Críticos (peso muito alto), 
-                  Impacto dos Sacados Críticos no Valor em Aberto (peso alto),
-                  Ratio de Conflitos (peso médio), % Títulos Problemáticos (peso médio), 
-                  Utilização de Limite (peso aumentado), Arquétipo e Status de Atividade (ajustes finos). 
-                  Um cedente é classificado como <strong>Crítico</strong> se acumular ≥5 pontos críticos ou ≥3 pontos críticos + ≥2 de atenção, 
-                  como <strong>Atenção</strong> se tiver ≥2 pontos de atenção ou ≥1 ponto crítico, 
-                  e como <strong>Saudável</strong> nos demais casos.
-                </p>
+                
+                <div className="space-y-3">
+                  <div className="bg-red-100 border border-red-300 rounded p-3">
+                    <p className="text-sm text-red-900 font-bold mb-1">🚨 REGRA ABSOLUTA #1: TÍTULO EM ATRASO</p>
+                    <p className="text-sm text-red-800">
+                      Se o cedente possui <strong>qualquer título com status "Em Atraso"</strong>, 
+                      ele é <strong>IMEDIATAMENTE classificado como CRÍTICO</strong>, independente de todas as outras métricas. 
+                      O limite do cedente é bloqueado automaticamente.
+                    </p>
+                  </div>
+
+                  <div className="bg-red-100 border border-red-300 rounded p-3">
+                    <p className="text-sm text-red-900 font-bold mb-1">🚨 REGRA ABSOLUTA #2: SACADO CRÍTICO</p>
+                    <p className="text-sm text-red-800">
+                      Se o cedente possui <strong>qualquer sacado classificado como "Crítico"</strong> 
+                      (incluindo sacados com títulos em atraso), 
+                      o cedente também é <strong>IMEDIATAMENTE classificado como CRÍTICO</strong>.
+                    </p>
+                  </div>
+
+                  <div className="bg-amber-100 border border-amber-300 rounded p-3">
+                    <p className="text-sm text-amber-900 font-bold mb-1">REGRA ABSOLUTA #3: LIMITE BLOQUEADO</p>
+                    <p className="text-sm text-amber-800">
+                      Se <code>limite_bloqueado = true</code> OU <code>% limite utilizado ≥ 100%</code>, 
+                      o cedente é automaticamente <strong>Crítico</strong>.
+                    </p>
+                  </div>
+
+                  <p className="text-sm text-blue-800 leading-relaxed">
+                    <strong>Demais casos:</strong> O sistema avalia múltiplos indicadores como 
+                    Índice de Atrito, % Sacados em Atenção, Conflitos, Títulos Problemáticos, 
+                    Utilização de Limite, Arquétipo e Status de Atividade. 
+                    A classificação final depende do acúmulo de pontos de risco em cada categoria.
+                  </p>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -157,24 +178,39 @@ export default function GuiaMetricas() {
 
               <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
                 <h4 className="font-bold text-purple-900 mb-2">Lógica de Classificação de Health do Sacado:</h4>
-                <p className="text-sm text-purple-800 leading-relaxed mb-2">
-                  <strong>REGRA ABSOLUTA:</strong> Se o sacado possui <strong>mais de 2 interações críticas</strong> 
-                  (qualquer área, qualquer período), é automaticamente classificado como <strong>Crítico</strong>.
-                </p>
-                <p className="text-sm text-purple-800 leading-relaxed">
-                  Caso contrário, o sistema avalia: Índice de Atrito (peso alto), % Títulos Problemáticos (peso alto), 
-                  % Conflituosos (peso alto), Interações Críticas Recentes (últimos 30 dias, peso muito alto), 
-                  Interações Positivas (reduz risco), % Títulos Atrasados, Engajamento, Interações por Título e % Dúvidas. 
-                  Acumulando ≥5 pontos críticos ou ≥3 críticos + ≥3 atenção = <strong>Crítico</strong>. 
-                  ≥3 pontos atenção ou ≥2 críticos + ≥1 atenção = <strong>Atenção</strong>. Demais casos = <strong>Saudável</strong>.
-                </p>
+                
+                <div className="space-y-3">
+                  <div className="bg-red-100 border border-red-300 rounded p-3">
+                    <p className="text-sm text-red-900 font-bold mb-1">🚨 REGRA ABSOLUTA #1: TÍTULO EM ATRASO</p>
+                    <p className="text-sm text-red-800">
+                      Se o sacado possui <strong>qualquer título com status "Em Atraso"</strong>, 
+                      ele é <strong>IMEDIATAMENTE classificado como CRÍTICO</strong>, independente de todas as outras métricas.
+                      Esta é a prioridade máxima do sistema.
+                    </p>
+                  </div>
+
+                  <div className="bg-amber-100 border border-amber-300 rounded p-3">
+                    <p className="text-sm text-amber-900 font-bold mb-1">REGRA ABSOLUTA #2: INTERAÇÕES CRÍTICAS</p>
+                    <p className="text-sm text-amber-800">
+                      Se o sacado possui <strong>mais de 2 interações críticas</strong> 
+                      (qualquer área, qualquer período), é automaticamente classificado como <strong>Crítico</strong>.
+                    </p>
+                  </div>
+
+                  <p className="text-sm text-purple-800 leading-relaxed">
+                    <strong>Demais casos:</strong> O sistema avalia Índice de Atrito, % Títulos Problemáticos, 
+                    % Conflituosos, Interações Críticas Recentes, Interações Positivas, 
+                    Engajamento, Interações por Título e % Dúvidas. 
+                    A classificação final depende do acúmulo de pontos de risco.
+                  </p>
+                </div>
               </div>
 
               <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
                 <p className="text-sm text-amber-800">
-                  <strong>Impacto no Cedente:</strong> Sacados críticos elevam diretamente o percentual de sacados críticos do cedente, 
-                  aumentando seu risco e podendo impactar seu health. O sistema considera tanto a quantidade quanto o valor em aberto 
-                  dos sacados críticos para avaliar o impacto no cedente.
+                  <strong>⚠️ Impacto Crítico no Cedente:</strong> Se <strong>qualquer sacado</strong> é classificado como Crítico 
+                  (incluindo por título em atraso), o <strong>cedente também é IMEDIATAMENTE classificado como CRÍTICO</strong>, 
+                  e o limite é bloqueado automaticamente. Não há exceções a esta regra.
                 </p>
               </div>
             </CardContent>
@@ -213,9 +249,15 @@ export default function GuiaMetricas() {
                   <strong>Títulos a Vencer (próximos 5 dias):</strong> Alertas automáticos são gerados para ações preventivas de cobrança 
                   quando títulos estão próximos do vencimento.
                 </p>
+                <div className="bg-red-100 border border-red-300 rounded p-2">
+                  <p className="text-sm text-red-900 font-bold">
+                    🚨 IMPACTO CRÍTICO: Títulos com status "Em Atraso" tornam sacado e cedente CRÍTICOS imediatamente, 
+                    bloqueando o limite do cedente de forma automática.
+                  </p>
+                </div>
                 <p className="text-sm text-green-800">
-                  <strong>Impacto:</strong> Títulos atrasados e com conflitos alimentam métricas de atrito e health dos sacados e cedentes. 
-                  O sistema recalcula automaticamente os valores em aberto ao mudar o status de um título.
+                  <strong>Impacto Geral:</strong> Títulos com conflitos e flags problemáticas alimentam métricas de atrito. 
+                  O sistema recalcula automaticamente valores em aberto e health ao mudar o status de um título.
                 </p>
               </div>
             </CardContent>
@@ -379,8 +421,9 @@ export default function GuiaMetricas() {
                     Sacado Crítico
                   </h4>
                   <p className="text-sm text-slate-700 pl-7">
-                    Sacado com &gt;2 interações críticas (regra absoluta) OU alto índice de atrito + 
-                    títulos problemáticos acima de 60% + histórico recorrente de conflitos.
+                    <strong>Prioridade #1:</strong> Sacado com qualquer título em atraso. 
+                    <strong>Prioridade #2:</strong> &gt;2 interações críticas. 
+                    <strong>Demais casos:</strong> Alto índice de atrito + títulos problemáticos + conflitos recorrentes.
                   </p>
                 </div>
 
@@ -390,8 +433,9 @@ export default function GuiaMetricas() {
                     Limite Bloqueado
                   </h4>
                   <p className="text-sm text-slate-700 pl-7">
-                    Flag crítica que força cedente para status "Crítico". Ativada automaticamente quando 
-                    limite atinge 100% de utilização ou manualmente por decisão de crédito/risco.
+                    Flag crítica que força cedente para status "Crítico". 
+                    <strong>Ativação automática:</strong> quando o cedente ou qualquer sacado tem título em atraso, 
+                    quando limite atinge 100% de utilização, ou manualmente por decisão de crédito/risco.
                   </p>
                 </div>
 
@@ -569,11 +613,12 @@ export default function GuiaMetricas() {
                     <span className="text-green-600 font-bold text-lg">3</span>
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-900">Cálculo de Métricas</h4>
+                    <h4 className="font-bold text-slate-900">Cálculo de Métricas e Health</h4>
                     <p className="text-sm text-slate-700">
-                      Health dos sacados é calculado primeiro (independente, com regra de &gt;2 interações críticas). 
-                      Health dos cedentes é calculado depois, considerando % sacados críticos e suas próprias métricas. 
-                      Limite bloqueado automático quando utilização ≥100%.
+                      <strong>Prioridade #1:</strong> Títulos em atraso tornam sacado → CRÍTICO imediatamente. 
+                      <strong>Prioridade #2:</strong> Sacado crítico torna cedente → CRÍTICO e bloqueia limite. 
+                      <strong>Prioridade #3:</strong> Cedente com título em atraso → CRÍTICO e limite bloqueado. 
+                      <strong>Demais casos:</strong> Avaliação por múltiplos indicadores e pontos de risco acumulados.
                     </p>
                   </div>
                 </div>
