@@ -287,11 +287,6 @@ export default function OportunidadesOP() {
         </div>
       </div>
 
-      {/* Modelo técnico */}
-      <div className="absolute top-20 right-6 text-xs text-slate-500 font-mono">
-        Modelo IA: OP v1.3 – atualizado às {new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · base: Títulos + NF XML (últimos 12 meses)
-      </div>
-
       <div className="p-6">
         <div className="max-w-7xl mx-auto space-y-6">
           {/* Mapa de Guerra + Painel Tático */}
