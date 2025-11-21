@@ -110,7 +110,7 @@ const navigationItems = [
   {
     title: "War Room",
     url: createPageUrl("OportunidadesOP"),
-    icon: TrendingUp,
+    icon: Target,
     key: "OportunidadesOP",
   },
   {

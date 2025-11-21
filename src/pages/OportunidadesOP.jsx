@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { TrendingUp, Calendar, DollarSign, AlertCircle, Sparkles, ChevronRight, Target, Activity } from "lucide-react";
+import { TrendingUp, Calendar, DollarSign, AlertCircle, Sparkles, ChevronRight, Target, Activity, Crosshair } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -99,6 +99,7 @@ export default function OportunidadesOP() {
   // Preparar dados do heatmap (Mapa temporal)
   const heatmapData = useMemo(() => {
     const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
     const proximos6Meses = Array.from({ length: 6 }, (_, i) => {
       const mes = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
       return {
@@ -108,9 +109,17 @@ export default function OportunidadesOP() {
       };
     });
 
-    // Agregar oportunidades por cedente
+    // Agregar oportunidades por cedente (excluir oportunidades vencidas)
     const cedentesMap = {};
     oportunidades.forEach(op => {
+      // Verificar se a oportunidade não está vencida
+      if (op.mes_inicio) {
+        const mesInicio = new Date(op.mes_inicio + 'T00:00:00');
+        if (mesInicio < hoje) {
+          return; // Pular oportunidades vencidas no heatmap
+        }
+      }
+      
       if (!cedentesMap[op.cedente_id]) {
         cedentesMap[op.cedente_id] = {
           cedente_id: op.cedente_id,
@@ -213,9 +222,14 @@ export default function OportunidadesOP() {
       {/* Command Bar */}
       <div className="bg-[#0B0F16] border-b border-slate-800 px-6 py-6">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-8">
-          <div className="flex-shrink-0">
-            <h1 className="text-3xl font-bold text-slate-100 uppercase tracking-tight">WAR ROOM</h1>
-            <p className="text-sm text-slate-400 mt-2 tracking-wide">Inteligência comercial por Cedente – visão futura da carteira</p>
+          <div className="flex-shrink-0 flex items-center gap-4">
+            <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg flex items-center justify-center shadow-lg">
+              <Crosshair className="w-7 h-7 text-white" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold text-slate-100 uppercase tracking-tight">WAR ROOM</h1>
+              <p className="text-sm text-slate-400 mt-1 tracking-wide">Inteligência comercial por Cedente – visão futura da carteira</p>
+            </div>
           </div>
           <div className="flex items-center gap-4 flex-shrink-0">
             {/* Chips */}
