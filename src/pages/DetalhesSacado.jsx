@@ -29,7 +29,6 @@ import GerenciadorArquivos from "../components/arquivos/GerenciadorArquivos";
 import TarefasCard from "../components/comunicacao/TarefasCard";
 import NotasTimeline from "../components/comunicacao/NotasTimeline";
 import EditarSacadoModal from "../components/sacados/EditarSacadoModal";
-import CardAnaliseCredito from "../components/credito/CardAnaliseCredito";
 import ValorComTooltip from "../components/detalhes/ValorComTooltip";
 import IndicadorCompletude from "../components/detalhes/IndicadorCompletude";
 import BotoesAcaoContextuais from "../components/detalhes/BotoesAcaoContextuais";
@@ -457,14 +456,6 @@ export default function DetalhesSacado() {
         </Card>
 
         <CardDadosSerasa tipoEntidade="Sacado" entidadeId={sacadoId} />
-
-        {/* Análise de Crédito Externa */}
-        {sacado.documento && (
-          <CardAnaliseCredito 
-            documento={sacado.documento} 
-            entidadeNome={sacado.nome} 
-          />
-        )}
 
         <GerenciadorArquivos 
           tipoEntidade="Sacado" 
