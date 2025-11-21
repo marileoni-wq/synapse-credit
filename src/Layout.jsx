@@ -108,7 +108,7 @@ const navigationItems = [
     key: "Titulos",
   },
   {
-    title: "Oportunidades OP",
+    title: "War Room",
     url: createPageUrl("OportunidadesOP"),
     icon: TrendingUp,
     key: "OportunidadesOP",
@@ -258,21 +258,26 @@ export default function Layout({ children, currentPageName }) {
                 <SidebarMenu>
                   {navigationItems.map((item) => {
                     const isActive = location.pathname === item.url || moduloAtivo === item.key;
+                    const isWarRoom = item.key === "OportunidadesOP";
                     return (
                       <SidebarMenuItem key={item.title}>
                         <SidebarMenuButton 
                           asChild 
                           className={`rounded-lg transition-all duration-200 ${
                             isActive 
-                              ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:from-cyan-600 hover:to-blue-700' 
+                              ? isWarRoom
+                                ? 'bg-gradient-to-r from-orange-400 to-orange-500 text-black hover:from-orange-500 hover:to-orange-600 font-semibold'
+                                : 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:from-cyan-600 hover:to-blue-700'
+                              : isWarRoom
+                              ? 'hover:bg-gradient-to-r hover:from-orange-50 hover:to-orange-100 text-slate-700 border border-orange-200'
                               : item.destaque
                               ? 'hover:bg-gradient-to-r hover:from-cyan-50 hover:to-blue-50 text-slate-700 border border-cyan-200'
                               : 'hover:bg-slate-100 text-slate-700'
                           }`}
                         >
                           <Link to={item.url} className="flex items-center gap-3 px-3 py-2.5">
-                            <item.icon className={`w-4 h-4 ${item.destaque && !isActive ? 'text-cyan-600' : ''}`} />
-                            <span className={`font-medium text-sm ${item.destaque && !isActive ? 'font-semibold' : ''}`}>{item.title}</span>
+                            <item.icon className={`w-4 h-4 ${(item.destaque || isWarRoom) && !isActive ? 'text-orange-600' : ''}`} />
+                            <span className={`font-medium text-sm ${(item.destaque || isWarRoom) && !isActive ? 'font-semibold' : ''}`}>{item.title}</span>
                           </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
