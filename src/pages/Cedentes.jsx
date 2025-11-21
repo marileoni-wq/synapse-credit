@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -34,7 +34,7 @@ import {
 import UploadCedentes from "../components/upload/UploadCedentes";
 import EditarCedenteModal from "../components/cedentes/EditarCedenteModal";
 import { toast } from "sonner";
-import { recalcularHealthCedentes } from "@/components/utils/healthCalculator";
+import { recalcularHealthCedentes, recalcularHealthSacados } from "@/components/utils/healthCalculator";
 import { excluirCedenteComConsistencia } from "@/components/utils/consistenciaDados";
 import { formatarValor } from "@/components/utils/formatters";
 
@@ -77,6 +77,19 @@ export default function Cedentes() {
     refetchInterval: 20000,
   });
 
+  // Recalcular health dos sacados primeiro
+  const [sacadosComHealth, setSacadosComHealth] = useState([]);
+
+  useEffect(() => {
+    const updateSacadosHealth = async () => {
+      if (sacados.length > 0) {
+        const healthData = await recalcularHealthSacados(sacados, interacoes, titulos);
+        setSacadosComHealth(healthData);
+      }
+    };
+    updateSacadosHealth();
+  }, [sacados, interacoes, titulos]);
+
   // Recalcular valor em aberto e sacados para cada cedente
   const cedentesComValorAtualizado = React.useMemo(() => {
     return cedentesRaw.map(cedente => {
@@ -90,15 +103,11 @@ export default function Cedentes() {
         : 0;
 
       // Calcular sacados únicos vinculados via títulos
-      const sacadosCedente = sacados.filter(s => s.cedente_id === cedente.id);
+      const sacadosCedente = sacadosComHealth.filter(s => s.cedente_id === cedente.id);
       const quantidadeSacados = sacadosCedente.length;
 
-      // Calcular sacados críticos desse cedente
-      const sacadosCriticos = sacadosCedente.filter(sacado => {
-        const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
-        const interacoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
-        return interacoesCriticas > 2 || sacado.flag_critico || sacado.flag_sacado_critico || sacado.health_sacado === 'Crítico';
-      }).length;
+      // Calcular sacados críticos desse cedente usando o health recalculado
+      const sacadosCriticos = sacadosCedente.filter(sacado => sacado.health_sacado === 'Crítico').length;
 
       return {
         ...cedente,
@@ -108,21 +117,17 @@ export default function Cedentes() {
         sacados_criticos: sacadosCriticos,
       };
     });
-  }, [cedentesRaw, titulos, sacados, interacoes]);
+  }, [cedentesRaw, titulos, sacadosComHealth]);
 
   const cedentes = React.useMemo(() => 
-    recalcularHealthCedentes(cedentesComValorAtualizado, sacados, titulos),
-    [cedentesComValorAtualizado, sacados, titulos]
+    recalcularHealthCedentes(cedentesComValorAtualizado, sacadosComHealth, titulos),
+    [cedentesComValorAtualizado, sacadosComHealth, titulos]
   );
 
-  // Calcular total de sacados críticos considerando a regra de >2 interacoes críticas
+  // Calcular total de sacados críticos usando health recalculado
   const totalSacadosCriticos = React.useMemo(() => {
-    return sacados.filter(sacado => {
-      const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
-      const interacoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
-      return interacoesCriticas > 2 || sacado.flag_critico || sacado.flag_sacado_critico;
-    }).length;
-  }, [sacados, interacoes]);
+    return sacadosComHealth.filter(sacado => sacado.health_sacado === 'Crítico').length;
+  }, [sacadosComHealth]);
 
   const totalSacados = sacados.length;
   const percentualSacadosCriticos = totalSacados > 0 ? (totalSacadosCriticos / totalSacados) * 100 : 0;
