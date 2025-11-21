@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { 
   AlertTriangle, 
@@ -12,12 +12,14 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
+import ModalDesbloquearLimite from "./ModalDesbloquearLimite";
 
 /**
  * Botões de ação contextuais baseados em health, arquétipo e alertas
  * Sugere proativamente o próximo passo mais lógico
  */
 export default function BotoesAcaoContextuais({ entidade, tipo = "Cedente", alertas = [] }) {
+  const [modalDesbloqueioAberto, setModalDesbloqueioAberto] = useState(false);
   const acoesSugeridas = React.useMemo(() => {
     const acoes = [];
 
@@ -105,7 +107,7 @@ export default function BotoesAcaoContextuais({ entidade, tipo = "Cedente", aler
         acoes.unshift({
           label: "Análise de Desbloqueio",
           icon: Shield,
-          url: `${createPageUrl("DetalhesCedente")}?id=${entidade.id}`,
+          action: () => setModalDesbloqueioAberto(true),
           variant: "destructive",
           prioridade: 0
         });
@@ -155,21 +157,50 @@ export default function BotoesAcaoContextuais({ entidade, tipo = "Cedente", aler
   if (acoesSugeridas.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap gap-3">
-      {acoesSugeridas.map((acao, idx) => {
-        const Icon = acao.icon;
-        return (
-          <Link key={idx} to={acao.url}>
-            <Button 
-              variant={acao.variant} 
-              className={`flex items-center gap-2 ${acao.className || ''}`}
-            >
-              <Icon className="w-4 h-4" />
-              {acao.label}
-            </Button>
-          </Link>
-        );
-      })}
-    </div>
+    <>
+      <div className="flex flex-wrap gap-3">
+        {acoesSugeridas.map((acao, idx) => {
+          const Icon = acao.icon;
+          
+          if (acao.action) {
+            // Ação local (modal, etc)
+            return (
+              <Button 
+                key={idx}
+                variant={acao.variant} 
+                className={`flex items-center gap-2 ${acao.className || ''}`}
+                onClick={acao.action}
+              >
+                <Icon className="w-4 h-4" />
+                {acao.label}
+              </Button>
+            );
+          }
+          
+          // Link para outra página
+          return (
+            <Link key={idx} to={acao.url}>
+              <Button 
+                variant={acao.variant} 
+                className={`flex items-center gap-2 ${acao.className || ''}`}
+              >
+                <Icon className="w-4 h-4" />
+                {acao.label}
+              </Button>
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Modal de Desbloqueio de Limite */}
+      {tipo === "Cedente" && modalDesbloqueioAberto && (
+        <ModalDesbloquearLimite
+          cedente={entidade}
+          open={modalDesbloqueioAberto}
+          onClose={() => setModalDesbloqueioAberto(false)}
+          onSuccess={() => window.location.reload()}
+        />
+      )}
+    </>
   );
 }
