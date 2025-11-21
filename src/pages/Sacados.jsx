@@ -81,14 +81,18 @@ export default function Sacados() {
       // Se tem mais de 2 interações críticas, forçar status crítico
       const isCriticoByInteracoes = interacoesCriticas > 2;
       
+      // Verificar se o sacado tem títulos vencidos
+      const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id);
+      const temTitulosVencidos = titulosSacado.some(t => t.status === 'Em Atraso');
+      
       return {
         ...sacado,
         interacoes_criticas_count: interacoesCriticas,
-        is_critico_forcado: isCriticoByInteracoes,
-        flag_critico_real: isCriticoByInteracoes || sacado.flag_critico || sacado.flag_sacado_critico,
+        is_critico_forcado: isCriticoByInteracoes || temTitulosVencidos,
+        flag_critico_real: isCriticoByInteracoes || temTitulosVencidos || sacado.flag_critico || sacado.flag_sacado_critico,
       };
     });
-  }, [sacados, interacoes]);
+  }, [sacados, interacoes, titulos]);
 
   const excluirSacadoMutation = useMutation({
     mutationFn: async (sacado) => {
