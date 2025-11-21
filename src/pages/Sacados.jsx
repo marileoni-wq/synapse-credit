@@ -129,12 +129,12 @@ export default function Sacados() {
       console.log('║  ✅ SINCRONIZAÇÃO CONCLUÍDA                       ║');
       console.log('╚═══════════════════════════════════════════════════╝');
     },
-    onSuccess: async () => {
-      // Forçar refresh completo dos dados
-      await queryClient.refetchQueries({ queryKey: ['sacados'] });
-      await queryClient.refetchQueries({ queryKey: ['cedentes'] });
-      await queryClient.refetchQueries({ queryKey: ['titulos'] });
-      toast.success('Health dos sacados sincronizado! A página foi atualizada.');
+    onSuccess: () => {
+      toast.success('Health sincronizado! Recarregando página...');
+      // Forçar reload completo da página para garantir dados atualizados
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
     },
     onError: (error) => {
       console.error('');
