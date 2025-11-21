@@ -85,12 +85,25 @@ Deno.serve(async (req) => {
         // Analisar padrões do sacado
         const padroesSacado = sacadoPrincipal ? analisarPadroesSacado(sacadoPrincipal, titulos, interacoes) : null;
 
-        // Buscar títulos reais do cedente no período
+        // Buscar títulos reais do cedente no período ESPECÍFICO (mês e ano corretos)
+        const anoProjecao = parseInt(periodo.mesAno.split('-')[0]);
+        const mesProjecao = parseInt(periodo.mesAno.split('-')[1]) - 1; // JavaScript months são 0-indexed
+        
         const titulosNoPeriodo = titulosCedente.filter(t => {
           if (!t.data_vencimento) return false;
           const vencimento = new Date(t.data_vencimento + 'T00:00:00');
           const mesVencimento = vencimento.getMonth();
-          return mesVencimento === periodo.mes;
+          const anoVencimento = vencimento.getFullYear();
+          
+          // Filtrar por mês E ano corretos
+          const mesAnoMatch = mesVencimento === mesProjecao && anoVencimento === anoProjecao;
+          
+          // Se há sacado principal, filtrar também por ele
+          if (sacadoPrincipalId && mesAnoMatch) {
+            return t.sacado_id === sacadoPrincipalId;
+          }
+          
+          return mesAnoMatch;
         });
 
         // Gerar insight FOCADO NO FUTURO com IA
