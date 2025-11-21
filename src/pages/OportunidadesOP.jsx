@@ -147,6 +147,13 @@ export default function OportunidadesOP() {
     const cedente = cedentes.find(c => c.id === selectedCedente);
     const oportunidadesCedente = oportunidades.filter(op => op.cedente_id === selectedCedente);
     
+    // Se há uma oportunidade selecionada, usar ela; senão usar a mais próxima
+    const oportunidadeFoco = selectedOportunidade 
+      ? oportunidades.find(op => op.id === selectedOportunidade)
+      : oportunidadesCedente
+          .filter(op => op.mes_inicio && new Date(op.mes_inicio + 'T00:00:00') <= new Date(new Date().getTime() + 90 * 24 * 60 * 60 * 1000))
+          .sort((a, b) => new Date(a.mes_inicio + 'T00:00:00') - new Date(b.mes_inicio + 'T00:00:00'))[0];
+    
     // Janela de oportunidade (próximos vencimentos)
     const hoje = new Date();
     const oportunidadesProximas = oportunidadesCedente
@@ -166,12 +173,13 @@ export default function OportunidadesOP() {
 
     return {
       cedente,
+      oportunidadeFoco,
       oportunidadesProximas,
       valorTotal,
       sacadoPrincipal: sacadoPrincipal ? sacadoPrincipal[0] : null,
       valorSacadoPrincipal: sacadoPrincipal ? sacadoPrincipal[1] : 0
     };
-  }, [selectedCedente, cedentes, oportunidades]);
+  }, [selectedCedente, selectedOportunidade, cedentes, oportunidades]);
 
   const getHeatmapIntensity = (cedenteId, mesNumero, ano) => {
     const mesKey = `${ano}-${mesNumero}`;
@@ -328,16 +336,23 @@ export default function OportunidadesOP() {
                       <h4 className="text-slate-300 uppercase tracking-wide text-xs font-semibold">Janela de Oportunidade</h4>
                       <div className="space-y-2">
                         {painelTaticoData.oportunidadesProximas.slice(0, 3).map((op, idx) => (
-                          <div key={idx} className="flex items-center justify-between text-sm">
+                          <div 
+                            key={idx} 
+                            className={`flex items-center justify-between text-sm p-2 rounded ${
+                              painelTaticoData.oportunidadeFoco?.id === op.id 
+                                ? 'bg-[#F97316]/20 border border-[#F97316]/50' 
+                                : ''
+                            }`}
+                          >
                             <span className="text-slate-400">{op.periodo_relevante}</span>
                             <span className="text-slate-200 font-medium">{formatarValor(op.valor_potencial)}</span>
                           </div>
                         ))}
                       </div>
-                      {painelTaticoData.oportunidadesProximas.length > 0 && (
+                      {painelTaticoData.oportunidadeFoco && (
                         <p className="text-sm text-[#F97316] font-medium mt-4">
-                          Janela crítica: {painelTaticoData.oportunidadesProximas[0].periodo_relevante} – 
-                          {painelTaticoData.sacadoPrincipal && ` concentração com ${painelTaticoData.sacadoPrincipal}`}
+                          Janela em foco: {painelTaticoData.oportunidadeFoco.periodo_relevante}
+                          {painelTaticoData.oportunidadeFoco.sacado_nome && ` – com ${painelTaticoData.oportunidadeFoco.sacado_nome}`}
                         </p>
                       )}
                     </div>
@@ -346,7 +361,7 @@ export default function OportunidadesOP() {
                     <div className="space-y-3">
                       <h4 className="text-slate-300 uppercase tracking-wide text-xs font-semibold">Ação Sugerida</h4>
                       <p className="text-slate-100 font-semibold leading-relaxed text-sm">
-                        {painelTaticoData.oportunidadesProximas[0]?.timing_abordagem || 
+                        {painelTaticoData.oportunidadeFoco?.timing_abordagem || 
                          'Agendar contato com o cedente para discutir próximas operações.'}
                       </p>
                     </div>
@@ -354,22 +369,29 @@ export default function OportunidadesOP() {
                     {/* Base de Dados */}
                     <div className="space-y-3">
                       <h4 className="text-slate-300 uppercase tracking-wide text-xs font-semibold">Por que esta ação</h4>
-                      <ul className="space-y-2 text-sm text-slate-300">
-                        <li className="flex items-start gap-2">
-                          <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
-                          <span>{formatarValor(painelTaticoData.valorTotal)} em oportunidades totais</span>
-                        </li>
-                        {painelTaticoData.sacadoPrincipal && (
+                      {painelTaticoData.oportunidadeFoco ? (
+                        <div className="text-sm text-slate-300 leading-relaxed">
+                          {painelTaticoData.oportunidadeFoco.justificativa || 
+                           `Oportunidade identificada para ${painelTaticoData.oportunidadeFoco.periodo_relevante} com valor potencial de ${formatarValor(painelTaticoData.oportunidadeFoco.valor_potencial)}.`}
+                        </div>
+                      ) : (
+                        <ul className="space-y-2 text-sm text-slate-300">
                           <li className="flex items-start gap-2">
                             <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
-                            <span>{painelTaticoData.sacadoPrincipal} representa {formatarValor(painelTaticoData.valorSacadoPrincipal)}</span>
+                            <span>{formatarValor(painelTaticoData.valorTotal)} em oportunidades totais</span>
                           </li>
-                        )}
-                        <li className="flex items-start gap-2">
-                          <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
-                          <span>{painelTaticoData.oportunidadesProximas.length} janelas identificadas nos próximos 90 dias</span>
-                        </li>
-                      </ul>
+                          {painelTaticoData.sacadoPrincipal && (
+                            <li className="flex items-start gap-2">
+                              <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
+                              <span>{painelTaticoData.sacadoPrincipal} representa {formatarValor(painelTaticoData.valorSacadoPrincipal)}</span>
+                            </li>
+                          )}
+                          <li className="flex items-start gap-2">
+                            <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
+                            <span>{painelTaticoData.oportunidadesProximas.length} janelas identificadas nos próximos 90 dias</span>
+                          </li>
+                        </ul>
+                      )}
                     </div>
                   </div>
                 </CardContent>
