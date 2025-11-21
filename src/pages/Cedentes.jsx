@@ -77,12 +77,12 @@ export default function Cedentes() {
     refetchInterval: 20000,
   });
 
-  // Recalcular health dos sacados primeiro
+  // Recalcular health dos sacados primeiro (com títulos para detectar atrasos)
   const [sacadosComHealth, setSacadosComHealth] = useState([]);
 
   useEffect(() => {
     const updateSacadosHealth = async () => {
-      if (sacados.length > 0) {
+      if (sacados.length > 0 && titulos.length >= 0) {
         const healthData = await recalcularHealthSacados(sacados, interacoes, titulos);
         setSacadosComHealth(healthData);
       }
