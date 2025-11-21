@@ -156,17 +156,38 @@ export default function OportunidadesOP() {
     const cedente = cedentes.find(c => c.id === selectedCedente);
     const oportunidadesCedente = oportunidades.filter(op => op.cedente_id === selectedCedente);
     
-    // Se há uma oportunidade selecionada, usar ela; senão usar a mais próxima
-    const oportunidadeFoco = selectedOportunidade 
-      ? oportunidades.find(op => op.id === selectedOportunidade)
-      : oportunidadesCedente
-          .filter(op => op.mes_inicio && new Date(op.mes_inicio + 'T00:00:00') <= new Date(new Date().getTime() + 90 * 24 * 60 * 60 * 1000))
-          .sort((a, b) => new Date(a.mes_inicio + 'T00:00:00') - new Date(b.mes_inicio + 'T00:00:00'))[0];
-    
-    // Janela de oportunidade (próximos vencimentos)
     const hoje = new Date();
-    const oportunidadesProximas = oportunidadesCedente
-      .filter(op => op.mes_inicio && new Date(op.mes_inicio + 'T00:00:00') <= new Date(hoje.getTime() + 90 * 24 * 60 * 60 * 1000))
+    hoje.setHours(0, 0, 0, 0);
+    
+    // Filtrar apenas oportunidades futuras (não vencidas)
+    const oportunidadesFuturas = oportunidadesCedente.filter(op => {
+      if (!op.mes_inicio) return false;
+      const mesInicio = new Date(op.mes_inicio + 'T00:00:00');
+      return mesInicio >= hoje;
+    });
+    
+    // Se há uma oportunidade selecionada, verificar se é futura; senão usar a mais próxima futura
+    let oportunidadeFoco = null;
+    if (selectedOportunidade) {
+      const opSelecionada = oportunidades.find(op => op.id === selectedOportunidade);
+      if (opSelecionada && opSelecionada.mes_inicio) {
+        const mesInicio = new Date(opSelecionada.mes_inicio + 'T00:00:00');
+        if (mesInicio >= hoje) {
+          oportunidadeFoco = opSelecionada;
+        }
+      }
+    }
+    
+    // Se não há oportunidade selecionada ou a selecionada está vencida, pegar a próxima futura
+    if (!oportunidadeFoco) {
+      oportunidadeFoco = oportunidadesFuturas
+        .filter(op => new Date(op.mes_inicio + 'T00:00:00') <= new Date(hoje.getTime() + 90 * 24 * 60 * 60 * 1000))
+        .sort((a, b) => new Date(a.mes_inicio + 'T00:00:00') - new Date(b.mes_inicio + 'T00:00:00'))[0];
+    }
+    
+    // Janela de oportunidade (próximos vencimentos futuros)
+    const oportunidadesProximas = oportunidadesFuturas
+      .filter(op => new Date(op.mes_inicio + 'T00:00:00') <= new Date(hoje.getTime() + 90 * 24 * 60 * 60 * 1000))
       .sort((a, b) => new Date(a.mes_inicio + 'T00:00:00') - new Date(b.mes_inicio + 'T00:00:00'));
 
     const valorTotal = oportunidadesCedente.reduce((sum, op) => sum + (op.valor_potencial || 0), 0);
