@@ -1,5 +1,6 @@
 import { base44 } from "@/api/base44Client";
 import { calcularHealthSacado, calcularHealthCedente } from "./healthCalculator";
+import { verificarBloqueioAutomatico } from "./bloqueioAutomatico";
 
 /**
  * Sistema de Consistência de Dados - Synapse Credit
@@ -118,6 +119,12 @@ export const recalcularMetricasSacado = async (sacadoId) => {
   } catch (error) {
     console.error('❌ ERRO ao atualizar sacado:', error);
     throw error;
+  }
+
+  // CRÍTICO: Verificar bloqueio automático se sacado ficou crítico por título em atraso
+  if (health === 'Crítico' && titulosAbertoAtrasados > 0) {
+    console.log('🚨 Sacado crítico com títulos em atraso - verificando bloqueio do cedente...');
+    await verificarBloqueioAutomatico(sacado.cedente_id, titulos.filter(t => t.cedente_id === sacado.cedente_id));
   }
 
   return { ...sacadoAtualizado, health_sacado: health };
@@ -241,7 +248,13 @@ export const excluirTituloComConsistencia = async (titulo, cedentes, sacados, ti
     await recalcularMetricasSacado(titulo.sacado_id);
   }
 
-  // 3. Recalcular métricas do cedente (agora vai buscar títulos automaticamente)
+  // 3. Verificar bloqueio automático se título está em atraso
+  if (titulo.status === 'Em Atraso' && titulo.cedente_id) {
+    const todosTitulos = titulos.filter(t => t.cedente_id === titulo.cedente_id);
+    await verificarBloqueioAutomatico(titulo.cedente_id, todosTitulos);
+  }
+
+  // 4. Recalcular métricas do cedente (agora vai buscar títulos automaticamente)
   if (titulo.cedente_id) {
     await recalcularMetricasCedente(titulo.cedente_id);
   }
