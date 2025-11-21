@@ -268,10 +268,10 @@ export default function Layout({ children, currentPageName }) {
                           className={`rounded-lg transition-all duration-200 ${
                             isActive 
                               ? isWarRoom
-                                ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-black hover:from-orange-600 hover:to-orange-700 font-bold'
+                                ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white hover:from-orange-600 hover:to-orange-700 font-bold'
                                 : 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:from-cyan-600 hover:to-blue-700'
                               : isWarRoom
-                              ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-black hover:from-orange-600 hover:to-orange-700 font-bold'
+                              ? 'bg-gradient-to-r from-orange-400 to-orange-500 text-white hover:from-orange-500 hover:to-orange-600 font-bold'
                               : item.destaque
                               ? 'hover:bg-gradient-to-r hover:from-cyan-50 hover:to-blue-50 text-slate-700 border border-cyan-200'
                               : 'hover:bg-slate-100 text-slate-700'
