@@ -6,13 +6,20 @@ Deno.serve(async (req) => {
         const user = await base44.auth.me();
 
         if (!user) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
+            return new Response(JSON.stringify({ error: 'Unauthorized' }), { 
+                status: 401,
+                headers: { 'Content-Type': 'application/json' }
+            });
         }
 
-        const { documento } = await req.json();
+        const body = await req.json();
+        const { documento } = body;
 
         if (!documento) {
-            return Response.json({ error: 'Documento é obrigatório' }, { status: 400 });
+            return new Response(JSON.stringify({ error: 'Documento é obrigatório' }), { 
+                status: 400,
+                headers: { 'Content-Type': 'application/json' }
+            });
         }
 
         // Limpar documento (remover formatação)
@@ -33,26 +40,35 @@ Deno.serve(async (req) => {
 
         if (!response.ok) {
             const errorText = await response.text();
-            return Response.json({ 
+            return new Response(JSON.stringify({ 
                 error: 'Erro ao consultar análise de crédito',
                 details: errorText 
-            }, { status: response.status });
+            }), { 
+                status: response.status,
+                headers: { 'Content-Type': 'application/json' }
+            });
         }
 
         const resultado = await response.json();
 
-        return Response.json({
+        return new Response(JSON.stringify({
             success: true,
             tipo: tipoConta.toUpperCase(),
             documento: documentoLimpo,
             resultado
+        }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
         });
 
     } catch (error) {
         console.error('Erro na análise de crédito:', error);
-        return Response.json({ 
+        return new Response(JSON.stringify({ 
             error: 'Erro ao processar análise de crédito',
             details: error.message 
-        }, { status: 500 });
+        }), { 
+            status: 500,
+            headers: { 'Content-Type': 'application/json' }
+        });
     }
 });
