@@ -1,6 +1,7 @@
 import { base44 } from "@/api/base44Client";
 import { calcularHealthSacado, calcularHealthCedente } from "./healthCalculator";
 import { verificarBloqueioAutomatico } from "./bloqueioAutomatico";
+import { calcularArquetipoCedente } from "./arquetipoCalculator";
 
 /**
  * Sistema de Consistência de Dados - Synapse Credit
@@ -183,6 +184,9 @@ export const recalcularMetricasCedente = async (cedenteId) => {
   const interacoes = await base44.entities.Interacao.filter({ cedente_id: cedenteId });
   const titulos = await base44.entities.Titulo.filter({ cedente_id: cedenteId });
 
+  // CALCULAR ARQUÉTIPO DINÂMICO baseado em crédito + neurociência
+  const arquetipoCalculado = calcularArquetipoCedente(cedente, titulos, interacoes, sacados);
+
   // Contar sacados por health_sacado
   const criticos = sacados.filter(s => s.health_sacado === 'Crítico' || s.flag_sacado_critico).length;
   const atencao = sacados.filter(s => s.health_sacado === 'Atenção' || s.flag_sacado_atencao).length;
@@ -264,8 +268,10 @@ export const recalcularMetricasCedente = async (cedenteId) => {
       valor_em_aberto: valorEmAberto,
       percentual_limite_utilizado: percLimiteUtilizado,
       health_cedente: health,
+      arquetipo_sugerido: arquetipoCalculado, // Arquétipo fluido calculado automaticamente
     });
     console.log('✅ Cedente atualizado com sucesso:', cedente.nome);
+    console.log('🎯 Arquétipo atualizado para:', arquetipoCalculado);
   } catch (error) {
     console.error('❌ ERRO ao atualizar cedente:', error);
     throw error;
