@@ -81,7 +81,7 @@ export const recalcularMetricasSacado = async (sacadoId) => {
     valor_em_aberto: valorEmAberto,
   };
 
-  const health = calcularHealthSacado(sacadoAtualizado, interacoes);
+  const health = await calcularHealthSacado(sacadoAtualizado, interacoes, titulos);
 
   // Atualizar sacado
   await base44.entities.Sacado.update(sacadoId, {
@@ -165,8 +165,8 @@ export const recalcularMetricasCedente = async (cedenteId) => {
     percentual_limite_utilizado: percLimiteUtilizado,
   };
 
-  // Calcular health do cedente considerando sacados críticos
-  const health = calcularHealthCedente(cedenteAtualizado, sacados);
+  // Calcular health do cedente considerando sacados críticos e títulos
+  const health = calcularHealthCedente(cedenteAtualizado, sacados, titulos);
 
   await base44.entities.Cedente.update(cedenteId, {
     ...cedenteAtualizado,

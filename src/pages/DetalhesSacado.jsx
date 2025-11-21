@@ -127,10 +127,10 @@ export default function DetalhesSacado() {
   React.useEffect(() => {
     if (!sacado) return;
     
-    calcularHealthSacado(sacado, interacoesSacado).then((resultado) => {
+    calcularHealthSacado(sacado, interacoesSacado, titulos).then((resultado) => {
       setHealth(resultado);
     });
-  }, [sacado, interacoesSacado]);
+  }, [sacado, interacoesSacado, titulos]);
 
   if (isLoading) {
     return (
