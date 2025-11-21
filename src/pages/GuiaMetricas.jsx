@@ -1,6 +1,7 @@
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   BookOpen, 
   TrendingUp, 
@@ -13,7 +14,13 @@ import {
   BarChart3,
   CheckCircle,
   Info,
-  Lock
+  Lock,
+  GraduationCap,
+  Play,
+  Zap,
+  Clock,
+  Brain,
+  Award
 } from "lucide-react";
 
 export default function GuiaMetricas() {
@@ -28,12 +35,28 @@ export default function GuiaMetricas() {
             </div>
           </div>
           <div>
-            <h1 className="text-4xl font-bold text-slate-900">Guia de Métricas e Nomenclaturas</h1>
+            <h1 className="text-4xl font-bold text-slate-900">Central de Conhecimento</h1>
             <p className="text-lg text-slate-600 mt-2">
-              Entenda como o Synapse Credit funciona e o que cada métrica significa
+              Domine o Synapse Credit: Métricas, Conceitos e Treinamento Completo
             </p>
           </div>
         </div>
+
+        {/* Tabs */}
+        <Tabs defaultValue="metricas" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 mb-8">
+            <TabsTrigger value="metricas" className="text-base">
+              <Target className="w-4 h-4 mr-2" />
+              Métricas e Nomenclaturas
+            </TabsTrigger>
+            <TabsTrigger value="treinamento" className="text-base">
+              <GraduationCap className="w-4 h-4 mr-2" />
+              Treinamento Completo
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Aba 1: Métricas e Nomenclaturas */}
+          <TabsContent value="metricas" className="space-y-8">{/* ... conteúdo original abaixo ... */}
 
         {/* Introdução */}
         <Card className="border-blue-200 bg-blue-50">
@@ -666,6 +689,582 @@ export default function GuiaMetricas() {
             </p>
           </CardContent>
         </Card>
+          </TabsContent>
+
+          {/* Aba 2: Treinamento Completo */}
+          <TabsContent value="treinamento" className="space-y-8">
+            {/* Introdução ao Treinamento */}
+            <Card className="border-purple-200 bg-gradient-to-r from-purple-50 to-purple-100">
+              <CardContent className="p-6">
+                <div className="flex gap-4">
+                  <GraduationCap className="w-8 h-8 text-purple-600 flex-shrink-0 mt-1" />
+                  <div>
+                    <h3 className="font-bold text-purple-900 text-xl mb-3">Bem-vindo ao Treinamento Synapse Credit</h3>
+                    <p className="text-purple-800 leading-relaxed mb-2">
+                      Este treinamento foi desenvolvido para garantir que você aproveite <strong>100% do potencial</strong> da plataforma. 
+                      Cada módulo é focado em uma área específica, com exemplos práticos e dicas de uso.
+                    </p>
+                    <p className="text-purple-700 text-sm">
+                      ⏱️ <strong>Duração estimada:</strong> 2-3 horas • 📚 <strong>6 módulos progressivos</strong> • 🎯 <strong>Foco em resultados práticos</strong>
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Módulo 1: Primeiros Passos */}
+            <Card className="border-slate-200 shadow-lg">
+              <CardHeader className="bg-gradient-to-r from-cyan-50 to-cyan-100 border-b border-cyan-200">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-cyan-600 rounded-lg flex items-center justify-center">
+                    <Play className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-2xl text-slate-900">Módulo 1: Primeiros Passos e Configuração</CardTitle>
+                    <p className="text-sm text-slate-600 mt-1">⏱️ Duração: 20 minutos</p>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-6 space-y-6">
+                <div className="space-y-4">
+                  <div className="bg-cyan-50 border border-cyan-200 rounded-lg p-4">
+                    <h4 className="font-bold text-cyan-900 mb-2 flex items-center gap-2">
+                      <Info className="w-5 h-5" />
+                      1.1 Navegação e Interface
+                    </h4>
+                    <ul className="space-y-2 text-sm text-slate-700 ml-7">
+                      <li><strong>• Sidebar Principal:</strong> Acesse todos os módulos (Cedentes, Sacados, Títulos, War Room, etc.)</li>
+                      <li><strong>• Ações Rápidas:</strong> Use os atalhos para cadastrar cedentes, sacados e registrar interações</li>
+                      <li><strong>• Dashboard Principal:</strong> Sua visão geral consolidada - comece sempre por aqui</li>
+                      <li><strong>• Perfil de Usuário:</strong> No rodapé esquerdo, veja seu nome, setor e botão de logout</li>
+                    </ul>
+                  </div>
+
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <h4 className="font-bold text-blue-900 mb-2 flex items-center gap-2">
+                      <BarChart3 className="w-5 h-5" />
+                      1.2 Entendendo o Dashboard Principal
+                    </h4>
+                    <ul className="space-y-2 text-sm text-slate-700 ml-7">
+                      <li><strong>• KPIs de Topo:</strong> Total de cedentes, sacados, valor em aberto e distribuição por health</li>
+                      <li><strong>• Gráficos Visuais:</strong> Evolução temporal, distribuição de health e títulos a vencer</li>
+                      <li><strong>• Alertas Ativos:</strong> Acompanhe notificações críticas e oportunidades</li>
+                      <li><strong>• Top Cedentes:</strong> Veja quem está demandando mais atenção</li>
+                    </ul>
+                  </div>
+
+                  <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                    <h4 className="font-bold text-purple-900 mb-2 flex items-center gap-2">
+                      <Users className="w-5 h-5" />
+                      1.3 Conceitos Fundamentais
+                    </h4>
+                    <div className="space-y-3 text-sm text-slate-700 ml-7">
+                      <div>
+                        <p className="font-semibold text-purple-800">Cedente (Originador de Crédito)</p>
+                        <p>Cliente da sua empresa que emite títulos. Possui sacados vinculados e limite de crédito.</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-purple-800">Sacado (Pagador/Devedor)</p>
+                        <p>Empresa ou pessoa que deve pagar os títulos. Vinculado a um cedente específico.</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-purple-800">Título (Nota Fiscal/Duplicata)</p>
+                        <p>Documento de cobrança com valor, data de vencimento e status de pagamento.</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-purple-800">Health Score</p>
+                        <p>Classificação de risco: Saudável (verde), Atenção (amarelo) ou Crítico (vermelho).</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <h4 className="font-bold text-green-900 mb-2 flex items-center gap-2">
+                      <CheckCircle className="w-5 h-5" />
+                      Exercício Prático
+                    </h4>
+                    <p className="text-sm text-slate-700 ml-7">
+                      ✅ Faça um tour pela interface: abra cada módulo no menu lateral<br/>
+                      ✅ Localize um cedente no Dashboard e clique para ver seus detalhes<br/>
+                      ✅ Identifique quantos cedentes críticos você tem atualmente
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Módulo 2: Gestão de Dados */}
+            <Card className="border-slate-200 shadow-lg">
+              <CardHeader className="bg-gradient-to-r from-emerald-50 to-emerald-100 border-b border-emerald-200">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-emerald-600 rounded-lg flex items-center justify-center">
+                    <FileText className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-2xl text-slate-900">Módulo 2: Gestão de Dados Essenciais</CardTitle>
+                    <p className="text-sm text-slate-600 mt-1">⏱️ Duração: 30 minutos</p>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-6 space-y-6">
+                <div className="space-y-4">
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
+                    <h4 className="font-bold text-emerald-900 mb-2">2.1 Cadastro de Cedentes</h4>
+                    <div className="space-y-3 text-sm text-slate-700 ml-7">
+                      <p><strong>Manual:</strong> Use "Cadastrar Cedente" nas Ações Rápidas ou na página de Cedentes</p>
+                      <p><strong>Campos obrigatórios:</strong> Nome, CNPJ, Limite de Crédito, Segmento (Fabricante/Distribuidor/Serviço)</p>
+                      <p><strong>Busca automática de dados:</strong> O sistema busca razão social e endereço via API de CNPJ automaticamente</p>
+                      <p><strong>Análise de risco:</strong> A IA analisa o CNAE e sugere perfil de risco do setor</p>
+                      <p><strong>Em massa:</strong> Use o botão "Upload em Massa" e faça upload de CSV/Excel com múltiplos cedentes</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <h4 className="font-bold text-blue-900 mb-2">2.2 Cadastro de Sacados</h4>
+                    <div className="space-y-3 text-sm text-slate-700 ml-7">
+                      <p><strong>Manual:</strong> Na página do Cedente, clique em "Cadastrar Sacado" ou use Ações Rápidas</p>
+                      <p><strong>Vinculação obrigatória:</strong> Todo sacado precisa estar vinculado a um cedente</p>
+                      <p><strong>Dados importantes:</strong> Nome, CNPJ/CPF, contatos (email e telefones)</p>
+                      <p><strong>Análise Serasa:</strong> Faça upload de relatórios Serasa para enriquecer a análise de crédito</p>
+                      <p><strong>Dica:</strong> Ao cadastrar títulos, você pode criar sacados automaticamente se ainda não existirem</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                    <h4 className="font-bold text-purple-900 mb-2">2.3 Importação e Gestão de Títulos</h4>
+                    <div className="space-y-3 text-sm text-slate-700 ml-7">
+                      <p><strong>3 formas de cadastrar:</strong></p>
+                      <ul className="space-y-2 pl-4">
+                        <li>1. <strong>Manual:</strong> Formulário completo com todos os campos</li>
+                        <li>2. <strong>Upload em Massa (CSV/Excel):</strong> Importe centenas de títulos de uma vez</li>
+                        <li>3. <strong>Upload de NF-e (PDF/XML):</strong> A IA extrai dados automaticamente da nota fiscal</li>
+                      </ul>
+                      <p><strong>Status automático:</strong> O sistema calcula automaticamente se o título está "Aberto", "Em Atraso", "Pago" ou "Cancelado"</p>
+                      <p><strong>Valor em aberto:</strong> Recalculado automaticamente ao mudar o status do título</p>
+                      <p><strong>⚠️ Atenção:</strong> Títulos "Em Atraso" tornam sacado e cedente CRÍTICOS automaticamente</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                    <h4 className="font-bold text-amber-900 mb-2">2.4 Análise de Dados do Serasa</h4>
+                    <div className="space-y-2 text-sm text-slate-700 ml-7">
+                      <p>Vá em "Upload Serasa" no menu lateral e faça upload dos relatórios de análise de crédito</p>
+                      <p>O sistema vincula automaticamente ao cedente ou sacado pelo CNPJ</p>
+                      <p>Dados extraídos: Score, protestos, ações judiciais, pendências financeiras, etc.</p>
+                      <p>Essas informações enriquecem a análise de risco e são exibidas nos detalhes de cada entidade</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <h4 className="font-bold text-green-900 mb-2 flex items-center gap-2">
+                      <CheckCircle className="w-5 h-5" />
+                      Exercício Prático
+                    </h4>
+                    <p className="text-sm text-slate-700 ml-7">
+                      ✅ Cadastre um cedente de teste com todos os campos preenchidos<br/>
+                      ✅ Crie um sacado vinculado a esse cedente<br/>
+                      ✅ Adicione 3 títulos: um pago, um aberto e um em atraso<br/>
+                      ✅ Observe como o health do sacado e cedente muda automaticamente
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Módulo 3: Monitoramento e Health */}
+            <Card className="border-slate-200 shadow-lg">
+              <CardHeader className="bg-gradient-to-r from-orange-50 to-orange-100 border-b border-orange-200">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-orange-600 rounded-lg flex items-center justify-center">
+                    <TrendingUp className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-2xl text-slate-900">Módulo 3: Monitoramento e Health Score</CardTitle>
+                    <p className="text-sm text-slate-600 mt-1">⏱️ Duração: 25 minutos</p>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-6 space-y-6">
+                <div className="space-y-4">
+                  <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                    <h4 className="font-bold text-orange-900 mb-2">3.1 Entendendo o Health Score</h4>
+                    <div className="space-y-3 text-sm text-slate-700 ml-7">
+                      <div className="flex gap-2 mb-2">
+                        <Badge className="bg-emerald-500 text-white">Saudável</Badge>
+                        <span>Relacionamento estável, baixo risco, poucas interações problemáticas</span>
+                      </div>
+                      <div className="flex gap-2 mb-2">
+                        <Badge className="bg-amber-500 text-white">Atenção</Badge>
+                        <span>Sinais de alerta moderados, requer acompanhamento próximo</span>
+                      </div>
+                      <div className="flex gap-2 mb-2">
+                        <Badge className="bg-rose-500 text-white">Crítico</Badge>
+                        <span>Alto risco, problemas graves, ação imediata necessária</span>
+                      </div>
+                      <p className="mt-3"><strong>Importante:</strong> Sacados e Cedentes têm health scores independentes!</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-red-100 border-2 border-red-400 rounded-lg p-4">
+                    <h4 className="font-bold text-red-900 mb-2 flex items-center gap-2">
+                      <AlertTriangle className="w-5 h-5" />
+                      3.2 Impacto dos Títulos em Atraso (REGRA ABSOLUTA)
+                    </h4>
+                    <div className="space-y-2 text-sm text-red-800 ml-7">
+                      <p><strong>🚨 PRIORIDADE MÁXIMA:</strong></p>
+                      <p>1. Título em atraso → Sacado fica CRÍTICO imediatamente</p>
+                      <p>2. Sacado crítico → Cedente fica CRÍTICO imediatamente</p>
+                      <p>3. Cedente crítico → Limite bloqueado automaticamente</p>
+                      <p className="mt-3 font-semibold">Esta regra não tem exceções e sobrepõe todas as outras métricas!</p>
+                      <p>Mesmo que um cedente tenha excelentes métricas em tudo mais, um único título em atraso o torna crítico.</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <h4 className="font-bold text-blue-900 mb-2">3.3 Detecção Precoce de Riscos</h4>
+                    <div className="space-y-3 text-sm text-slate-700 ml-7">
+                      <p><strong>Indicadores de alerta antes do atraso:</strong></p>
+                      <ul className="space-y-2 pl-4">
+                        <li>• Aumento no índice de atrito (múltiplas interações problemáticas)</li>
+                        <li>• Mais de 2 interações críticas com um sacado</li>
+                        <li>• Percentual crescente de títulos pagos com atraso</li>
+                        <li>• Limite de crédito acima de 85% de utilização</li>
+                        <li>• Títulos próximos do vencimento (dashboard mostra próximos 5 dias)</li>
+                      </ul>
+                      <p className="mt-3"><strong>Ação recomendada:</strong> Use o botão "Sincronizar Health" na página de Sacados para atualizar todos os status em tempo real</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                    <h4 className="font-bold text-purple-900 mb-2">3.4 Interpretação dos Indicadores</h4>
+                    <div className="space-y-2 text-sm text-slate-700 ml-7">
+                      <p><strong>Índice de Atrito (0-100):</strong> &lt;30 = Bom | 30-70 = Moderado | &gt;70 = Alto risco</p>
+                      <p><strong>% Títulos Problemáticos:</strong> &lt;20% = Aceitável | 20-50% = Atenção | &gt;50% = Crítico</p>
+                      <p><strong>% Limite Utilizado:</strong> &lt;70% = Saudável | 70-95% = Atenção | &gt;95% = Risco de bloqueio</p>
+                      <p><strong>Sacados Críticos:</strong> Qualquer sacado crítico torna o cedente crítico também</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <h4 className="font-bold text-green-900 mb-2 flex items-center gap-2">
+                      <CheckCircle className="w-5 h-5" />
+                      Exercício Prático
+                    </h4>
+                    <p className="text-sm text-slate-700 ml-7">
+                      ✅ Identifique todos os cedentes críticos no Dashboard Principal<br/>
+                      ✅ Entre em um cedente crítico e veja qual sacado está causando o status<br/>
+                      ✅ Verifique se há títulos em atraso relacionados<br/>
+                      ✅ Use "Sincronizar Health" na página de Sacados e observe as mudanças
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Módulo 4: Análise Preditiva */}
+            <Card className="border-slate-200 shadow-lg">
+              <CardHeader className="bg-gradient-to-r from-rose-50 to-rose-100 border-b border-rose-200">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-rose-600 rounded-lg flex items-center justify-center">
+                    <Brain className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-2xl text-slate-900">Módulo 4: Análise Preditiva e Oportunidades</CardTitle>
+                    <p className="text-sm text-slate-600 mt-1">⏱️ Duração: 30 minutos</p>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-6 space-y-6">
+                <div className="space-y-4">
+                  <div className="bg-rose-50 border border-rose-200 rounded-lg p-4">
+                    <h4 className="font-bold text-rose-900 mb-2">4.1 Dashboard Executivo e Relatórios</h4>
+                    <div className="space-y-3 text-sm text-slate-700 ml-7">
+                      <p><strong>Dashboard Relatorios:</strong> Visão consolidada com KPIs, gráficos e métricas principais</p>
+                      <p><strong>Dashboard Executivo:</strong> Análise temporal, distribuição de health e tendências</p>
+                      <p><strong>Dashboard Relacionamento:</strong> Foco em interações, atrito e qualidade do relacionamento</p>
+                      <p><strong>Relatórios Financeiros:</strong> Análise detalhada de títulos, valores e inadimplência</p>
+                      <p><strong>Dica:</strong> Use os filtros por data e cedente para análises específicas</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-gradient-to-r from-orange-100 to-orange-200 border border-orange-400 rounded-lg p-4">
+                    <h4 className="font-bold text-orange-900 mb-2 flex items-center gap-2">
+                      <Target className="w-5 h-5" />
+                      4.2 War Room - Oportunidades Comerciais
+                    </h4>
+                    <div className="space-y-3 text-sm text-slate-800 ml-7">
+                      <p><strong>O que é:</strong> Módulo de inteligência comercial que identifica janelas de oportunidade automaticamente</p>
+                      <p><strong>Como funciona:</strong> A IA analisa histórico de títulos, padrões de vencimento e projeta momentos ideais para abordagem comercial</p>
+                      <p><strong>Heatmap Temporal:</strong> Visualize concentrações de vencimentos por cedente nos próximos 6 meses</p>
+                      <p><strong>Painel Tático:</strong> Ao selecionar uma oportunidade, veja detalhes como valor potencial, timing, tipo de operação e justificativa</p>
+                      <p><strong>Status das Oportunidades:</strong> Nova → Em análise → Proposta enviada → Contato realizado → Convertida/Arquivada</p>
+                      <p><strong>Dica de ouro:</strong> Use o botão "Atualizar Oportunidades" para gerar novas oportunidades baseadas nos dados mais recentes</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <h4 className="font-bold text-blue-900 mb-2">4.3 Como a IA Gera Insights</h4>
+                    <div className="space-y-3 text-sm text-slate-700 ml-7">
+                      <p><strong>Análise de padrões:</strong> Sistema identifica comportamentos recorrentes (dias de pagamento, volumes, periodicidade)</p>
+                      <p><strong>Projeção futura:</strong> Com base no histórico, projeta quando haverá concentração de vencimentos</p>
+                      <p><strong>Contexto comportamental:</strong> Considera health, atrito e qualidade do relacionamento para sugerir timing</p>
+                      <p><strong>Insights narrativos:</strong> Para cada oportunidade, gera texto explicativo sobre por que aquele momento é ideal</p>
+                      <p><strong>Exemplo prático:</strong> "Cliente X tem 15 títulos vencendo em março, representando R$ 500k. Histórico mostra que ele antecipa operações 30 dias antes. Abordagem ideal: fevereiro."</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                    <h4 className="font-bold text-purple-900 mb-2">4.4 Alertas Inteligentes</h4>
+                    <div className="space-y-2 text-sm text-slate-700 ml-7">
+                      <p><strong>5 tipos principais de alertas:</strong></p>
+                      <ul className="space-y-2 pl-4">
+                        <li><strong>Risco de Churn:</strong> Cedente com deterioração rápida, ameaças de encerramento</li>
+                        <li><strong>Oportunidade de Expansão:</strong> Cedente saudável com potencial para aumentar limite</li>
+                        <li><strong>Atenção Operacional:</strong> Títulos próximos do vencimento, limite quase esgotado</li>
+                        <li><strong>Crítico Crédito:</strong> Decisão urgente necessária, alto risco de inadimplência</li>
+                        <li><strong>Reativação:</strong> Cliente inativo que demonstra sinais de retomada</li>
+                      </ul>
+                      <p className="mt-3"><strong>Cada alerta sugere:</strong> Tipo de contato, ação recomendada por setor (CS, Cobrança, Crédito, Operacional)</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <h4 className="font-bold text-green-900 mb-2 flex items-center gap-2">
+                      <CheckCircle className="w-5 h-5" />
+                      Exercício Prático
+                    </h4>
+                    <p className="text-sm text-slate-700 ml-7">
+                      ✅ Acesse o War Room e clique em "Atualizar Oportunidades"<br/>
+                      ✅ Identifique a oportunidade de maior valor nos próximos 30 dias<br/>
+                      ✅ Leia o insight gerado pela IA e entenda o timing sugerido<br/>
+                      ✅ Vá em "Alertas" e revise os 3 alertas de maior prioridade
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Módulo 5: Ações e Comunicação */}
+            <Card className="border-slate-200 shadow-lg">
+              <CardHeader className="bg-gradient-to-r from-indigo-50 to-indigo-100 border-b border-indigo-200">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center">
+                    <MessageSquare className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-2xl text-slate-900">Módulo 5: Ações e Comunicação</CardTitle>
+                    <p className="text-sm text-slate-600 mt-1">⏱️ Duração: 25 minutos</p>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-6 space-y-6">
+                <div className="space-y-4">
+                  <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4">
+                    <h4 className="font-bold text-indigo-900 mb-2">5.1 Registro de Interações</h4>
+                    <div className="space-y-3 text-sm text-slate-700 ml-7">
+                      <p><strong>Por que registrar:</strong> Cada interação alimenta o cálculo de atrito, health e gera insights comportamentais</p>
+                      <p><strong>4 áreas responsáveis:</strong> CS, Cobrança, Operacional, Crédito (cada uma com tipos de interação específicos)</p>
+                      <p><strong>Campos dinâmicos:</strong> Tipos de interação, clima, resultados e impactos mudam conforme a área selecionada</p>
+                      <p><strong>Clima:</strong> Suave, Neutro, Tenso ou Crítico (calculado automaticamente mas editável)</p>
+                      <p><strong>Peso de atrito:</strong> Sistema calcula automaticamente baseado em clima, tipos e impactos</p>
+                      <p><strong>⚠️ Regra importante:</strong> Mais de 2 interações críticas = Sacado crítico automático</p>
+                      <p><strong>Dica:</strong> Seja específico nas observações - isso ajuda a IA a gerar insights mais precisos</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <h4 className="font-bold text-blue-900 mb-2">5.2 Gestão de Alertas</h4>
+                    <div className="space-y-2 text-sm text-slate-700 ml-7">
+                      <p><strong>Fluxo de trabalho:</strong></p>
+                      <ol className="space-y-2 pl-4">
+                        <li>1. Alerta é gerado automaticamente pelo sistema</li>
+                        <li>2. Visualize detalhes: descrição, prioridade, cedente/sacado relacionado, ação sugerida</li>
+                        <li>3. Mude status para "Em Andamento" ao começar a tratar</li>
+                        <li>4. Execute a ação recomendada e registre observações</li>
+                        <li>5. Marque como "Resolvido" ou "Arquivado" quando concluir</li>
+                      </ol>
+                      <p className="mt-3"><strong>Priorização:</strong> Foque primeiro em alertas "Alta" prioridade e tipo "Crítico Crédito"</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                    <h4 className="font-bold text-purple-900 mb-2">5.3 Gestão de Tarefas</h4>
+                    <div className="space-y-2 text-sm text-slate-700 ml-7">
+                      <p>Crie tarefas vinculadas a cedentes, sacados ou gerais para organizar o trabalho da equipe</p>
+                      <p><strong>Campos principais:</strong> Título, descrição, responsável, prioridade, data de vencimento, setor</p>
+                      <p><strong>Status:</strong> Pendente → Em Andamento → Concluída/Cancelada</p>
+                      <p><strong>Visualização:</strong> Na página de detalhes de cada entidade, você vê todas as tarefas relacionadas</p>
+                      <p><strong>Dica:</strong> Use tarefas para garantir follow-up de ações críticas sugeridas pelos alertas</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                    <h4 className="font-bold text-amber-900 mb-2">5.4 Visitas in Loco</h4>
+                    <div className="space-y-2 text-sm text-slate-700 ml-7">
+                      <p><strong>Quando usar:</strong> Para casos críticos que exigem intervenção presencial</p>
+                      <p><strong>Fluxo:</strong> Agendar → Realizar → Registrar parecer → Decisão de crédito</p>
+                      <p><strong>Decisões possíveis:</strong> Continuar sem alteração, Aumentar limite, Reduzir limite, Suspender operações, Encerrar relacionamento</p>
+                      <p><strong>Upload de evidências:</strong> Fotos, documentos e relatórios podem ser anexados à visita</p>
+                      <p><strong>Impacto:</strong> Visitas influenciam diretamente decisões de limite e health do cedente</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-rose-50 border border-rose-200 rounded-lg p-4">
+                    <h4 className="font-bold text-rose-900 mb-2">5.5 Notas e Documentos</h4>
+                    <div className="space-y-2 text-sm text-slate-700 ml-7">
+                      <p><strong>Notas:</strong> Comentários e observações sobre cedentes ou sacados, com controle de visibilidade por setor</p>
+                      <p><strong>Documentos:</strong> Upload de contratos, certidões, balanços, comprovantes, NF-es, fotos, etc.</p>
+                      <p><strong>Organização:</strong> Arquivos são categorizados automaticamente e vinculados à entidade</p>
+                      <p><strong>Busca:</strong> Use tags para facilitar a localização de documentos importantes</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <h4 className="font-bold text-green-900 mb-2 flex items-center gap-2">
+                      <CheckCircle className="w-5 h-5" />
+                      Exercício Prático
+                    </h4>
+                    <p className="text-sm text-slate-700 ml-7">
+                      ✅ Registre uma interação de teste (CS ou Cobrança) com um cedente<br/>
+                      ✅ Crie uma tarefa vinculada a um sacado crítico<br/>
+                      ✅ Adicione uma nota em um cedente com visibilidade restrita<br/>
+                      ✅ Revise a timeline de interações de um cedente crítico
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Módulo 6: Otimização */}
+            <Card className="border-slate-200 shadow-lg">
+              <CardHeader className="bg-gradient-to-r from-violet-50 to-violet-100 border-b border-violet-200">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-violet-600 rounded-lg flex items-center justify-center">
+                    <Zap className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-2xl text-slate-900">Módulo 6: Otimização e Melhoria Contínua</CardTitle>
+                    <p className="text-sm text-slate-600 mt-1">⏱️ Duração: 20 minutos</p>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-6 space-y-6">
+                <div className="space-y-4">
+                  <div className="bg-violet-50 border border-violet-200 rounded-lg p-4">
+                    <h4 className="font-bold text-violet-900 mb-2">6.1 Sincronização de Health</h4>
+                    <div className="space-y-3 text-sm text-slate-700 ml-7">
+                      <p><strong>O que faz:</strong> Recalcula todos os health scores, valores em aberto e métricas de risco</p>
+                      <p><strong>Quando usar:</strong></p>
+                      <ul className="space-y-1 pl-4">
+                        <li>• Após importação em massa de títulos</li>
+                        <li>• Quando suspeitar de dados desatualizados</li>
+                        <li>• Após mudanças manuais em múltiplos registros</li>
+                        <li>• Uma vez por dia para garantir consistência</li>
+                      </ul>
+                      <p><strong>Como usar:</strong> Na página de Sacados, clique em "Sincronizar Health" - o processo é automático</p>
+                      <p><strong>Tempo:</strong> Pode levar alguns minutos dependendo do volume de dados</p>
+                      <p><strong>⚠️ Importante:</strong> A página recarregará automaticamente ao finalizar</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <h4 className="font-bold text-blue-900 mb-2">6.2 Boas Práticas para Manter Dados Atualizados</h4>
+                    <div className="space-y-2 text-sm text-slate-700 ml-7">
+                      <p><strong>✅ Diariamente:</strong></p>
+                      <ul className="space-y-1 pl-4">
+                        <li>• Atualize status de títulos pagos</li>
+                        <li>• Registre interações do dia</li>
+                        <li>• Revise alertas de alta prioridade</li>
+                      </ul>
+                      <p className="mt-2"><strong>✅ Semanalmente:</strong></p>
+                      <ul className="space-y-1 pl-4">
+                        <li>• Execute "Sincronizar Health"</li>
+                        <li>• Revise cedentes críticos e ações tomadas</li>
+                        <li>• Atualize observações em sacados com mudanças comportamentais</li>
+                      </ul>
+                      <p className="mt-2"><strong>✅ Mensalmente:</strong></p>
+                      <ul className="space-y-1 pl-4">
+                        <li>• Analise relatórios completos</li>
+                        <li>• Revise limites de crédito</li>
+                        <li>• Faça upload de dados Serasa atualizados</li>
+                        <li>• Atualize oportunidades comerciais no War Room</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
+                    <h4 className="font-bold text-emerald-900 mb-2">6.3 Atalhos e Dicas de Produtividade</h4>
+                    <div className="space-y-2 text-sm text-slate-700 ml-7">
+                      <p><strong>⚡ Use Ações Rápidas:</strong> Sidebar tem atalhos para cadastros e registro de interações</p>
+                      <p><strong>🎯 Filtros inteligentes:</strong> Todos os módulos têm busca e filtros por health, status, período</p>
+                      <p><strong>📊 Cartões clicáveis:</strong> Clique em cedentes, sacados ou títulos para ver detalhes completos</p>
+                      <p><strong>🔄 Atualização automática:</strong> Dashboards se atualizam sozinhos a cada 20 segundos</p>
+                      <p><strong>📱 Design responsivo:</strong> Use em desktop, tablet ou celular sem perder funcionalidades</p>
+                      <p><strong>💾 Salvamento automático:</strong> Formulários são salvos automaticamente - sem risco de perder dados</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                    <h4 className="font-bold text-amber-900 mb-2">6.4 Interpretação de Relatórios</h4>
+                    <div className="space-y-2 text-sm text-slate-700 ml-7">
+                      <p><strong>Dashboard Consolidado:</strong> Visão macro da carteira - use para reuniões executivas</p>
+                      <p><strong>Performance:</strong> Análise de eficiência por área (CS, Cobrança, etc.) - identifique gargalos</p>
+                      <p><strong>Saúde da Carteira:</strong> Evolução de health ao longo do tempo - tendências de melhora ou piora</p>
+                      <p><strong>Tendências de Crédito:</strong> Previsões de inadimplência e oportunidades de expansão</p>
+                      <p><strong>Comunicação Interna:</strong> Volume e qualidade de interações por equipe</p>
+                      <p><strong>Dica:</strong> Compare períodos (mês atual vs anterior) para identificar mudanças significativas</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <h4 className="font-bold text-green-900 mb-2 flex items-center gap-2">
+                      <CheckCircle className="w-5 h-5" />
+                      Exercício Prático Final
+                    </h4>
+                    <p className="text-sm text-slate-700 ml-7">
+                      ✅ Execute "Sincronizar Health" e aguarde a conclusão<br/>
+                      ✅ Acesse o Dashboard Consolidado e exporte um relatório<br/>
+                      ✅ Identifique o cedente com maior crescimento no último mês<br/>
+                      ✅ Crie um checklist pessoal de rotinas diárias/semanais
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Certificação e Próximos Passos */}
+            <Card className="border-green-300 bg-gradient-to-r from-green-50 to-emerald-100 shadow-xl">
+              <CardContent className="p-8 text-center space-y-4">
+                <div className="flex justify-center mb-4">
+                  <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center shadow-lg">
+                    <Award className="w-12 h-12 text-white" />
+                  </div>
+                </div>
+                <h3 className="text-3xl font-bold text-green-900">Parabéns! 🎉</h3>
+                <p className="text-lg text-green-800">
+                  Você completou o Treinamento Synapse Credit e agora está preparado para aproveitar 100% da plataforma!
+                </p>
+                <div className="bg-white rounded-lg p-6 mt-6 space-y-3 text-left">
+                  <h4 className="font-bold text-slate-900 text-lg mb-3 flex items-center gap-2">
+                    <Clock className="w-5 h-5 text-green-600" />
+                    Próximos Passos
+                  </h4>
+                  <ul className="space-y-2 text-sm text-slate-700">
+                    <li>✅ Aplique os conhecimentos no dia a dia operacional</li>
+                    <li>✅ Estabeleça rotinas de sincronização e revisão</li>
+                    <li>✅ Compartilhe este treinamento com sua equipe</li>
+                    <li>✅ Use a aba "Métricas e Nomenclaturas" como referência rápida</li>
+                    <li>✅ Explore funcionalidades avançadas conforme ganhar experiência</li>
+                    <li>✅ Entre em contato com CS ou Produto para dúvidas específicas</li>
+                  </ul>
+                </div>
+                <p className="text-sm text-green-700 mt-4">
+                  Este treinamento é atualizado conforme novas funcionalidades são implementadas. Revise periodicamente!
+                </p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );
