@@ -109,9 +109,12 @@ export default function Sacados() {
 
   const sincronizarHealthMutation = useMutation({
     mutationFn: async () => {
+      console.log('🚀 Iniciando sincronização de health dos sacados...');
       for (const sacado of sacadosRaw) {
+        console.log('📊 Processando sacado:', sacado.nome);
         await recalcularMetricasSacado(sacado.id);
       }
+      console.log('✅ Sincronização concluída!');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
@@ -119,7 +122,8 @@ export default function Sacados() {
       toast.success('Health dos sacados sincronizado!');
     },
     onError: (error) => {
-      toast.error('Erro ao sincronizar health');
+      console.error('❌ Erro na sincronização:', error);
+      toast.error('Erro ao sincronizar health: ' + error.message);
     },
   });
 

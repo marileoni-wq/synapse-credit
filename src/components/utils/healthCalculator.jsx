@@ -20,8 +20,17 @@ async function calcularHealthSacado(sacado, interacoes = [], titulosSacado = [])
   // ============================================================
   // REGRA ABSOLUTA #1: Título em atraso = SACADO CRÍTICO
   // ============================================================
+  console.log('🔍 calcularHealthSacado:', {
+    sacadoNome: sacado.nome,
+    totalTitulos: titulosSacado.length,
+    titulos: titulosSacado.map(t => ({ numero: t.numero_titulo, status: t.status }))
+  });
+  
   const temTituloAtrasado = titulosSacado.some(t => t.status === 'Em Atraso');
+  console.log('🔍 temTituloAtrasado:', temTituloAtrasado);
+  
   if (temTituloAtrasado) {
+    console.log('🚨 SACADO CRÍTICO - Título em atraso detectado!');
     return 'Crítico';
   }
 
@@ -138,8 +147,15 @@ function calcularHealthCedente(cedente, sacados = [], titulosCedente = []) {
   // ============================================================
   // REGRA ABSOLUTA #1: Cedente com títulos em atraso = CRÍTICO
   // ============================================================
+  console.log('🔍 calcularHealthCedente:', {
+    cedenteNome: cedente.nome,
+    totalTitulos: titulosCedente.length,
+    titulosEmAtraso: titulosCedente.filter(t => t.status === 'Em Atraso').length
+  });
+  
   const temTituloAtrasado = titulosCedente.some(t => t.status === 'Em Atraso');
   if (temTituloAtrasado) {
+    console.log('🚨 CEDENTE CRÍTICO - Título em atraso detectado!');
     return 'Crítico';
   }
 
@@ -150,6 +166,7 @@ function calcularHealthCedente(cedente, sacados = [], titulosCedente = []) {
     s.health_sacado === 'Crítico' || s.flag_sacado_critico === true
   );
   if (temSacadoCritico) {
+    console.log('🚨 CEDENTE CRÍTICO - Sacado crítico detectado!');
     return 'Crítico';
   }
 
