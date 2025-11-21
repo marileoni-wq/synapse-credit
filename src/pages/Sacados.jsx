@@ -73,20 +73,9 @@ export default function Sacados() {
     [sacadosRaw, titulos]
   );
 
-  const [sacadosComHealth, setSacadosComHealth] = useState([]);
-
-  useEffect(() => {
-    const updateSacadosHealth = async () => {
-      if (sacadosBase.length > 0) {
-        const healthData = await recalcularHealthSacados(sacadosBase, interacoes, titulos);
-        setSacadosComHealth(healthData);
-      }
-    };
-    updateSacadosHealth();
-  }, [sacadosBase, interacoes, titulos]);
-
+  // Usar sacados diretamente do banco (já com health calculado)
   const sacadosEnriquecidos = React.useMemo(() => {
-    return sacadosComHealth.map(sacado => {
+    return sacadosBase.map(sacado => {
       const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
       const interacoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
       
@@ -99,7 +88,7 @@ export default function Sacados() {
         flag_critico_real: sacado.health_sacado === 'Crítico',
       };
     });
-  }, [sacadosComHealth, interacoes]);
+  }, [sacadosBase, interacoes]);
 
   const excluirSacadoMutation = useMutation({
     mutationFn: async (sacado) => {

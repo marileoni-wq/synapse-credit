@@ -77,18 +77,7 @@ export default function Cedentes() {
     refetchInterval: 20000,
   });
 
-  // Recalcular health dos sacados primeiro (com títulos para detectar atrasos)
-  const [sacadosComHealth, setSacadosComHealth] = useState([]);
-
-  useEffect(() => {
-    const updateSacadosHealth = async () => {
-      if (sacados.length > 0 && titulos.length >= 0) {
-        const healthData = await recalcularHealthSacados(sacados, interacoes, titulos);
-        setSacadosComHealth(healthData);
-      }
-    };
-    updateSacadosHealth();
-  }, [sacados, interacoes, titulos]);
+  // Usar sacados diretamente do banco (já com health calculado)
 
   // Recalcular valor em aberto e sacados para cada cedente
   const cedentesComValorAtualizado = React.useMemo(() => {
@@ -103,10 +92,10 @@ export default function Cedentes() {
         : 0;
 
       // Calcular sacados únicos vinculados via títulos
-      const sacadosCedente = sacadosComHealth.filter(s => s.cedente_id === cedente.id);
+      const sacadosCedente = sacados.filter(s => s.cedente_id === cedente.id);
       const quantidadeSacados = sacadosCedente.length;
 
-      // Calcular sacados críticos desse cedente usando o health recalculado
+      // Calcular sacados críticos desse cedente usando health do banco
       const sacadosCriticos = sacadosCedente.filter(sacado => sacado.health_sacado === 'Crítico').length;
 
       return {
@@ -117,17 +106,15 @@ export default function Cedentes() {
         sacados_criticos: sacadosCriticos,
       };
     });
-  }, [cedentesRaw, titulos, sacadosComHealth]);
+  }, [cedentesRaw, titulos, sacados]);
 
-  const cedentes = React.useMemo(() => 
-    recalcularHealthCedentes(cedentesComValorAtualizado, sacadosComHealth, titulos),
-    [cedentesComValorAtualizado, sacadosComHealth, titulos]
-  );
+  // Usar cedentes diretamente do banco (já com health calculado)
+  const cedentes = cedentesComValorAtualizado;
 
-  // Calcular total de sacados críticos usando health recalculado
+  // Calcular total de sacados críticos do banco
   const totalSacadosCriticos = React.useMemo(() => {
-    return sacadosComHealth.filter(sacado => sacado.health_sacado === 'Crítico').length;
-  }, [sacadosComHealth]);
+    return sacados.filter(sacado => sacado.health_sacado === 'Crítico').length;
+  }, [sacados]);
 
   const totalSacados = sacados.length;
   const percentualSacadosCriticos = totalSacados > 0 ? (totalSacadosCriticos / totalSacados) * 100 : 0;
