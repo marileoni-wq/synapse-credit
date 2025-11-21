@@ -29,6 +29,10 @@ import GerenciadorArquivos from "../components/arquivos/GerenciadorArquivos";
 import TarefasCard from "../components/comunicacao/TarefasCard";
 import NotasTimeline from "../components/comunicacao/NotasTimeline";
 import EditarSacadoModal from "../components/sacados/EditarSacadoModal";
+import ValorComTooltip from "../components/detalhes/ValorComTooltip";
+import IndicadorCompletude from "../components/detalhes/IndicadorCompletude";
+import BotoesAcaoContextuais from "../components/detalhes/BotoesAcaoContextuais";
+import FeedAtividades from "../components/detalhes/FeedAtividades";
 
 const healthColors = {
   Saudável: "bg-emerald-500 text-white shadow-emerald-500/30",
@@ -190,6 +194,12 @@ export default function DetalhesSacado() {
           }
         />
 
+        {/* Indicador de Completude */}
+        <IndicadorCompletude entidade={sacado} tipo="Sacado" />
+
+        {/* Botões de Ação Contextuais */}
+        <BotoesAcaoContextuais entidade={sacado} tipo="Sacado" />
+
         <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
           <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-purple-50 to-transparent">
             <div className="flex items-center justify-between">
@@ -304,7 +314,11 @@ export default function DetalhesSacado() {
                 Valor em Aberto
               </p>
               <p className="text-3xl font-bold">
-                {formatarValor(sacado.valor_em_aberto || 0)}
+                <ValorComTooltip 
+                  valor={sacado.valor_em_aberto || 0} 
+                  tipo="moeda" 
+                  className="text-white"
+                />
               </p>
               <p className="text-blue-100 text-sm">
                 {titulosEmAberto.length} títulos
@@ -620,7 +634,22 @@ export default function DetalhesSacado() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Feed de Atividades Unificado */}
+        <FeedAtividades entidadeId={sacadoId} tipoEntidade="Sacado" />
       </div>
+
+      {/* Modal de Edição */}
+      {editandoSacado && (
+        <EditarSacadoModal
+          sacado={sacado}
+          onClose={() => setEditandoSacado(false)}
+          onSuccess={() => {
+            setEditandoSacado(false);
+            window.location.reload();
+          }}
+        />
+      )}
     </div>
   );
 }

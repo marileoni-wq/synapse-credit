@@ -25,6 +25,11 @@ import NotasTimeline from "../components/comunicacao/NotasTimeline";
 import TarefasCard from "../components/comunicacao/TarefasCard";
 import CardDadosSerasa from "../components/serasa/CardDadosSerasa";
 import GerenciadorArquivos from "../components/arquivos/GerenciadorArquivos";
+import ValorComTooltip from "../components/detalhes/ValorComTooltip";
+import IndicadorCompletude from "../components/detalhes/IndicadorCompletude";
+import BotoesAcaoContextuais from "../components/detalhes/BotoesAcaoContextuais";
+import FeedAtividades from "../components/detalhes/FeedAtividades";
+import EditarCedenteModal from "../components/cedentes/EditarCedenteModal";
 
 const healthColors = {
   'Saudável': 'bg-green-100 text-green-800 border-green-200',
@@ -39,6 +44,7 @@ export default function DetalhesCedente() {
   const [mostrarAcoes, setMostrarAcoes] = useState(false);
   const [editandoSegmento, setEditandoSegmento] = useState(false);
   const [segmentoSelecionado, setSegmentoSelecionado] = useState('');
+  const [editandoCedente, setEditandoCedente] = useState(false);
 
   const { data: cedente, isLoading, refetch } = useQuery({
     queryKey: ['cedente', cedenteId],
@@ -130,6 +136,14 @@ export default function DetalhesCedente() {
           </div>
           <div className="flex items-center gap-3">
             <Button
+              variant="outline"
+              onClick={() => setEditandoCedente(true)}
+              className="flex items-center gap-2"
+            >
+              <Edit2 className="w-4 h-4" />
+              Editar
+            </Button>
+            <Button
               variant={mostrarAcoes ? "default" : "outline"}
               onClick={() => setMostrarAcoes(!mostrarAcoes)}
               className="flex items-center gap-2"
@@ -142,6 +156,12 @@ export default function DetalhesCedente() {
             </Badge>
           </div>
         </div>
+
+        {/* Indicador de Completude */}
+        <IndicadorCompletude entidade={cedente} tipo="Cedente" />
+
+        {/* Botões de Ação Contextuais */}
+        <BotoesAcaoContextuais entidade={cedente} tipo="Cedente" />
 
         {/* Dados básicos */}
         <Card className="bg-white border-slate-200">
@@ -163,7 +183,13 @@ export default function DetalhesCedente() {
                 <TrendingUp className="w-5 h-5 text-purple-500" />
                 <div>
                   <p className="text-sm text-slate-500">Faturamento Mensal</p>
-                  <p className="font-medium text-purple-900">{cedente.faturamento_mensal ? `R$ ${(cedente.faturamento_mensal / 1000).toFixed(0)}k` : 'Não informado'}</p>
+                  <p className="font-medium text-purple-900">
+                    {cedente.faturamento_mensal ? (
+                      <ValorComTooltip valor={cedente.faturamento_mensal} tipo="moeda" />
+                    ) : (
+                      'Não informado'
+                    )}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -385,12 +411,27 @@ export default function DetalhesCedente() {
           />
         </div>
 
+        {/* Feed de Atividades Unificado */}
+        <FeedAtividades entidadeId={cedenteId} tipoEntidade="Cedente" />
+
         {/* Insight */}
         <InsightCedente cedente={cedente} />
 
         {/* Sacados */}
         <SacadosCedente sacados={sacados} cedente={cedente} />
       </div>
+
+      {/* Modal de Edição */}
+      {editandoCedente && (
+        <EditarCedenteModal
+          cedente={cedente}
+          onClose={() => setEditandoCedente(false)}
+          onSuccess={() => {
+            setEditandoCedente(false);
+            refetch();
+          }}
+        />
+      )}
     </div>
   );
 }
