@@ -8,44 +8,18 @@
 import { base44 } from "@/api/base44Client";
 
 /**
- * Verifica se um sacado tem parcelas com 2+ dias de atraso
- */
-async function verificarParcelasAtrasadas(sacadoId) {
-  try {
-    const parcelas = await base44.entities.Parcela.list();
-    const hoje = new Date();
-    
-    const parcelasDoSacado = parcelas.filter(p => {
-      // Buscar títulos do sacado para relacionar parcelas
-      return p.status === 'Em Atraso';
-    });
-    
-    const temAtrasoRelevante = parcelasDoSacado.some(p => {
-      if (!p.data_vencimento) return false;
-      const vencimento = new Date(p.data_vencimento);
-      const diasAtraso = Math.floor((hoje - vencimento) / (1000 * 60 * 60 * 24));
-      return diasAtraso >= 2;
-    });
-    
-    return temAtrasoRelevante;
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Calcula o health do SACADO baseado apenas em suas próprias métricas
  * @param {Object} sacado - Objeto sacado com suas métricas
  * @param {Array} interacoes - Lista de todas as interações (será filtrada por sacado_id)
+ * @param {Array} titulosSacado - Lista de títulos do sacado
  * @returns {string} 'Crítico' | 'Atenção' | 'Saudável'
  */
-async function calcularHealthSacado(sacado, interacoes = []) {
+async function calcularHealthSacado(sacado, interacoes = [], titulosSacado = []) {
   let pontosCritico = 0;
   let pontosAtencao = 0;
 
-  // NOVA REGRA: Parcela com 2+ dias de atraso = Sacado Crítico
-  const temParcelaAtrasada = await verificarParcelasAtrasadas(sacado.id);
-  if (temParcelaAtrasada) {
+  // REGRA ABSOLUTA: Sacado com títulos em atraso = Crítico
+  if (titulosSacado.some(t => t.status === 'Em Atraso')) {
     return 'Crítico';
   }
 
@@ -161,9 +135,15 @@ async function calcularHealthSacado(sacado, interacoes = []) {
  * REGRA ABSOLUTA: Limite bloqueado = Cedente Crítico automaticamente
  * @param {Object} cedente - Objeto cedente com suas métricas
  * @param {Array} sacados - Lista de sacados do cedente (opcional, para análise mais profunda)
+ * @param {Array} titulosCedente - Lista de títulos do cedente
  * @returns {string} 'Crítico' | 'Atenção' | 'Saudável'
  */
-function calcularHealthCedente(cedente, sacados = []) {
+function calcularHealthCedente(cedente, sacados = [], titulosCedente = []) {
+  // REGRA ABSOLUTA: Cedente com títulos em atraso = Crítico
+  if (titulosCedente.some(t => t.status === 'Em Atraso')) {
+    return 'Crítico';
+  }
+
   // REGRA ABSOLUTA: Limite bloqueado = Cedente CRÍTICO
   if (cedente.limite_bloqueado) {
     return 'Crítico';
@@ -280,12 +260,11 @@ function calcularHealthCedente(cedente, sacados = []) {
  * Recalcula health de todos os sacados
  * Atualiza tanto health_sacado quanto as flags legadas para compatibilidade
  */
-async function recalcularHealthSacados(sacados, interacoes = []) {
-  const sacadosAtualizados = [];
-  
-  for (const sacado of sacados) {
-    const health = await calcularHealthSacado(sacado, interacoes);
-    sacadosAtualizados.push({
+async function recalcularHealthSacados(sacados, interacoes = [], todosTitulos = []) {
+  const sacadosAtualizados = await Promise.all(sacados.map(async sacado => {
+    const titulosSacado = todosTitulos.filter(t => t.sacado_id === sacado.id);
+    const health = await calcularHealthSacado(sacado, interacoes, titulosSacado);
+    return {
       ...sacado,
       health_sacado: health,
       flag_sacado_critico: health === 'Crítico',
@@ -295,8 +274,8 @@ async function recalcularHealthSacados(sacados, interacoes = []) {
       flag_critico: health === 'Crítico',
       flag_atencao: health === 'Atenção',
       flag_saudavel: health === 'Saudável',
-    });
-  }
+    };
+  }));
   
   return sacadosAtualizados;
 }
@@ -306,9 +285,10 @@ async function recalcularHealthSacados(sacados, interacoes = []) {
  * Considera o impacto dos sacados críticos
  * IMPORTANTE: Garante que limite_bloqueado seja true quando limite >= 100%
  */
-function recalcularHealthCedentes(cedentes, todosSacados = []) {
+function recalcularHealthCedentes(cedentes, todosSacados = [], todosTitulos = []) {
   return cedentes.map(cedente => {
     const sacadosCedente = todosSacados.filter(s => s.cedente_id === cedente.id);
+    const titulosCedente = todosTitulos.filter(t => t.cedente_id === cedente.id);
     const percLimite = cedente.percentual_limite_utilizado || 0;
     
     // Garantir que limite_bloqueado seja true quando >= 100%
@@ -317,7 +297,7 @@ function recalcularHealthCedentes(cedentes, todosSacados = []) {
     return {
       ...cedente,
       limite_bloqueado: limiteBloqueado,
-      health_cedente: calcularHealthCedente({ ...cedente, limite_bloqueado: limiteBloqueado }, sacadosCedente)
+      health_cedente: calcularHealthCedente({ ...cedente, limite_bloqueado: limiteBloqueado }, sacadosCedente, titulosCedente)
     };
   });
 }
@@ -326,6 +306,5 @@ export {
   calcularHealthCedente, 
   calcularHealthSacado,
   recalcularHealthCedentes,
-  recalcularHealthSacados,
-  verificarParcelasAtrasadas
+  recalcularHealthSacados
 };

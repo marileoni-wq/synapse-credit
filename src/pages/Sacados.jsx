@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
@@ -26,6 +26,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { recalcularValoresAberto } from "@/components/utils/recalcularValorAberto";
+import { recalcularHealthSacados } from "@/components/utils/healthCalculator";
 import { formatarValor } from "@/components/utils/formatters";
 import { excluirSacadoComConsistencia, recalcularSacadosCriticos } from "@/components/utils/consistenciaDados";
 import { toast } from "sonner";
@@ -67,32 +68,38 @@ export default function Sacados() {
     refetchInterval: 20000,
   });
 
-  const sacados = React.useMemo(() => 
+  const sacadosBase = React.useMemo(() => 
     recalcularValoresAberto(sacadosRaw, titulos, 'sacado'),
     [sacadosRaw, titulos]
   );
 
-  // Enriquecer sacados com contagem de interações críticas
+  const [sacadosComHealth, setSacadosComHealth] = useState([]);
+
+  useEffect(() => {
+    const updateSacadosHealth = async () => {
+      if (sacadosBase.length > 0) {
+        const healthData = await recalcularHealthSacados(sacadosBase, interacoes, titulos);
+        setSacadosComHealth(healthData);
+      }
+    };
+    updateSacadosHealth();
+  }, [sacadosBase, interacoes, titulos]);
+
   const sacadosEnriquecidos = React.useMemo(() => {
-    return sacados.map(sacado => {
+    return sacadosComHealth.map(sacado => {
       const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
       const interacoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
       
-      // Se tem mais de 2 interações críticas, forçar status crítico
       const isCriticoByInteracoes = interacoesCriticas > 2;
-      
-      // Verificar se o sacado tem títulos vencidos
-      const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id);
-      const temTitulosVencidos = titulosSacado.some(t => t.status === 'Em Atraso');
       
       return {
         ...sacado,
         interacoes_criticas_count: interacoesCriticas,
-        is_critico_forcado: isCriticoByInteracoes || temTitulosVencidos,
-        flag_critico_real: isCriticoByInteracoes || temTitulosVencidos || sacado.flag_critico || sacado.flag_sacado_critico,
+        is_critico_forcado: isCriticoByInteracoes,
+        flag_critico_real: sacado.health_sacado === 'Crítico',
       };
     });
-  }, [sacados, interacoes, titulos]);
+  }, [sacadosComHealth, interacoes]);
 
   const excluirSacadoMutation = useMutation({
     mutationFn: async (sacado) => {
@@ -118,16 +125,16 @@ export default function Sacados() {
     const matchSearch = s.nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                        s.cedente_nome?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchFlag = flagFilter === 'todos' || 
-                     (flagFilter === 'critico' && s.flag_critico_real) ||
-                     (flagFilter === 'atencao' && s.flag_atencao && !s.flag_critico_real) ||
-                     (flagFilter === 'saudavel' && s.flag_saudavel && !s.flag_critico_real && !s.flag_atencao);
+                     (flagFilter === 'critico' && s.health_sacado === 'Crítico') ||
+                     (flagFilter === 'atencao' && s.health_sacado === 'Atenção') ||
+                     (flagFilter === 'saudavel' && s.health_sacado === 'Saudável');
     return matchSearch && matchFlag;
   });
 
   const valorTotalAberto = sacadosEnriquecidos.reduce((sum, s) => sum + (s.valor_em_aberto || 0), 0);
-  const sacadosCriticos = sacadosEnriquecidos.filter(s => s.flag_critico_real).length;
-  const sacadosAtencao = sacadosEnriquecidos.filter(s => s.flag_atencao && !s.flag_critico_real).length;
-  const sacadosSaudaveis = sacadosEnriquecidos.filter(s => s.flag_saudavel && !s.flag_critico_real && !s.flag_atencao).length;
+  const sacadosCriticos = sacadosEnriquecidos.filter(s => s.health_sacado === 'Crítico').length;
+  const sacadosAtencao = sacadosEnriquecidos.filter(s => s.health_sacado === 'Atenção').length;
+  const sacadosSaudaveis = sacadosEnriquecidos.filter(s => s.health_sacado === 'Saudável').length;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-50">
@@ -227,8 +234,7 @@ export default function Sacados() {
               <div className="text-center py-20 text-slate-400">Carregando sacados...</div>
             ) : sacadosFiltrados.length > 0 ? (
               sacadosFiltrados.map((sacado) => {
-                const health = sacado.flag_critico_real ? 'Crítico' : 
-                             sacado.flag_atencao ? 'Atenção' : 'Saudável';
+                const health = sacado.health_sacado;
                 return (
                   <Card 
                     key={sacado.id} 

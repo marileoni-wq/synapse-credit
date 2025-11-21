@@ -100,34 +100,20 @@ export default function Cedentes() {
         return interacoesCriticas > 2 || sacado.flag_critico || sacado.flag_sacado_critico || sacado.health_sacado === 'Crítico';
       }).length;
 
-      // Verificar se o cedente tem títulos em atraso
-      const temTitulosEmAtraso = titulosCedente.some(t => t.status === 'Em Atraso');
-
       return {
         ...cedente,
         valor_em_aberto: valorEmAberto,
         percentual_limite_utilizado: percentualLimiteUtilizado,
         quantidade_sacados: quantidadeSacados,
         sacados_criticos: sacadosCriticos,
-        tem_titulos_em_atraso: temTitulosEmAtraso,
       };
     });
   }, [cedentesRaw, titulos, sacados, interacoes]);
 
-  const cedentes = React.useMemo(() => {
-    const cedentesComHealth = recalcularHealthCedentes(cedentesComValorAtualizado, sacados);
-    
-    // Forçar status Crítico se o cedente tem títulos em atraso
-    return cedentesComHealth.map(cedente => {
-      if (cedente.tem_titulos_em_atraso) {
-        return {
-          ...cedente,
-          health_cedente: 'Crítico'
-        };
-      }
-      return cedente;
-    });
-  }, [cedentesComValorAtualizado, sacados]);
+  const cedentes = React.useMemo(() => 
+    recalcularHealthCedentes(cedentesComValorAtualizado, sacados, titulos),
+    [cedentesComValorAtualizado, sacados, titulos]
+  );
 
   // Calcular total de sacados críticos considerando a regra de >2 interacoes críticas
   const totalSacadosCriticos = React.useMemo(() => {
