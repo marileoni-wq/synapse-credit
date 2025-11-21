@@ -17,20 +17,39 @@ import { base44 } from "@/api/base44Client";
  * @returns {string} 'Crítico' | 'Atenção' | 'Saudável'
  */
 async function calcularHealthSacado(sacado, interacoes = [], titulosSacado = []) {
+  console.log('');
+  console.log('╔═══════════════════════════════════════════════════╗');
+  console.log('║   CÁLCULO DE HEALTH DO SACADO                     ║');
+  console.log('╚═══════════════════════════════════════════════════╝');
+  console.log('');
+  console.log('📝 Sacado:', sacado.nome);
+  console.log('📊 Total de títulos recebidos:', titulosSacado.length);
+  console.log('');
+  console.log('📋 Detalhamento dos títulos:');
+  titulosSacado.forEach((t, idx) => {
+    console.log(`  ${idx + 1}. ${t.numero_titulo} - Status: ${t.status} - Valor: R$ ${t.valor_nominal}`);
+  });
+  console.log('');
+  
   // ============================================================
   // REGRA ABSOLUTA #1: Título em atraso = SACADO CRÍTICO
   // ============================================================
-  console.log('🔍 calcularHealthSacado:', {
-    sacadoNome: sacado.nome,
-    totalTitulos: titulosSacado.length,
-    titulos: titulosSacado.map(t => ({ numero: t.numero_titulo, status: t.status }))
-  });
+  console.log('🔍 VERIFICANDO REGRA ABSOLUTA #1: Títulos em atraso');
+  const titulosEmAtraso = titulosSacado.filter(t => t.status === 'Em Atraso');
+  const temTituloAtrasado = titulosEmAtraso.length > 0;
   
-  const temTituloAtrasado = titulosSacado.some(t => t.status === 'Em Atraso');
-  console.log('🔍 temTituloAtrasado:', temTituloAtrasado);
+  console.log('  Títulos em atraso encontrados:', titulosEmAtraso.length);
+  if (titulosEmAtraso.length > 0) {
+    console.log('  Títulos em atraso:', titulosEmAtraso.map(t => t.numero_titulo).join(', '));
+  }
+  console.log('  Resultado:', temTituloAtrasado ? '🚨 TEM ATRASO' : '✅ SEM ATRASO');
+  console.log('');
   
   if (temTituloAtrasado) {
-    console.log('🚨 SACADO CRÍTICO - Título em atraso detectado!');
+    console.log('╔═══════════════════════════════════════════════════╗');
+    console.log('║  🚨 SACADO CRÍTICO - TÍTULO EM ATRASO DETECTADO  ║');
+    console.log('╚═══════════════════════════════════════════════════╝');
+    console.log('');
     return 'Crítico';
   }
 

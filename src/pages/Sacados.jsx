@@ -109,20 +109,38 @@ export default function Sacados() {
 
   const sincronizarHealthMutation = useMutation({
     mutationFn: async () => {
-      console.log('🚀 Iniciando sincronização de health dos sacados...');
-      for (const sacado of sacadosRaw) {
-        console.log('📊 Processando sacado:', sacado.nome);
+      console.clear(); // Limpar console para melhor visualização
+      console.log('');
+      console.log('╔═══════════════════════════════════════════════════╗');
+      console.log('║  🚀 INICIANDO SINCRONIZAÇÃO DE HEALTH            ║');
+      console.log('╚═══════════════════════════════════════════════════╝');
+      console.log('');
+      console.log('Total de sacados a processar:', sacadosRaw.length);
+      console.log('');
+      
+      for (let i = 0; i < sacadosRaw.length; i++) {
+        const sacado = sacadosRaw[i];
+        console.log(`[${i + 1}/${sacadosRaw.length}] Processando: ${sacado.nome}`);
         await recalcularMetricasSacado(sacado.id);
+        console.log('');
       }
-      console.log('✅ Sincronização concluída!');
+      
+      console.log('╔═══════════════════════════════════════════════════╗');
+      console.log('║  ✅ SINCRONIZAÇÃO CONCLUÍDA                       ║');
+      console.log('╚═══════════════════════════════════════════════════╝');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
-      toast.success('Health dos sacados sincronizado!');
+      toast.success('Health dos sacados sincronizado! Verifique o console (F12) para detalhes.');
     },
     onError: (error) => {
-      console.error('❌ Erro na sincronização:', error);
+      console.error('');
+      console.error('╔═══════════════════════════════════════════════════╗');
+      console.error('║  ❌ ERRO NA SINCRONIZAÇÃO                         ║');
+      console.error('╚═══════════════════════════════════════════════════╝');
+      console.error('');
+      console.error('Erro:', error);
       toast.error('Erro ao sincronizar health: ' + error.message);
     },
   });

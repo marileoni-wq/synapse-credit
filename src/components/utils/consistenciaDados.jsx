@@ -16,12 +16,27 @@ import { verificarBloqueioAutomatico } from "./bloqueioAutomatico";
  * Inclui: conflitos, dúvidas, atrito, percentuais e health
  */
 export const recalcularMetricasSacado = async (sacadoId) => {
+  console.log('═══════════════════════════════════════════════════');
+  console.log('🔄 INICIANDO RECÁLCULO DO SACADO');
+  
   const sacado = await base44.entities.Sacado.list().then(list => list.find(s => s.id === sacadoId));
-  if (!sacado) return null;
+  if (!sacado) {
+    console.log('❌ Sacado não encontrado:', sacadoId);
+    return null;
+  }
+  
+  console.log('📋 Sacado:', sacado.nome);
 
   // Buscar dados relacionados
   const titulos = await base44.entities.Titulo.filter({ sacado_id: sacadoId });
   const interacoes = await base44.entities.Interacao.filter({ sacado_id: sacadoId });
+  
+  console.log('📊 Total de títulos encontrados:', titulos.length);
+  console.log('📊 Títulos detalhados:', titulos.map(t => ({
+    numero: t.numero_titulo,
+    status: t.status,
+    valor: t.valor_nominal
+  })));
 
   // Calcular métricas de títulos
   const qtdTotal = titulos.length;
@@ -82,15 +97,16 @@ export const recalcularMetricasSacado = async (sacadoId) => {
     valor_em_aberto: valorEmAberto,
   };
 
+  console.log('🧮 CALCULANDO HEALTH...');
   const health = await calcularHealthSacado(sacadoAtualizado, interacoes, titulos);
 
-  console.log('🔍 DEBUG SACADO:', {
-    sacadoId,
-    sacadoNome: sacado.nome,
-    health,
-    titulosAbertoAtrasados,
-    qtdTotal
-  });
+  console.log('═══════════════════════════════════════════════════');
+  console.log('📊 RESULTADO DO CÁLCULO:');
+  console.log('  Sacado:', sacado.nome);
+  console.log('  Health calculado:', health);
+  console.log('  Títulos em atraso:', titulosAbertoAtrasados);
+  console.log('  Total de títulos:', qtdTotal);
+  console.log('═══════════════════════════════════════════════════');
 
   // Atualizar sacado com apenas os campos necessários
   try {
