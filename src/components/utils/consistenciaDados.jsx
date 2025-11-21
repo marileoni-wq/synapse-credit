@@ -83,18 +83,42 @@ export const recalcularMetricasSacado = async (sacadoId) => {
 
   const health = await calcularHealthSacado(sacadoAtualizado, interacoes, titulos);
 
-  // Atualizar sacado
-  await base44.entities.Sacado.update(sacadoId, {
-    ...sacadoAtualizado,
-    health_sacado: health,
-    flag_sacado_critico: health === 'Crítico',
-    flag_sacado_atencao: health === 'Atenção',
-    flag_sacado_saudavel: health === 'Saudável',
-    // Manter flags legadas
-    flag_critico: health === 'Crítico',
-    flag_atencao: health === 'Atenção',
-    flag_saudavel: health === 'Saudável',
+  console.log('🔍 DEBUG SACADO:', {
+    sacadoId,
+    sacadoNome: sacado.nome,
+    health,
+    titulosAbertoAtrasados,
+    qtdTotal
   });
+
+  // Atualizar sacado com apenas os campos necessários
+  try {
+    await base44.entities.Sacado.update(sacadoId, {
+      quantidade_titulos_total: qtdTotal,
+      titulos_aberto_atrasados: titulosAbertoAtrasados,
+      titulos_pagos_com_atraso: titulosPagosComAtraso,
+      percentual_problematicos: percProblematicos,
+      percentual_conflituosos: percConflituosos,
+      percentual_titulos_duvida: percDuvidas,
+      soma_interacoes: somaInteracoes,
+      soma_conflitos: somaConflitos,
+      soma_duvidas: somaDuvidas,
+      indice_atrito: indiceAtrito,
+      interacoes_por_titulo: interacoesPorTitulo,
+      valor_em_aberto: valorEmAberto,
+      health_sacado: health,
+      flag_sacado_critico: health === 'Crítico',
+      flag_sacado_atencao: health === 'Atenção',
+      flag_sacado_saudavel: health === 'Saudável',
+      flag_critico: health === 'Crítico',
+      flag_atencao: health === 'Atenção',
+      flag_saudavel: health === 'Saudável',
+    });
+    console.log('✅ Sacado atualizado com sucesso:', sacado.nome);
+  } catch (error) {
+    console.error('❌ ERRO ao atualizar sacado:', error);
+    throw error;
+  }
 
   return { ...sacadoAtualizado, health_sacado: health };
 };
@@ -147,7 +171,7 @@ export const recalcularMetricasCedente = async (cedenteId) => {
     ? (valorEmAberto / cedente.limite_credito) * 100
     : 0;
 
-  // Atualizar cedente
+  // Calcular health do cedente considerando sacados críticos e títulos
   const cedenteAtualizado = {
     ...cedente,
     quantidade_sacados: total,
@@ -164,14 +188,41 @@ export const recalcularMetricasCedente = async (cedenteId) => {
     valor_em_aberto: valorEmAberto,
     percentual_limite_utilizado: percLimiteUtilizado,
   };
-
-  // Calcular health do cedente considerando sacados críticos e títulos
+  
   const health = calcularHealthCedente(cedenteAtualizado, sacados, titulos);
 
-  await base44.entities.Cedente.update(cedenteId, {
-    ...cedenteAtualizado,
-    health_cedente: health,
+  console.log('🔍 DEBUG CEDENTE:', {
+    cedenteId,
+    cedenteNome: cedente.nome,
+    health,
+    criticos,
+    total,
+    titulosEmAtraso: titulos.filter(t => t.status === 'Em Atraso').length
   });
+
+  // Atualizar cedente com apenas os campos necessários
+  try {
+    await base44.entities.Cedente.update(cedenteId, {
+      quantidade_sacados: total,
+      sacados_criticos: criticos,
+      sacados_atencao: atencao,
+      sacados_saudaveis: saudaveis,
+      percentual_sacados_criticos: percCriticos,
+      percentual_sacados_atencao: percAtencao,
+      percentual_sacados_saudaveis: percSaudaveis,
+      media_indice_atrito: mediaIndiceAtrito,
+      media_percentual_problematicos: mediaPercentualProblematicos,
+      interacoes_totais: totalInteracoes,
+      conflitos_totais: totalConflitos,
+      valor_em_aberto: valorEmAberto,
+      percentual_limite_utilizado: percLimiteUtilizado,
+      health_cedente: health,
+    });
+    console.log('✅ Cedente atualizado com sucesso:', cedente.nome);
+  } catch (error) {
+    console.error('❌ ERRO ao atualizar cedente:', error);
+    throw error;
+  }
 
   return { ...cedenteAtualizado, health_cedente: health };
 };
