@@ -35,7 +35,7 @@ import UploadCedentes from "../components/upload/UploadCedentes";
 import EditarCedenteModal from "../components/cedentes/EditarCedenteModal";
 import { toast } from "sonner";
 import { recalcularHealthCedentes, recalcularHealthSacados } from "@/components/utils/healthCalculator";
-import { excluirCedenteComConsistencia } from "@/components/utils/consistenciaDados";
+import { excluirCedenteComConsistencia, recalcularMetricasSacado, recalcularMetricasCedente } from "@/components/utils/consistenciaDados";
 import { formatarValor } from "@/components/utils/formatters";
 
 const healthColors = {
@@ -151,6 +151,25 @@ export default function Cedentes() {
     },
   });
 
+  const sincronizarHealthMutation = useMutation({
+    mutationFn: async () => {
+      for (const sacado of sacados) {
+        await recalcularMetricasSacado(sacado.id);
+      }
+      for (const cedente of cedentesRaw) {
+        await recalcularMetricasCedente(cedente.id);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+      queryClient.invalidateQueries({ queryKey: ['sacados'] });
+      toast.success('Health scores sincronizados com sucesso!');
+    },
+    onError: (error) => {
+      toast.error('Erro ao sincronizar health scores');
+    },
+  });
+
   const cedentesFiltrados = cedentes.filter(c => {
     const matchSearch = c.nome?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchHealth = healthFilter === 'todos' || c.health_cedente === healthFilter;
@@ -173,6 +192,15 @@ export default function Cedentes() {
               </div>
             </div>
             <div className="flex gap-2 md:gap-3 w-full md:w-auto">
+              <Button
+                onClick={() => sincronizarHealthMutation.mutate()}
+                disabled={sincronizarHealthMutation.isPending}
+                variant="outline"
+                className="border-emerald-300 hover:bg-emerald-50 text-emerald-700"
+                size="sm"
+              >
+                {sincronizarHealthMutation.isPending ? 'Sincronizando...' : 'Sincronizar Health'}
+              </Button>
               <Button
                 onClick={() => setShowUpload(true)}
                 variant="outline"
