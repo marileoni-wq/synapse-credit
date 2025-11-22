@@ -28,7 +28,8 @@ import GerenciadorArquivos from "../components/arquivos/GerenciadorArquivos";
 import ValorComTooltip from "../components/detalhes/ValorComTooltip";
 import IndicadorCompletude from "../components/detalhes/IndicadorCompletude";
 import BotoesAcaoContextuais from "../components/detalhes/BotoesAcaoContextuais";
-import FeedAtividades from "../components/detalhes/FeedAtividades";
+import FeedAtividadesFiltrado from "../components/detalhes/FeedAtividadesFiltrado";
+import ListaParcelasEntidade from "../components/parcelas/ListaParcelasEntidade";
 import EditarCedenteModal from "../components/cedentes/EditarCedenteModal";
 
 const healthColors = {
@@ -360,15 +361,8 @@ export default function DetalhesCedente() {
           sacadosCriticosCalculado={sacadosCriticosInfo}
         />
 
-        {/* Dados Serasa */}
-        <CardDadosSerasa tipoEntidade="Cedente" entidadeId={cedenteId} />
-
-        {/* Gerenciador de Arquivos */}
-        <GerenciadorArquivos 
-          tipoEntidade="Cedente" 
-          entidadeId={cedenteId} 
-          entidadeNome={cedente.nome}
-        />
+        {/* Parcelas */}
+        <ListaParcelasEntidade tipo="Cedente" entidadeId={cedenteId} entidadeNome={cedente.nome} />
 
         {/* Ações Dinâmicas */}
         {mostrarAcoes && (
@@ -411,8 +405,18 @@ export default function DetalhesCedente() {
           />
         </div>
 
-        {/* Feed de Atividades Unificado */}
-        <FeedAtividades entidadeId={cedenteId} tipoEntidade="Cedente" />
+        {/* Feed de Atividades com Filtros */}
+        <FeedAtividadesFiltrado entidadeId={cedenteId} tipoEntidade="Cedente" />
+
+        {/* Dados Serasa */}
+        <CardDadosSerasa tipoEntidade="Cedente" entidadeId={cedenteId} />
+
+        {/* Gerenciador de Arquivos */}
+        <GerenciadorArquivos 
+          tipoEntidade="Cedente" 
+          entidadeId={cedenteId} 
+          entidadeNome={cedente.nome}
+        />
 
         {/* Insight */}
         <InsightCedente cedente={cedente} />

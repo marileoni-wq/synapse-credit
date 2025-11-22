@@ -32,7 +32,8 @@ import EditarSacadoModal from "../components/sacados/EditarSacadoModal";
 import ValorComTooltip from "../components/detalhes/ValorComTooltip";
 import IndicadorCompletude from "../components/detalhes/IndicadorCompletude";
 import BotoesAcaoContextuais from "../components/detalhes/BotoesAcaoContextuais";
-import FeedAtividades from "../components/detalhes/FeedAtividades";
+import FeedAtividadesFiltrado from "../components/detalhes/FeedAtividadesFiltrado";
+import ListaParcelasEntidade from "../components/parcelas/ListaParcelasEntidade";
 
 const healthColors = {
   Saudável: "bg-emerald-500 text-white shadow-emerald-500/30",
@@ -635,8 +636,11 @@ export default function DetalhesSacado() {
           </Card>
         </div>
 
-        {/* Feed de Atividades Unificado */}
-        <FeedAtividades entidadeId={sacadoId} tipoEntidade="Sacado" />
+        {/* Parcelas */}
+        <ListaParcelasEntidade tipo="Sacado" entidadeId={sacadoId} entidadeNome={sacado.nome} />
+
+        {/* Feed de Atividades com Filtros */}
+        <FeedAtividadesFiltrado entidadeId={sacadoId} tipoEntidade="Sacado" />
       </div>
 
       {/* Modal de Edição */}
