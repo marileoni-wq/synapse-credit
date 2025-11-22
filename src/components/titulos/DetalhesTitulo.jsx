@@ -98,7 +98,7 @@ export default function DetalhesTitulo({ tituloId, open, onClose }) {
           </div>
 
           {/* Valores e Datas */}
-          <div className="grid md:grid-cols-3 gap-4">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card>
               <CardContent className="p-4">
                 <div className="flex items-center gap-2 mb-2">
@@ -130,6 +130,20 @@ export default function DetalhesTitulo({ tituloId, open, onClose }) {
                 </Badge>
               </CardContent>
             </Card>
+
+            {titulo.created_date && (
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Calendar className="w-4 h-4 text-slate-600" />
+                    <p className="text-sm text-slate-600 font-medium">Criado em</p>
+                  </div>
+                  <p className="text-sm font-bold text-slate-900">
+                    {format(new Date(titulo.created_date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                  </p>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           {/* Dados da NF-e */}
