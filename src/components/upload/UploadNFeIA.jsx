@@ -363,18 +363,56 @@ Seja PRECISO nas datas e valores.
       
       // Criar parcelas
       if (data.parcelas && data.parcelas.length > 0) {
-        const parcelasParaCriar = data.parcelas.map(p => ({
-          titulo_id: titulo.id,
-          numero_parcela: p.numero_parcela,
-          valor: p.valor,
-          data_vencimento: p.data_vencimento,
-          status: 'Aberta',
-          dias_ate_vencimento: Math.ceil((new Date(p.data_vencimento) - new Date()) / (1000 * 60 * 60 * 24))
-        }));
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+        
+        const parcelasParaCriar = data.parcelas.map(p => {
+          const dataVenc = new Date(p.data_vencimento);
+          const diasAteVencimento = Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24));
+          const statusParcela = dataVenc < hoje ? 'Em Atraso' : 'Aberta';
+          
+          return {
+            titulo_id: titulo.id,
+            numero_parcela: p.numero_parcela,
+            valor: p.valor,
+            data_vencimento: p.data_vencimento,
+            status: statusParcela,
+            dias_ate_vencimento: diasAteVencimento
+          };
+        });
         
         await Promise.all(
           parcelasParaCriar.map(parcela => base44.entities.Parcela.create(parcela))
         );
+        
+        // Recalcular health do sacado se houver parcela vencida
+        const parcelasVencidas = parcelasParaCriar.filter(p => p.status === 'Em Atraso');
+        if (parcelasVencidas.length > 0) {
+          const { recalcularMetricasSacado } = await import('@/components/utils/consistenciaDados');
+          await recalcularMetricasSacado(data.sacado_id);
+        }
+      } else {
+        // Se não houver parcelas, criar uma parcela única como fallback
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+        const dataVenc = new Date(data.data_vencimento);
+        const diasAteVencimento = Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24));
+        const statusParcela = dataVenc < hoje ? 'Em Atraso' : 'Aberta';
+        
+        await base44.entities.Parcela.create({
+          titulo_id: titulo.id,
+          numero_parcela: 1,
+          valor: data.valor_nominal,
+          data_vencimento: data.data_vencimento,
+          status: statusParcela,
+          dias_ate_vencimento: diasAteVencimento
+        });
+        
+        // Recalcular health se parcela vencida
+        if (statusParcela === 'Em Atraso') {
+          const { recalcularMetricasSacado } = await import('@/components/utils/consistenciaDados');
+          await recalcularMetricasSacado(data.sacado_id);
+        }
       }
       
       // Atualizar cedente
