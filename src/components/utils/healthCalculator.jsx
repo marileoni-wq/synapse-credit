@@ -16,7 +16,7 @@ import { base44 } from "@/api/base44Client";
  * @param {Array} titulosSacado - Lista de títulos do sacado
  * @returns {string} 'Crítico' | 'Atenção' | 'Saudável'
  */
-async function calcularHealthSacado(sacado, interacoes = [], titulosSacado = []) {
+async function calcularHealthSacado(sacado, interacoes = [], titulosSacado = [], parcelas = []) {
   console.log('');
   console.log('╔═══════════════════════════════════════════════════╗');
   console.log('║   CÁLCULO DE HEALTH DO SACADO                     ║');
@@ -24,17 +24,42 @@ async function calcularHealthSacado(sacado, interacoes = [], titulosSacado = [])
   console.log('');
   console.log('📝 Sacado:', sacado.nome);
   console.log('📊 Total de títulos recebidos:', titulosSacado.length);
-  console.log('');
-  console.log('📋 Detalhamento dos títulos:');
-  titulosSacado.forEach((t, idx) => {
-    console.log(`  ${idx + 1}. ${t.numero_titulo} - Status: ${t.status} - Valor: R$ ${t.valor_nominal}`);
-  });
+  console.log('📦 Total de parcelas recebidas:', parcelas.length);
   console.log('');
   
   // ============================================================
-  // REGRA ABSOLUTA #1: Título em atraso = SACADO CRÍTICO
+  // REGRA ABSOLUTA #1: Parcela vencida e não paga = SACADO CRÍTICO
   // ============================================================
-  console.log('🔍 VERIFICANDO REGRA ABSOLUTA #1: Títulos em atraso');
+  console.log('🔍 VERIFICANDO REGRA ABSOLUTA #1: Parcelas vencidas');
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  
+  const tituloIds = titulosSacado.map(t => t.id);
+  const parcelasVencidas = parcelas.filter(p => 
+    tituloIds.includes(p.titulo_id) &&
+    p.status !== 'Paga' &&
+    new Date(p.data_vencimento) < hoje
+  );
+  
+  console.log('  Parcelas vencidas encontradas:', parcelasVencidas.length);
+  if (parcelasVencidas.length > 0) {
+    console.log('  Parcelas vencidas:', parcelasVencidas.map(p => `#${p.numero_parcela} - ${p.data_vencimento}`).join(', '));
+  }
+  console.log('  Resultado:', parcelasVencidas.length > 0 ? '🚨 TEM PARCELAS VENCIDAS' : '✅ SEM PARCELAS VENCIDAS');
+  console.log('');
+  
+  if (parcelasVencidas.length > 0) {
+    console.log('╔═══════════════════════════════════════════════════╗');
+    console.log('║  🚨 SACADO CRÍTICO - PARCELA VENCIDA DETECTADA   ║');
+    console.log('╚═══════════════════════════════════════════════════╝');
+    console.log('');
+    return 'Crítico';
+  }
+  
+  // ============================================================
+  // REGRA ABSOLUTA #2: Título em atraso (sem parcelas) = SACADO CRÍTICO
+  // ============================================================
+  console.log('🔍 VERIFICANDO REGRA ABSOLUTA #2: Títulos em atraso');
   const titulosEmAtraso = titulosSacado.filter(t => t.status === 'Em Atraso');
   const temTituloAtrasado = titulosEmAtraso.length > 0;
   
@@ -162,15 +187,31 @@ async function calcularHealthSacado(sacado, interacoes = [], titulosSacado = [])
  * @param {Array} titulosCedente - Lista de títulos do cedente
  * @returns {string} 'Crítico' | 'Atenção' | 'Saudável'
  */
-function calcularHealthCedente(cedente, sacados = [], titulosCedente = []) {
+async function calcularHealthCedente(cedente, sacados = [], titulosCedente = [], parcelas = []) {
   // ============================================================
-  // REGRA ABSOLUTA #1: Cedente com títulos em atraso = CRÍTICO
+  // REGRA ABSOLUTA #1: Parcelas vencidas do cedente = CRÍTICO
   // ============================================================
   console.log('🔍 calcularHealthCedente:', {
     cedenteNome: cedente.nome,
     totalTitulos: titulosCedente.length,
+    totalParcelas: parcelas.length,
     titulosEmAtraso: titulosCedente.filter(t => t.status === 'Em Atraso').length
   });
+  
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  
+  const tituloIds = titulosCedente.map(t => t.id);
+  const parcelasVencidas = parcelas.filter(p => 
+    tituloIds.includes(p.titulo_id) &&
+    p.status !== 'Paga' &&
+    new Date(p.data_vencimento) < hoje
+  );
+  
+  if (parcelasVencidas.length > 0) {
+    console.log('🚨 CEDENTE CRÍTICO - Parcela vencida detectada!');
+    return 'Crítico';
+  }
   
   const temTituloAtrasado = titulosCedente.some(t => t.status === 'Em Atraso');
   if (temTituloAtrasado) {
@@ -278,10 +319,12 @@ function calcularHealthCedente(cedente, sacados = [], titulosCedente = []) {
  * Recalcula health de todos os sacados
  * Atualiza tanto health_sacado quanto as flags legadas para compatibilidade
  */
-async function recalcularHealthSacados(sacados, interacoes = [], todosTitulos = []) {
+async function recalcularHealthSacados(sacados, interacoes = [], todosTitulos = [], todasParcelas = []) {
   const sacadosAtualizados = await Promise.all(sacados.map(async sacado => {
     const titulosSacado = todosTitulos.filter(t => t.sacado_id === sacado.id);
-    const health = await calcularHealthSacado(sacado, interacoes, titulosSacado);
+    const tituloIds = titulosSacado.map(t => t.id);
+    const parcelasSacado = todasParcelas.filter(p => tituloIds.includes(p.titulo_id));
+    const health = await calcularHealthSacado(sacado, interacoes, titulosSacado, parcelasSacado);
     return {
       ...sacado,
       health_sacado: health,
@@ -303,21 +346,27 @@ async function recalcularHealthSacados(sacados, interacoes = [], todosTitulos = 
  * Considera o impacto dos sacados críticos
  * IMPORTANTE: Garante que limite_bloqueado seja true quando limite >= 100%
  */
-function recalcularHealthCedentes(cedentes, todosSacados = [], todosTitulos = []) {
-  return cedentes.map(cedente => {
+async function recalcularHealthCedentes(cedentes, todosSacados = [], todosTitulos = [], todasParcelas = []) {
+  const cedentesAtualizados = await Promise.all(cedentes.map(async cedente => {
     const sacadosCedente = todosSacados.filter(s => s.cedente_id === cedente.id);
     const titulosCedente = todosTitulos.filter(t => t.cedente_id === cedente.id);
+    const tituloIds = titulosCedente.map(t => t.id);
+    const parcelasCedente = todasParcelas.filter(p => tituloIds.includes(p.titulo_id));
     const percLimite = cedente.percentual_limite_utilizado || 0;
     
     // Garantir que limite_bloqueado seja true quando >= 100%
     const limiteBloqueado = cedente.limite_bloqueado === true || percLimite >= 100;
     
+    const health = await calcularHealthCedente({ ...cedente, limite_bloqueado: limiteBloqueado }, sacadosCedente, titulosCedente, parcelasCedente);
+    
     return {
       ...cedente,
       limite_bloqueado: limiteBloqueado,
-      health_cedente: calcularHealthCedente({ ...cedente, limite_bloqueado: limiteBloqueado }, sacadosCedente, titulosCedente)
+      health_cedente: health
     };
-  });
+  }));
+  
+  return cedentesAtualizados;
 }
 
 export { 

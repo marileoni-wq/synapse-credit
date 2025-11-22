@@ -123,7 +123,7 @@ export const recalcularMetricasSacado = async (sacadoId) => {
   };
 
   console.log('🧮 CALCULANDO HEALTH...');
-  const health = await calcularHealthSacado(sacadoAtualizado, interacoes, titulos);
+  const health = await calcularHealthSacado(sacadoAtualizado, interacoes, titulos, parcelas);
 
   console.log('═══════════════════════════════════════════════════');
   console.log('📊 RESULTADO DO CÁLCULO:');
@@ -183,6 +183,9 @@ export const recalcularMetricasCedente = async (cedenteId) => {
   const sacados = await base44.entities.Sacado.filter({ cedente_id: cedenteId });
   const interacoes = await base44.entities.Interacao.filter({ cedente_id: cedenteId });
   const titulos = await base44.entities.Titulo.filter({ cedente_id: cedenteId });
+  const todasParcelas = await base44.entities.Parcela.list();
+  const tituloIds = titulos.map(t => t.id);
+  const parcelas = todasParcelas.filter(p => tituloIds.includes(p.titulo_id));
 
   // CALCULAR ARQUÉTIPO DINÂMICO baseado em crédito + neurociência
   const arquetipoCalculado = calcularArquetipoCedente(cedente, titulos, interacoes, sacados);
@@ -240,7 +243,7 @@ export const recalcularMetricasCedente = async (cedenteId) => {
     percentual_limite_utilizado: percLimiteUtilizado,
   };
   
-  const health = calcularHealthCedente(cedenteAtualizado, sacados, titulos);
+  const health = await calcularHealthCedente(cedenteAtualizado, sacados, titulos, parcelas);
 
   console.log('🔍 DEBUG CEDENTE:', {
     cedenteId,
