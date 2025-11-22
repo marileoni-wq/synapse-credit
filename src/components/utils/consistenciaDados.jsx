@@ -30,6 +30,9 @@ export const recalcularMetricasSacado = async (sacadoId) => {
 
   // Buscar dados relacionados
   let titulos = await base44.entities.Titulo.filter({ sacado_id: sacadoId });
+  let todasParcelas = await base44.entities.Parcela.list();
+  const tituloIds = titulos.map(t => t.id);
+  const parcelas = todasParcelas.filter(p => tituloIds.includes(p.titulo_id));
   
   // CRÍTICO: Recalcular status dos títulos ANTES de calcular health
   const hoje = new Date();
