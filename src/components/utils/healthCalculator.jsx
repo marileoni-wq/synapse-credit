@@ -227,9 +227,21 @@ async function calcularHealthCedente(cedente, sacados = [], titulosCedente = [],
   // ============================================================
   // REGRA ABSOLUTA #2: Qualquer sacado crítico = CEDENTE CRÍTICO
   // ============================================================
+  console.log('🔍 Verificando sacados críticos:', {
+    totalSacados: sacados.length,
+    sacadosDetalhes: sacados.map(s => ({ 
+      nome: s.nome, 
+      health: s.health_sacado, 
+      flag_critico: s.flag_sacado_critico 
+    }))
+  });
+  
   const temSacadoCritico = sacados.some(s => 
     s.health_sacado === 'Crítico' || s.flag_sacado_critico === true
   );
+  
+  console.log('🔍 Resultado verificação sacados críticos:', temSacadoCritico);
+  
   if (temSacadoCritico) {
     console.log('🚨 CEDENTE CRÍTICO - Sacado crítico detectado!');
     return 'Crítico';

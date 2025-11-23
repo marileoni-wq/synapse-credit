@@ -190,8 +190,19 @@ export const recalcularMetricasSacado = async (sacadoId) => {
  * VALOR EM ABERTO AGORA É CALCULADO DIRETAMENTE DOS TÍTULOS
  */
 export const recalcularMetricasCedente = async (cedenteId) => {
+  console.log('');
+  console.log('╔═══════════════════════════════════════════════════╗');
+  console.log('║   RECÁLCULO MÉTRICAS CEDENTE                      ║');
+  console.log('╚═══════════════════════════════════════════════════╝');
+  console.log('');
+  
   const cedente = await base44.entities.Cedente.list().then(list => list.find(c => c.id === cedenteId));
-  if (!cedente) return null;
+  if (!cedente) {
+    console.log('❌ Cedente não encontrado:', cedenteId);
+    return null;
+  }
+
+  console.log('📋 Cedente:', cedente.nome);
 
   const sacados = await base44.entities.Sacado.filter({ cedente_id: cedenteId });
   const interacoes = await base44.entities.Interacao.filter({ cedente_id: cedenteId });
@@ -199,6 +210,12 @@ export const recalcularMetricasCedente = async (cedenteId) => {
   const todasParcelas = await base44.entities.Parcela.list();
   const tituloIds = titulos.map(t => t.id);
   const parcelas = todasParcelas.filter(p => tituloIds.includes(p.titulo_id));
+  
+  console.log('📊 Dados carregados:', {
+    totalSacados: sacados.length,
+    totalTitulos: titulos.length,
+    totalParcelas: parcelas.length
+  });
 
   // CALCULAR ARQUÉTIPO DINÂMICO baseado em crédito + neurociência
   const arquetipoCalculado = calcularArquetipoCedente(cedente, titulos, interacoes, sacados);
