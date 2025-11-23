@@ -141,16 +141,14 @@ export default function Sacados() {
 
   const excluirSacadoMutation = useMutation({
     mutationFn: async (sacado) => {
-      await excluirSacadoComConsistencia(sacado, titulos, cedentes);
-
-      if (sacado.cedente_id) {
-        await recalcularSacadosCriticos(sacado.cedente_id);
-      }
+      await excluirSacadoComConsistencia(sacado);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
-      toast.success('Sacado excluído e métricas atualizadas!');
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      queryClient.invalidateQueries({ queryKey: ['parcelas'] });
+      toast.success('Sacado e todos os dados relacionados foram excluídos!');
       setSacadoExcluindo(null);
     },
     onError: (error) => {
@@ -415,18 +413,18 @@ export default function Sacados() {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmar exclusão de sacado</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir o sacado <strong>{sacadoExcluindo?.nome}</strong>?
+              Você está prestes a excluir o sacado <strong>{sacadoExcluindo?.nome}</strong>.
               <br /><br />
-              <strong>Atenção:</strong> Só é possível excluir sacados que não possuem títulos vinculados.
-              <br /><br />
-              Esta ação irá atualizar automaticamente:
-              <ul className="list-disc list-inside mt-2 text-sm space-y-1">
-                <li>Contadores de sacados do cedente</li>
-                <li>Percentuais de sacados críticos, atenção e saudáveis</li>
-                <li>Métricas de health do cedente</li>
-              </ul>
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                <p className="font-semibold text-amber-900 mb-2">⚠️ Esta ação é irreversível e irá excluir automaticamente:</p>
+                <ul className="list-disc list-inside text-sm text-amber-800 space-y-1">
+                  <li>Todos os títulos e parcelas do sacado</li>
+                  <li>Todas as interações, notas e tarefas vinculadas</li>
+                  <li>As métricas do cedente serão recalculadas automaticamente</li>
+                </ul>
+              </div>
               <br />
-              Esta ação não pode ser desfeita.
+              Tem certeza que deseja continuar?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
