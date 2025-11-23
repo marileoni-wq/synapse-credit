@@ -10,7 +10,9 @@ import { base44 } from "@/api/base44Client";
  */
 
 /**
- * Verifica se um cedente tem títulos em atraso OU parcelas vencidas e ativa bloqueio automático
+ * Verifica se um cedente tem títulos em atraso OU parcelas vencidas
+ * BLOQUEIA automaticamente se houver atraso
+ * DESBLOQUEIA automaticamente se não houver mais atraso
  */
 export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
   try {
@@ -21,12 +23,6 @@ export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
     
     if (!cedente) {
       console.warn('Cedente não encontrado:', cedenteId);
-      return;
-    }
-
-    // Se já está bloqueado, não fazer nada
-    if (cedente.limite_bloqueado) {
-      console.log('Cedente já está bloqueado:', cedente.nome);
       return;
     }
 
@@ -53,10 +49,46 @@ export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
     // Verificar títulos em atraso (sem parcelas)
     const titulosEmAtraso = titulos.filter(t => t.status === 'Em Atraso');
     
+    // CASO 1: NÃO HÁ MAIS ATRASO - DESBLOQUEAR SE ESTAVA BLOQUEADO
     if (titulosEmAtraso.length === 0 && parcelasVencidas.length === 0) {
-      console.log('Nenhum título em atraso ou parcela vencida para cedente:', cedente.nome);
+      if (cedente.limite_bloqueado) {
+        console.log('✅ Regularizado! Desbloqueando cedente:', cedente.nome);
+        
+        await base44.entities.Cedente.update(cedenteId, {
+          limite_bloqueado: false,
+          data_bloqueio: null,
+          motivo_bloqueio: null,
+        });
+
+        // Registrar interação de desbloqueio automático
+        await base44.entities.Interacao.create({
+          cedente_id: cedenteId,
+          cedente_nome: cedente.nome,
+          area_responsavel: 'Crédito',
+          tipos_interacao: ['Desbloqueio Automático'],
+          clima: 'Suave',
+          resultados: ['Limite desbloqueado automaticamente'],
+          observacao: '🤖 DESBLOQUEIO AUTOMÁTICO: Todas as pendências foram regularizadas. Sistema liberou o limite automaticamente.',
+          peso_atrito: 0,
+          e_critica: false,
+          e_positiva: true,
+        });
+
+        console.log('✅ Limite desbloqueado e interação registrada');
+        return { desbloqueado: true };
+      }
+      
+      console.log('✅ Sem atraso e sem bloqueio para cedente:', cedente.nome);
       return;
     }
+
+    // CASO 2: HÁ ATRASO E JÁ ESTÁ BLOQUEADO - NÃO FAZER NADA
+    if (cedente.limite_bloqueado) {
+      console.log('⚠️ Cedente continua bloqueado (ainda há atraso):', cedente.nome);
+      return;
+    }
+
+    // CASO 3: HÁ ATRASO E NÃO ESTÁ BLOQUEADO - BLOQUEAR
 
     console.log(`🚨 BLOQUEIO AUTOMÁTICO ATIVADO para ${cedente.nome}`);
     console.log(`   Títulos em atraso: ${titulosEmAtraso.length}`);
