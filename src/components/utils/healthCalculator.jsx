@@ -204,9 +204,14 @@ async function calcularHealthCedente(cedente, sacados = [], titulosCedente = [],
   const tituloIds = titulosCedente.map(t => t.id);
   const parcelasVencidas = parcelas.filter(p => 
     tituloIds.includes(p.titulo_id) &&
-    p.status !== 'Paga' &&
-    new Date(p.data_vencimento) < hoje
+    (p.status === 'Em Atraso' || (p.status !== 'Paga' && p.status !== 'Cancelada' && new Date(p.data_vencimento) < hoje))
   );
+  
+  console.log('🔍 Verificando parcelas do cedente:', {
+    totalParcelas: parcelas.filter(p => tituloIds.includes(p.titulo_id)).length,
+    parcelasVencidas: parcelasVencidas.length,
+    parcelasDetalhes: parcelasVencidas.map(p => ({ numero: p.numero_parcela, status: p.status, vencimento: p.data_vencimento }))
+  });
   
   if (parcelasVencidas.length > 0) {
     console.log('🚨 CEDENTE CRÍTICO - Parcela vencida detectada!');
