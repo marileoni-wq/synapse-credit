@@ -48,12 +48,15 @@ const statusColors = {
 };
 
 export default function DetalhesSacado() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const urlParams = new URLSearchParams(window.location.search);
   const sacadoId = urlParams.get("id");
   const origem = urlParams.get('origem');
   const cedenteOrigemId = urlParams.get('cedenteId');
   const [health, setHealth] = React.useState("Atenção");
   const [editandoSacado, setEditandoSacado] = useState(false);
+  const [mostrarConfirmacaoExcluir, setMostrarConfirmacaoExcluir] = useState(false);
 
   const { data: sacadoRaw, isLoading } = useQuery({
     queryKey: ["sacado", sacadoId],
@@ -83,6 +86,22 @@ export default function DetalhesSacado() {
         "-created_date"
       ),
     enabled: !!sacadoId,
+  });
+
+  const { data: todasParcelas = [] } = useQuery({
+    queryKey: ['parcelas'],
+    queryFn: () => base44.entities.Parcela.list(),
+  });
+
+  const excluirSacadoMutation = useMutation({
+    mutationFn: () => excluirSacadoComConsistencia(sacado),
+    onSuccess: () => {
+      toast.success('Sacado e todos os dados relacionados foram excluídos!');
+      navigate(createPageUrl('Sacados'));
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Erro ao excluir sacado');
+    },
   });
 
   const sacado = React.useMemo(() => {
@@ -189,9 +208,20 @@ export default function DetalhesSacado() {
           voltarPara={voltarPara}
           voltarLabel={voltarLabel}
           acoes={
-            <Badge className={`${healthColors[health]} border-0 text-sm md:text-base px-3 md:px-4 py-1.5 md:py-2 shadow-lg`}>
-              {health}
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Badge className={`${healthColors[health]} border-0 text-sm md:text-base px-3 md:px-4 py-1.5 md:py-2 shadow-lg`}>
+                {health}
+              </Badge>
+              <Button
+                onClick={() => setMostrarConfirmacaoExcluir(true)}
+                size="sm"
+                variant="outline"
+                className="border-red-300 text-red-700 hover:bg-red-50"
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                Excluir
+              </Button>
+            </div>
           }
         />
 
@@ -654,6 +684,41 @@ export default function DetalhesSacado() {
           }}
         />
       )}
+
+      {/* Modal de Confirmação de Exclusão */}
+      <AlertDialog open={mostrarConfirmacaoExcluir} onOpenChange={setMostrarConfirmacaoExcluir}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão do sacado</AlertDialogTitle>
+            <AlertDialogDescription>
+              Você está prestes a excluir o sacado <strong>{sacado.nome}</strong>.
+              <br /><br />
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                <p className="font-semibold text-amber-900 mb-2">⚠️ Esta ação é irreversível e irá excluir:</p>
+                <ul className="list-disc list-inside text-sm text-amber-800 space-y-1">
+                  <li>{titulos.length} título(s)</li>
+                  <li>{todasParcelas.filter(p => titulos.map(t => t.id).includes(p.titulo_id)).length} parcela(s)</li>
+                  <li>Todas as interações, notas e tarefas vinculadas</li>
+                </ul>
+              </div>
+              <br />
+              O cedente terá suas métricas recalculadas automaticamente.
+              <br />
+              Tem certeza que deseja continuar?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => excluirSacadoMutation.mutate()}
+              className="bg-red-600 hover:bg-red-700"
+              disabled={excluirSacadoMutation.isPending}
+            >
+              {excluirSacadoMutation.isPending ? 'Excluindo...' : 'Excluir Sacado'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
