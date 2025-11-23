@@ -43,6 +43,9 @@ export default function ListaParcelasEntidade({ tipo, entidadeId, entidadeNome }
 
   const marcarComoPagaMutation = useMutation({
     mutationFn: async (parcela) => {
+      console.group('🔵 MARCANDO PARCELA COMO PAGA');
+      console.log('Parcela:', parcela);
+      
       // Data atual em formato correto (sem problema de timezone)
       const hoje = new Date();
       const ano = hoje.getFullYear();
@@ -50,30 +53,47 @@ export default function ListaParcelasEntidade({ tipo, entidadeId, entidadeNome }
       const dia = String(hoje.getDate()).padStart(2, '0');
       const dataHoje = `${ano}-${mes}-${dia}`;
       
+      console.log('Data de pagamento:', dataHoje);
+      
       await base44.entities.Parcela.update(parcela.id, { 
         status: 'Paga',
         data_pagamento: dataHoje
       });
       
+      console.log('✅ Parcela atualizada no banco');
+      
       // Buscar título para pegar sacado_id
       const titulo = titulos.find(t => t.id === parcela.titulo_id);
-      if (!titulo) return;
+      if (!titulo) {
+        console.warn('⚠️ Título não encontrado');
+        console.groupEnd();
+        return;
+      }
+      
+      console.log('Título:', titulo.numero_titulo, 'Cedente:', titulo.cedente_id);
 
       // Recalcular health do sacado E cedente
       const { recalcularMetricasSacado, recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
       const { verificarBloqueioAutomatico } = await import('@/components/utils/bloqueioAutomatico');
       
       if (titulo.sacado_id) {
+        console.log('🔄 Recalculando health do sacado...');
         await recalcularMetricasSacado(titulo.sacado_id);
       }
       
       if (titulo.cedente_id) {
+        console.log('🔄 Recalculando health do cedente...');
         await recalcularMetricasCedente(titulo.cedente_id);
         
+        console.log('🔍 Verificando bloqueio automático...');
         // Verificar se deve desbloquear o cedente
         const todosTitulos = titulos.filter(t => t.cedente_id === titulo.cedente_id);
-        await verificarBloqueioAutomatico(titulo.cedente_id, todosTitulos);
+        const resultado = await verificarBloqueioAutomatico(titulo.cedente_id, todosTitulos);
+        console.log('Resultado da verificação:', resultado);
       }
+      
+      console.log('✅ Processo concluído!');
+      console.groupEnd();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['parcelas'] });
