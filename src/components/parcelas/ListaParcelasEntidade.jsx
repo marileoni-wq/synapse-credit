@@ -70,35 +70,26 @@ export default function ListaParcelasEntidade({ tipo, entidadeId, entidadeNome }
         return;
       }
       
-      console.log('Título:', titulo.numero_titulo, 'Cedente:', titulo.cedente_id);
+      console.log('Título:', titulo.numero_titulo, 'Sacado:', titulo.sacado_id);
 
-      // Recalcular health do sacado E cedente
+      // Recalcular health do sacado (que vai desbloquear automaticamente)
       const { recalcularMetricasSacado, recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
-      const { verificarBloqueioAutomatico } = await import('@/components/utils/bloqueioAutomatico');
       
       if (titulo.sacado_id) {
-        console.log('🔄 Recalculando health do sacado...');
+        console.log('🔄 Recalculando health do sacado (com desbloqueio automático)...');
         await recalcularMetricasSacado(titulo.sacado_id);
       }
       
       if (titulo.cedente_id) {
-        console.log('🔍 Verificando bloqueio automático PRIMEIRO...');
-        // CRÍTICO: Desbloquear ANTES de recalcular health
-        const todosTitulos = titulos.filter(t => t.cedente_id === titulo.cedente_id);
-        const resultado = await verificarBloqueioAutomatico(titulo.cedente_id, todosTitulos);
-        console.log('Resultado da verificação:', resultado);
-        
-        // Agora recalcular health (já com cedente desbloqueado se for o caso)
-        if (!resultado?.desbloqueado) {
-          console.log('🔄 Recalculando health do cedente...');
-          await recalcularMetricasCedente(titulo.cedente_id);
-        }
+        console.log('🔄 Recalculando health do cedente...');
+        await recalcularMetricasCedente(titulo.cedente_id);
       }
       
       console.log('✅ Processo concluído!');
       console.groupEnd();
     },
     onSuccess: () => {
+      setProcessando(false);
       queryClient.invalidateQueries({ queryKey: ['parcelas'] });
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
@@ -107,17 +98,14 @@ export default function ListaParcelasEntidade({ tipo, entidadeId, entidadeNome }
       setTimeout(() => window.location.reload(), 1000);
     },
     onError: (error) => {
+      setProcessando(false);
       toast.error('Erro ao marcar parcela como paga: ' + error.message);
     }
   });
 
-  const handleMarcarPaga = async (parcela) => {
+  const handleMarcarPaga = (parcela) => {
     setProcessando(true);
-    try {
-      await marcarComoPagaMutation.mutateAsync(parcela);
-    } finally {
-      setProcessando(false);
-    }
+    marcarComoPagaMutation.mutate(parcela);
   };
 
   const getStatusBadge = (parcela) => {
