@@ -24,6 +24,7 @@ import GerenciarParcelas from './pages/GerenciarParcelas';
 import OportunidadesOP from './pages/OportunidadesOP';
 import DetalhesOportunidades from './pages/DetalhesOportunidades';
 import LandingPage from './pages/LandingPage';
+import DetalhesCedenteNovo from './pages/DetalhesCedenteNovo';
 import __Layout from './Layout.jsx';
 
 
@@ -54,6 +55,7 @@ export const PAGES = {
     "OportunidadesOP": OportunidadesOP,
     "DetalhesOportunidades": DetalhesOportunidades,
     "LandingPage": LandingPage,
+    "DetalhesCedenteNovo": DetalhesCedenteNovo,
 }
 
 export const pagesConfig = {
