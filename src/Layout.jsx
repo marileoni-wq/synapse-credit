@@ -180,7 +180,7 @@ export default function Layout({ children, currentPageName }) {
   const [user, setUser] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
 
-  const getModuloAtivo = () => {
+  const moduloAtivo = React.useMemo(() => {
     const path = location.pathname;
     if (path.includes('Cedente')) return 'Cedentes';
     if (path.includes('Sacado')) return 'Sacados';
@@ -195,9 +195,7 @@ export default function Layout({ children, currentPageName }) {
       return 'Dashboard';
     }
     return null;
-  };
-
-  const moduloAtivo = getModuloAtivo();
+  }, [location.pathname]);
 
   React.useEffect(() => {
     base44.auth.me()
