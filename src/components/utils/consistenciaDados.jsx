@@ -257,6 +257,12 @@ export const recalcularMetricasCedente = async (cedenteId) => {
     titulosEmAtraso: titulos.filter(t => t.status === 'Em Atraso').length
   });
 
+  // CRÍTICO: Verificar bloqueio automático se cedente ficou crítico
+  if (health === 'Crítico') {
+    console.log('🚨 Cedente crítico - verificando necessidade de bloqueio...');
+    await verificarBloqueioAutomatico(cedenteId, titulos);
+  }
+
   // Atualizar cedente com apenas os campos necessários
   try {
     await base44.entities.Cedente.update(cedenteId, {
