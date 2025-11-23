@@ -165,10 +165,20 @@ export const recalcularMetricasSacado = async (sacadoId) => {
     throw error;
   }
 
-  // CRÍTICO: Verificar bloqueio automático se sacado ficou crítico por título em atraso
-  if (health === 'Crítico' && titulosAbertoAtrasados > 0) {
-    console.log('🚨 Sacado crítico com títulos em atraso - verificando bloqueio do cedente...');
-    await verificarBloqueioAutomatico(sacado.cedente_id, titulos.filter(t => t.cedente_id === sacado.cedente_id));
+  // CRÍTICO: Verificar parcelas vencidas
+  const parcelasVencidas = parcelas.filter(p => {
+    const dataVenc = new Date(p.data_vencimento);
+    dataVenc.setHours(0, 0, 0, 0);
+    return (p.status === 'Em Atraso' || (p.status !== 'Paga' && p.status !== 'Cancelada' && dataVenc < hoje));
+  });
+
+  console.log('📊 Parcelas vencidas detectadas:', parcelasVencidas.length);
+
+  // CRÍTICO: Verificar bloqueio automático se sacado ficou crítico por título em atraso OU parcela vencida
+  if (health === 'Crítico' && (titulosAbertoAtrasados > 0 || parcelasVencidas.length > 0)) {
+    console.log('🚨 Sacado crítico - verificando bloqueio do cedente...');
+    const todosTitulosCedente = await base44.entities.Titulo.filter({ cedente_id: sacado.cedente_id });
+    await verificarBloqueioAutomatico(sacado.cedente_id, todosTitulosCedente);
   }
 
   return { ...sacadoAtualizado, health_sacado: health };
