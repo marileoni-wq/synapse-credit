@@ -204,6 +204,13 @@ export default function Layout({ children, currentPageName }) {
       .then(userData => {
         setUser(userData);
         setLoading(false);
+        
+        // Verificar status de aprovação
+        if (userData.status_aprovacao === 'Pendente de Aprovação' && currentPageName !== 'AguardandoAprovacao') {
+          navigate(createPageUrl('AguardandoAprovacao'));
+        } else if (userData.status_aprovacao === 'Inativo') {
+          base44.auth.logout();
+        }
       })
       .catch(() => {
         setLoading(false);
@@ -233,17 +240,6 @@ export default function Layout({ children, currentPageName }) {
   }
 
   if (!user) {
-    return null;
-  }
-
-  // Verificar status de aprovação
-  if (user.status_aprovacao === 'Pendente de Aprovação' && currentPageName !== 'AguardandoAprovacao') {
-    navigate(createPageUrl('AguardandoAprovacao'));
-    return null;
-  }
-
-  if (user.status_aprovacao === 'Inativo') {
-    base44.auth.logout();
     return null;
   }
 
