@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -25,6 +25,14 @@ export default function EditarInteracaoModal({ interacao, open, onClose }) {
   const [observacao, setObservacao] = useState(interacao?.observacao || "");
   const [clima, setClima] = useState(interacao?.clima || "Suave");
   const [area, setArea] = useState(interacao?.area_responsavel || "CS");
+
+  useEffect(() => {
+    if (interacao) {
+      setObservacao(interacao.observacao || "");
+      setClima(interacao.clima || "Suave");
+      setArea(interacao.area_responsavel || "CS");
+    }
+  }, [interacao]);
 
   const atualizarInteracaoMutation = useMutation({
     mutationFn: async (dados) => {
