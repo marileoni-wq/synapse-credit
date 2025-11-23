@@ -32,6 +32,8 @@ import FeedAtividadesFiltrado from "../components/detalhes/FeedAtividadesFiltrad
 import ListaParcelasEntidade from "../components/parcelas/ListaParcelasEntidade";
 import EditarCedenteModal from "../components/cedentes/EditarCedenteModal";
 import { formatarValor } from "@/components/utils/formatters";
+import { recalcularMetricasCedente } from "@/components/utils/consistenciaDados";
+import { toast } from "sonner";
 
 const healthColors = {
   'Saudável': 'bg-emerald-500 text-white shadow-emerald-500/20',
@@ -117,6 +119,16 @@ export default function DetalhesCedente() {
   const handleCancelarEdicao = () => {
     setSegmentoSelecionado(cedente?.segmento_cedente || '');
     setEditandoSegmento(false);
+  };
+
+  const handleSincronizarHealth = async () => {
+    try {
+      await recalcularMetricasCedente(cedenteId);
+      toast.success('Health sincronizado! Recarregando...');
+      setTimeout(() => window.location.reload(), 1000);
+    } catch (error) {
+      toast.error('Erro ao sincronizar: ' + error.message);
+    }
   };
 
   if (isLoading) {
@@ -262,6 +274,15 @@ export default function DetalhesCedente() {
                 >
                   <Edit2 className="w-4 h-4 mr-2" />
                   Editar Cedente
+                </Button>
+                <Button 
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSincronizarHealth}
+                  className="border-blue-300 hover:bg-blue-50 w-full justify-start"
+                >
+                  <TrendingUp className="w-4 h-4 mr-2" />
+                  Sincronizar Health
                 </Button>
               </div>
             </div>
