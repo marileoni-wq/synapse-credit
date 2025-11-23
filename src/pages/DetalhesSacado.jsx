@@ -176,10 +176,9 @@ export default function DetalhesSacado() {
   useEffect(() => {
     if (!sacado) return;
     
-    calcularHealthSacado(sacado, interacoesSacado, titulos).then((resultado) => {
-      setHealth(resultado);
-    });
-  }, [sacado, interacoesSacado, titulos]);
+    const resultado = calcularHealthSacado(sacado, interacoesSacado, titulos, todasParcelas);
+    setHealth(resultado);
+  }, [sacado, interacoesSacado, titulos, todasParcelas]);
 
   if (isLoading) {
     return (

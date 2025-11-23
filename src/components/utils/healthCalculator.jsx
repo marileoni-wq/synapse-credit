@@ -16,7 +16,7 @@ import { base44 } from "@/api/base44Client";
  * @param {Array} titulosSacado - Lista de títulos do sacado
  * @returns {string} 'Crítico' | 'Atenção' | 'Saudável'
  */
-async function calcularHealthSacado(sacado, interacoes = [], titulosSacado = [], parcelas = []) {
+function calcularHealthSacado(sacado, interacoes = [], titulosSacado = [], parcelas = []) {
   console.log('');
   console.log('╔═══════════════════════════════════════════════════╗');
   console.log('║   CÁLCULO DE HEALTH DO SACADO                     ║');
@@ -187,7 +187,7 @@ async function calcularHealthSacado(sacado, interacoes = [], titulosSacado = [],
  * @param {Array} titulosCedente - Lista de títulos do cedente
  * @returns {string} 'Crítico' | 'Atenção' | 'Saudável'
  */
-async function calcularHealthCedente(cedente, sacados = [], titulosCedente = [], parcelas = []) {
+function calcularHealthCedente(cedente, sacados = [], titulosCedente = [], parcelas = []) {
   // ============================================================
   // REGRA ABSOLUTA #1: Parcelas vencidas do cedente = CRÍTICO
   // ============================================================
