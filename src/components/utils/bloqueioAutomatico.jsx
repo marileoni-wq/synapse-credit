@@ -68,6 +68,12 @@ export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
 
         console.log('✅ Cedente atualizado - limite_bloqueado = false');
 
+        // CRÍTICO: Recalcular health APÓS desbloquear
+        console.log('🔄 Recalculando health após desbloqueio...');
+        const { recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
+        await recalcularMetricasCedente(cedenteId);
+        console.log('✅ Health recalculado!');
+
         // Registrar interação de desbloqueio automático
         await base44.entities.Interacao.create({
           cedente_id: cedenteId,
