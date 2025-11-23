@@ -51,14 +51,7 @@ export async function verificarBloqueioSacado(sacadoId) {
           motivo_bloqueio: null,
         });
 
-        // Recalcular health do sacado E do cedente
-        const { recalcularMetricasSacado, recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
-        await recalcularMetricasSacado(sacadoId);
-        if (sacado.cedente_id) {
-          await recalcularMetricasCedente(sacado.cedente_id);
-        }
-
-        console.log('✅ Sacado desbloqueado e health recalculado');
+        console.log('✅ Sacado desbloqueado (health será recalculado automaticamente)');
         return { desbloqueado: true };
       }
       return { status: 'ok', bloqueado: false };

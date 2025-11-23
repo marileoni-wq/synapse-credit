@@ -125,18 +125,34 @@ export const recalcularMetricasSacado = async (sacadoId) => {
     valor_em_aberto: valorEmAberto,
   };
 
-  console.log('🧮 CALCULANDO HEALTH...');
-  const health = await calcularHealthSacado(sacadoAtualizado, interacoes, titulos, parcelas);
+
+
+  // IMPORTANTE: Verificar bloqueio ANTES de atualizar o sacado
+  console.log('🔍 Verificando bloqueio do SACADO ANTES de calcular health...');
+  const { verificarBloqueioSacado } = await import('./bloqueioAutomatico');
+  const resultadoBloqueio = await verificarBloqueioSacado(sacadoId);
+  
+  // Se foi desbloqueado, buscar sacado atualizado
+  let sacadoFinal = sacadoAtualizado;
+  if (resultadoBloqueio?.desbloqueado) {
+    const sacadoDesbloqueado = await base44.entities.Sacado.list().then(list => list.find(s => s.id === sacadoId));
+    sacadoFinal = { ...sacadoAtualizado, bloqueado: false };
+    console.log('✅ Sacado desbloqueado, recalculando health com bloqueado=false');
+  }
+
+  // RECALCULAR HEALTH COM SACADO JÁ DESBLOQUEADO
+  const healthFinal = await calcularHealthSacado(sacadoFinal, interacoes, titulos, parcelas);
 
   console.log('═══════════════════════════════════════════════════');
-  console.log('📊 RESULTADO DO CÁLCULO:');
+  console.log('📊 RESULTADO FINAL DO CÁLCULO:');
   console.log('  Sacado:', sacado.nome);
-  console.log('  Health calculado:', health);
+  console.log('  Health calculado:', healthFinal);
+  console.log('  Bloqueado:', sacadoFinal.bloqueado);
   console.log('  Títulos em atraso:', titulosAbertoAtrasados);
   console.log('  Total de títulos:', qtdTotal);
   console.log('═══════════════════════════════════════════════════');
 
-  // Atualizar sacado com apenas os campos necessários
+  // Atualizar sacado com health correto
   try {
     await base44.entities.Sacado.update(sacadoId, {
       quantidade_titulos_total: qtdTotal,
@@ -151,24 +167,19 @@ export const recalcularMetricasSacado = async (sacadoId) => {
       indice_atrito: indiceAtrito,
       interacoes_por_titulo: interacoesPorTitulo,
       valor_em_aberto: valorEmAberto,
-      health_sacado: health,
-      flag_sacado_critico: health === 'Crítico',
-      flag_sacado_atencao: health === 'Atenção',
-      flag_sacado_saudavel: health === 'Saudável',
-      flag_critico: health === 'Crítico',
-      flag_atencao: health === 'Atenção',
-      flag_saudavel: health === 'Saudável',
+      health_sacado: healthFinal,
+      flag_sacado_critico: healthFinal === 'Crítico',
+      flag_sacado_atencao: healthFinal === 'Atenção',
+      flag_sacado_saudavel: healthFinal === 'Saudável',
+      flag_critico: healthFinal === 'Crítico',
+      flag_atencao: healthFinal === 'Atenção',
+      flag_saudavel: healthFinal === 'Saudável',
     });
-    console.log('✅ Sacado atualizado com sucesso:', sacado.nome);
+    console.log('✅ Sacado atualizado com health correto:', sacado.nome);
   } catch (error) {
     console.error('❌ ERRO ao atualizar sacado:', error);
     throw error;
   }
-
-  // CRÍTICO: Verificar bloqueio do SACADO (nova lógica)
-  console.log('🔍 Verificando bloqueio do SACADO...');
-  const { verificarBloqueioSacado } = await import('./bloqueioAutomatico');
-  await verificarBloqueioSacado(sacadoId);
 
   // Verificar bloqueio do CEDENTE (considera a soma dos sacados)
   if (sacado.cedente_id) {
@@ -177,7 +188,7 @@ export const recalcularMetricasSacado = async (sacadoId) => {
     await verificarBloqueioAutomatico(sacado.cedente_id);
   }
 
-  return { ...sacadoAtualizado, health_sacado: health };
+  return { ...sacadoFinal, health_sacado: healthFinal };
 };
 
 /**
