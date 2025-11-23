@@ -346,6 +346,17 @@ export default function Titulos() {
                     ? `${titulosSelecionados.length} título(s) selecionado(s)`
                     : 'Selecionar todos'}
                 </span>
+                {titulosSelecionados.length > 0 && (
+                  <Button 
+                    onClick={handleExcluirSelecionados}
+                    variant="destructive"
+                    size="sm"
+                    className="ml-2"
+                  >
+                    <Trash2 className="w-4 h-4 mr-1" />
+                    Excluir
+                  </Button>
+                )}
               </div>
             </div>
             <div className="grid md:grid-cols-2 gap-4">
