@@ -106,7 +106,7 @@ export default function Dashboard() {
     return mapa;
   }, [sacados]);
 
-  const calcularScoreRisco = React.useCallback((cedente, sacadosCedente, titulosCedente, interacoesCedente) => {
+  const calcularScoreRisco = (cedente, sacadosCedente, titulosCedente, interacoesCedente) => {
     const dataLimite = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const interacoesRecentes = interacoesCedente.filter(i => new Date(i.created_date) >= dataLimite);
     
@@ -180,7 +180,7 @@ export default function Dashboard() {
     }
     
     return { scoreRisco, tendencia };
-  }, [interacoes]);
+  };
 
   const cedentesRisco = React.useMemo(
     () =>
@@ -214,7 +214,7 @@ export default function Dashboard() {
           return scoreB - scoreA;
         })
         .slice(0, 5),
-    [metricasCedentes.cedentesEnriquecidos, sacadosPorCedente, titulos, interacoesPorCedente, calcularScoreRisco]
+    [metricasCedentes.cedentesEnriquecidos, sacadosPorCedente, titulos, interacoesPorCedente, interacoes]
   );
 
   const cedentesExpansao = React.useMemo(
