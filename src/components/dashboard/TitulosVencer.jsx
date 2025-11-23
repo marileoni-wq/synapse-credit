@@ -8,9 +8,9 @@ import { format, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 export default function TitulosVencer({ titulos, cedentes, sacados }) {
-  const hoje = new Date();
+  const hoje = React.useMemo(() => new Date(), []);
   
-  const titulosVencendo = titulos
+  const titulosVencendo = React.useMemo(() => titulos
     .filter(t => {
       const vencimento = new Date(t.data_vencimento);
       const diasParaVencer = differenceInDays(vencimento, hoje);
@@ -29,9 +29,9 @@ export default function TitulosVencer({ titulos, cedentes, sacados }) {
         diasParaVencer,
       };
     })
-    .sort((a, b) => a.diasParaVencer - b.diasParaVencer);
+    .sort((a, b) => a.diasParaVencer - b.diasParaVencer), [titulos, cedentes, sacados, hoje]);
 
-  const valorTotal = titulosVencendo.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+  const valorTotal = React.useMemo(() => titulosVencendo.reduce((sum, t) => sum + (t.valor_nominal || 0), 0), [titulosVencendo]);
 
   return (
     <Card className="bg-white border-slate-200">

@@ -7,11 +7,11 @@ import { createPageUrl } from "@/utils";
 import DetalhesAnaliseRisco from "./DetalhesAnaliseRisco";
 
 export default function AnalisePreditiva({ cedentes, sacados, interacoes, titulos }) {
-  const [cedenteDetalhes, setCedenteDetalhes] = useState(null);
-  const [modalAberto, setModalAberto] = useState(false);
+  const [cedenteDetalhes, setCedenteDetalhes] = React.useState(null);
+  const [modalAberto, setModalAberto] = React.useState(false);
 
   // Calcular score de risco por cedente
-  const cedentesComRisco = cedentes.map(cedente => {
+  const cedentesComRisco = React.useMemo(() => cedentes.map(cedente => {
     const sacadosCedente = sacados.filter(s => s.cedente_id === cedente.id);
     const titulosCedente = titulos.filter(t => t.cedente_id === cedente.id);
     const interacoesCedente = interacoes.filter(i => i.cedente_id === cedente.id);
@@ -102,17 +102,17 @@ export default function AnalisePreditiva({ cedentes, sacados, interacoes, titulo
       titulosAtrasados,
       percSacadosCriticos: percSacadosCriticos.toFixed(0),
     };
-  });
+  }), [cedentes, sacados, interacoes, titulos]);
 
   // Top 5 em risco
-  const top5Risco = cedentesComRisco
+  const top5Risco = React.useMemo(() => cedentesComRisco
     .sort((a, b) => b.scoreRisco - a.scoreRisco)
-    .slice(0, 5);
+    .slice(0, 5), [cedentesComRisco]);
 
   // Cedentes melhorando
-  const melhorando = cedentesComRisco
+  const melhorando = React.useMemo(() => cedentesComRisco
     .filter(c => c.tendencia === 'descendo' && c.scoreRisco < 50)
-    .slice(0, 3);
+    .slice(0, 3), [cedentesComRisco]);
 
   const handleCardClick = (e, cedente) => {
     e.preventDefault();
