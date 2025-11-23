@@ -381,7 +381,7 @@ export function calcularHealthCedente(cedente, sacados = [], titulosCedente = []
  * Recalcula health de todos os sacados
  * Atualiza tanto health_sacado quanto as flags legadas para compatibilidade
  */
-async function recalcularHealthSacados(sacados, interacoes = [], todosTitulos = [], todasParcelas = []) {
+export async function recalcularHealthSacados(sacados, interacoes = [], todosTitulos = [], todasParcelas = []) {
   const sacadosAtualizados = await Promise.all(sacados.map(async sacado => {
     const titulosSacado = todosTitulos.filter(t => t.sacado_id === sacado.id);
     const tituloIds = titulosSacado.map(t => t.id);
@@ -408,7 +408,7 @@ async function recalcularHealthSacados(sacados, interacoes = [], todosTitulos = 
  * Considera o impacto dos sacados críticos
  * IMPORTANTE: Garante que limite_bloqueado seja true quando limite >= 100%
  */
-async function recalcularHealthCedentes(cedentes, todosSacados = [], todosTitulos = [], todasParcelas = []) {
+export async function recalcularHealthCedentes(cedentes, todosSacados = [], todosTitulos = [], todasParcelas = []) {
   const cedentesAtualizados = await Promise.all(cedentes.map(async cedente => {
     const sacadosCedente = todosSacados.filter(s => s.cedente_id === cedente.id);
     const titulosCedente = todosTitulos.filter(t => t.cedente_id === cedente.id);
