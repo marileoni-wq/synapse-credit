@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { 
   AlertTriangle, 
@@ -20,7 +20,7 @@ import ModalDesbloquearLimite from "./ModalDesbloquearLimite";
  */
 export default function BotoesAcaoContextuais({ entidade, tipo = "Cedente", alertas = [] }) {
   const [modalDesbloqueioAberto, setModalDesbloqueioAberto] = useState(false);
-  const acoesSugeridas = React.useMemo(() => {
+  const acoesSugeridas = useMemo(() => {
     const acoes = [];
 
     if (tipo === "Cedente") {
