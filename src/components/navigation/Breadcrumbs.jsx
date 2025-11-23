@@ -6,7 +6,7 @@ export default function Breadcrumbs({ items }) {
   if (!items || items.length === 0) return null;
 
   return (
-    <nav className="flex items-center space-x-2 text-sm text-slate-600 mb-4">
+    <nav className="flex items-center flex-wrap space-x-2 text-sm text-slate-600 mb-4">
       <Link 
         to="/" 
         className="hover:text-slate-900 transition-colors flex items-center gap-1"
@@ -15,7 +15,7 @@ export default function Breadcrumbs({ items }) {
       </Link>
       
       {items.map((item, index) => (
-        <React.Fragment key={`breadcrumb-${index}`}>
+        <React.Fragment key={index}>
           <ChevronRight className="w-4 h-4 text-slate-400" />
           {item.url && index < items.length - 1 ? (
             <Link 

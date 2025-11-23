@@ -2,10 +2,10 @@ import React, { useMemo } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Building2, TrendingUp, AlertCircle, Zap } from 'lucide-react';
-import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatarValor } from "@/components/utils/formatters";
+import { useNavigationContext } from "../navigation/useNavigationContext";
 
 const healthColors = {
   'Saudável': 'bg-green-100 text-green-800 border-green-200',
@@ -20,6 +20,7 @@ const tipoConfig = {
 };
 
 export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }) {
+  const { navigateWithContext } = useNavigationContext();
   const config = tipoConfig[tipo] || tipoConfig.risco;
   const Icon = config.icon;
 
@@ -62,10 +63,10 @@ export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }
         {cedentesFiltrados.length > 0 ? (
           <div className="space-y-3">
             {cedentesFiltrados.map((cedente) => (
-              <Link
+              <div
                 key={cedente.id}
-                to={`${createPageUrl('DetalhesCedente')}?id=${cedente.id}`}
-                className="block p-4 border border-slate-200 rounded-lg hover:shadow-md hover:border-slate-300 transition-all duration-200"
+                onClick={() => navigateWithContext(`${createPageUrl('DetalhesCedente')}?id=${cedente.id}`)}
+                className="block p-4 border border-slate-200 rounded-lg hover:shadow-md hover:border-slate-300 transition-all duration-200 cursor-pointer"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3 flex-1 min-w-0">
@@ -97,7 +98,7 @@ export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }
                     </div>
                   </div>
                 </div>
-              </Link>
+              </div>
             ))}
           </div>
         ) : (
