@@ -52,6 +52,8 @@ export default function Cedentes() {
   const [showUpload, setShowUpload] = useState(false);
   const [cedenteEditando, setCedenteEditando] = useState(null);
   const [cedenteExcluindo, setCedenteExcluindo] = useState(null);
+  const [cedentesSelecionados, setCedentesSelecionados] = useState([]);
+  const [mostrarConfirmacaoExclusaoMassa, setMostrarConfirmacaoExclusaoMassa] = useState(false);
 
   const { data: cedentesRaw = [], isLoading } = useQuery({
     queryKey: ['cedentes'],
@@ -132,6 +134,28 @@ export default function Cedentes() {
     },
   });
 
+  const excluirCedentesMassaMutation = useMutation({
+    mutationFn: async (cedentesIds) => {
+      for (const id of cedentesIds) {
+        await excluirCedenteComConsistencia(id);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+      queryClient.invalidateQueries({ queryKey: ['sacados'] });
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      queryClient.invalidateQueries({ queryKey: ['interacoes'] });
+      queryClient.invalidateQueries({ queryKey: ['alertas'] });
+      toast.success(`${cedentesSelecionados.length} cedentes excluídos com sucesso!`);
+      setCedentesSelecionados([]);
+      setMostrarConfirmacaoExclusaoMassa(false);
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Erro ao excluir cedentes');
+      setMostrarConfirmacaoExclusaoMassa(false);
+    },
+  });
+
   const sincronizarHealthMutation = useMutation({
     mutationFn: async () => {
       for (const sacado of sacados) {
@@ -150,6 +174,31 @@ export default function Cedentes() {
       toast.error('Erro ao sincronizar health scores');
     },
   });
+
+  const handleSelecionarTodos = () => {
+    if (cedentesSelecionados.length === cedentesFiltrados.length) {
+      setCedentesSelecionados([]);
+    } else {
+      setCedentesSelecionados(cedentesFiltrados.map(c => c.id));
+    }
+  };
+
+  const handleSelecionarCedente = (cedenteId) => {
+    setCedentesSelecionados(prev => 
+      prev.includes(cedenteId) 
+        ? prev.filter(id => id !== cedenteId)
+        : [...prev, cedenteId]
+    );
+  };
+
+  const handleExcluirSelecionados = () => {
+    if (cedentesSelecionados.length === 0) return;
+    setMostrarConfirmacaoExclusaoMassa(true);
+  };
+
+  const confirmarExclusaoMassa = () => {
+    excluirCedentesMassaMutation.mutate(cedentesSelecionados);
+  };
 
   const cedentesFiltrados = cedentes.filter(c => {
     const matchSearch = c.nome?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -262,6 +311,32 @@ export default function Cedentes() {
           </div>
 
           <Card className="p-5 bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={cedentesFiltrados.length > 0 && cedentesSelecionados.length === cedentesFiltrados.length}
+                  onChange={handleSelecionarTodos}
+                  className="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                />
+                <span className="text-sm text-slate-700 font-medium">
+                  {cedentesSelecionados.length > 0 
+                    ? `${cedentesSelecionados.length} cedente(s) selecionado(s)`
+                    : 'Selecionar todos'}
+                </span>
+                {cedentesSelecionados.length > 0 && (
+                  <Button 
+                    onClick={handleExcluirSelecionados}
+                    variant="destructive"
+                    size="sm"
+                    className="ml-2"
+                  >
+                    <Trash2 className="w-4 h-4 mr-1" />
+                    Excluir
+                  </Button>
+                )}
+              </div>
+            </div>
             <div className="grid md:grid-cols-3 gap-4">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
@@ -307,6 +382,13 @@ export default function Cedentes() {
                 <Card key={cedente.id} className="group bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-300">
                   <CardContent className="p-6">
                     <div className="flex items-start gap-5">
+                      <input
+                        type="checkbox"
+                        checked={cedentesSelecionados.includes(cedente.id)}
+                        onChange={() => handleSelecionarCedente(cedente.id)}
+                        className="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer mt-4"
+                        onClick={(e) => e.stopPropagation()}
+                      />
                       <div className="w-14 h-14 bg-gradient-to-br from-blue-100 to-blue-200 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
                         <Building2 className="w-7 h-7 text-blue-600" />
                       </div>
@@ -460,7 +542,37 @@ export default function Cedentes() {
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>
-    </div>
-  );
-}
+        </AlertDialog>
+
+        <AlertDialog open={mostrarConfirmacaoExclusaoMassa} onOpenChange={setMostrarConfirmacaoExclusaoMassa}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão em massa</AlertDialogTitle>
+            <AlertDialogDescription>
+              Você está prestes a excluir <strong>{cedentesSelecionados.length} cedente(s)</strong>.
+              <br /><br />
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                <p className="font-semibold text-amber-900 mb-2">⚠️ Atenção: Esta ação é irreversível!</p>
+                <ul className="list-disc list-inside text-sm text-amber-800 space-y-1">
+                  <li>Todos os cedentes selecionados serão excluídos permanentemente</li>
+                  <li>Todos os sacados, títulos e dados relacionados também serão excluídos</li>
+                  <li>Esta operação pode levar alguns segundos</li>
+                </ul>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmarExclusaoMassa}
+              className="bg-red-600 hover:bg-red-700"
+              disabled={excluirCedentesMassaMutation.isPending}
+            >
+              {excluirCedentesMassaMutation.isPending ? 'Excluindo...' : `Excluir ${cedentesSelecionados.length} Cedente(s)`}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+        </AlertDialog>
+        </div>
+        );
+        }

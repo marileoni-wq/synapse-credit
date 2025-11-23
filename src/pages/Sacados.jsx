@@ -43,6 +43,8 @@ export default function Sacados() {
   const [searchTerm, setSearchTerm] = useState('');
   const [flagFilter, setFlagFilter] = useState('todos');
   const [sacadoExcluindo, setSacadoExcluindo] = useState(null);
+  const [sacadosSelecionados, setSacadosSelecionados] = useState([]);
+  const [mostrarConfirmacaoExclusaoMassa, setMostrarConfirmacaoExclusaoMassa] = useState(false);
 
   const { data: sacadosRaw = [], isLoading } = useQuery({
     queryKey: ['sacados'],
@@ -154,6 +156,27 @@ export default function Sacados() {
     onError: (error) => {
       toast.error(error.message || 'Erro ao excluir sacado');
       setSacadoExcluindo(null);
+    },
+  });
+
+  const excluirSacadosMassaMutation = useMutation({
+    mutationFn: async (sacadosParaExcluir) => {
+      for (const sacado of sacadosParaExcluir) {
+        await excluirSacadoComConsistencia(sacado);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sacados'] });
+      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      queryClient.invalidateQueries({ queryKey: ['parcelas'] });
+      toast.success(`${sacadosSelecionados.length} sacados excluídos com sucesso!`);
+      setSacadosSelecionados([]);
+      setMostrarConfirmacaoExclusaoMassa(false);
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Erro ao excluir sacados');
+      setMostrarConfirmacaoExclusaoMassa(false);
     },
   });
 
@@ -290,6 +313,32 @@ export default function Sacados() {
           </div>
 
           <Card className="p-5 bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={sacadosFiltrados.length > 0 && sacadosSelecionados.length === sacadosFiltrados.length}
+                  onChange={handleSelecionarTodos}
+                  className="w-5 h-5 rounded border-slate-300 text-purple-600 focus:ring-purple-500 cursor-pointer"
+                />
+                <span className="text-sm text-slate-700 font-medium">
+                  {sacadosSelecionados.length > 0 
+                    ? `${sacadosSelecionados.length} sacado(s) selecionado(s)`
+                    : 'Selecionar todos'}
+                </span>
+                {sacadosSelecionados.length > 0 && (
+                  <Button 
+                    onClick={handleExcluirSelecionados}
+                    variant="destructive"
+                    size="sm"
+                    className="ml-2"
+                  >
+                    <Trash2 className="w-4 h-4 mr-1" />
+                    Excluir
+                  </Button>
+                )}
+              </div>
+            </div>
             <div className="grid md:grid-cols-2 gap-4">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
@@ -435,6 +484,36 @@ export default function Sacados() {
               disabled={excluirSacadoMutation.isPending}
             >
               {excluirSacadoMutation.isPending ? 'Excluindo...' : 'Excluir Sacado'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={mostrarConfirmacaoExclusaoMassa} onOpenChange={setMostrarConfirmacaoExclusaoMassa}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão em massa</AlertDialogTitle>
+            <AlertDialogDescription>
+              Você está prestes a excluir <strong>{sacadosSelecionados.length} sacado(s)</strong>.
+              <br /><br />
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                <p className="font-semibold text-amber-900 mb-2">⚠️ Atenção: Esta ação é irreversível!</p>
+                <ul className="list-disc list-inside text-sm text-amber-800 space-y-1">
+                  <li>Todos os sacados selecionados serão excluídos permanentemente</li>
+                  <li>Todos os títulos, parcelas e dados relacionados também serão excluídos</li>
+                  <li>Métricas dos cedentes serão recalculadas automaticamente</li>
+                </ul>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmarExclusaoMassa}
+              className="bg-red-600 hover:bg-red-700"
+              disabled={excluirSacadosMassaMutation.isPending}
+            >
+              {excluirSacadosMassaMutation.isPending ? 'Excluindo...' : `Excluir ${sacadosSelecionados.length} Sacado(s)`}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
