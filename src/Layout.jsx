@@ -213,7 +213,7 @@ export default function Layout({ children, currentPageName }) {
       });
   }, [currentPageName, navigate]);
 
-  const paginasPublicas = ['Cadastro', 'RecuperarSenha'];
+  const paginasPublicas = ['Cadastro', 'RecuperarSenha', 'LandingPage', 'AguardandoAprovacao'];
   
   if (loading) {
     return (
@@ -233,6 +233,17 @@ export default function Layout({ children, currentPageName }) {
   }
 
   if (!user) {
+    return null;
+  }
+
+  // Verificar status de aprovação
+  if (user.status_aprovacao === 'Pendente de Aprovação' && currentPageName !== 'AguardandoAprovacao') {
+    navigate(createPageUrl('AguardandoAprovacao'));
+    return null;
+  }
+
+  if (user.status_aprovacao === 'Inativo') {
+    base44.auth.logout();
     return null;
   }
 
