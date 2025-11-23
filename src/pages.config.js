@@ -25,6 +25,7 @@ import OportunidadesOP from './pages/OportunidadesOP';
 import DetalhesOportunidades from './pages/DetalhesOportunidades';
 import LandingPage from './pages/LandingPage';
 import DetalhesCedenteNovo from './pages/DetalhesCedenteNovo';
+import AguardandoAprovacao from './pages/AguardandoAprovacao';
 import __Layout from './Layout.jsx';
 
 
@@ -56,6 +57,7 @@ export const PAGES = {
     "DetalhesOportunidades": DetalhesOportunidades,
     "LandingPage": LandingPage,
     "DetalhesCedenteNovo": DetalhesCedenteNovo,
+    "AguardandoAprovacao": AguardandoAprovacao,
 }
 
 export const pagesConfig = {
