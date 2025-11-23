@@ -24,7 +24,7 @@ import UploadTitulos from "../components/upload/UploadTitulos";
 import UploadNFeIA from "../components/upload/UploadNFeIA";
 import CadastrarSacadoModal from "../components/titulos/CadastrarSacadoModal";
 import UploadParcelasIA from "../components/parcelas/UploadParcelasIA";
-import CadastroParcelasManual from "../components/titulos/CadastroParcelasManual";
+import CadastroParcelasManual from "@/components/titulos/CadastroParcelasManual";
 
 export default function CadastrarTitulo() {
   const navigate = useNavigate();
