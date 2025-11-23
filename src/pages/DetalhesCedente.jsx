@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Building2, Mail, Phone, User, Calendar, Target, Factory, Check, X, Edit2, TrendingUp, MessageSquare, FileText, Users, AlertTriangle, TrendingDown, CheckCircle } from "lucide-react";
@@ -83,7 +83,7 @@ export default function DetalhesCedente() {
     queryFn: () => base44.entities.Parcela.list(),
   });
 
-  const sacadosCriticosInfo = React.useMemo(() => {
+  const sacadosCriticosInfo = useMemo(() => {
     const totalSacados = sacados.length;
     const sacadosCriticos = sacados.filter(sacado => {
       const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
@@ -100,7 +100,7 @@ export default function DetalhesCedente() {
     };
   }, [sacados, interacoes]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (cedente?.segmento_cedente) {
       setSegmentoSelecionado(cedente.segmento_cedente);
     }
