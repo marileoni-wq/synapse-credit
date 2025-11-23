@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Building2, TrendingUp, AlertCircle, Zap } from 'lucide-react';
@@ -42,7 +42,7 @@ export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }
   }
 
   // Filtrar cedentes sem valor em aberto para o tipo "expansao" e "puxar"
-  const cedentesFiltrados = React.useMemo(() => {
+  const cedentesFiltrados = useMemo(() => {
     if (tipo === 'risco') return cedentes;
     return cedentes.filter(c => (c.valor_em_aberto || 0) > 0);
   }, [cedentes, tipo]);
