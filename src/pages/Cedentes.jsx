@@ -506,8 +506,11 @@ export default function Cedentes() {
       {cedenteEditando && (
         <EditarCedenteModal
           cedente={cedenteEditando}
-          open={!!cedenteEditando}
           onClose={() => setCedenteEditando(null)}
+          onSuccess={() => {
+            setCedenteEditando(null);
+            queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+          }}
         />
       )}
 
