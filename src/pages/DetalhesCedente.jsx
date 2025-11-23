@@ -19,6 +19,7 @@ import {
 
 import InsightCedente from "../components/cedentes/InsightCedente";
 import SacadosCedente from "../components/cedentes/SacadosCedente";
+import SacadosCriticosCedente from "../components/cedentes/SacadosCriticosCedente";
 import KPIsCedente from "../components/cedentes/KPIsCedente";
 import AcoesDinamicas from "../components/alertas/AcoesDinamicas";
 import NotasTimeline from "../components/comunicacao/NotasTimeline";
@@ -195,6 +196,18 @@ export default function DetalhesCedente() {
                         {cedente.arquetipo_sugerido}
                       </Badge>
                     </div>
+
+                    {/* Mensagem contextual do health */}
+                    {cedente.health_cedente === 'Atenção' && cedente.sacados_criticos === 1 && (
+                      <p className="text-sm text-amber-700 bg-amber-50 px-3 py-2 rounded-lg mt-3 border border-amber-200">
+                        ⚠️ Cedente em Atenção por conta de 1 Sacado em situação crítica
+                      </p>
+                    )}
+                    {cedente.health_cedente === 'Crítico' && cedente.sacados_criticos > 1 && (
+                      <p className="text-sm text-red-700 bg-red-50 px-3 py-2 rounded-lg mt-3 border border-red-200">
+                        🚨 Cedente Crítico por concentração de atrasos em {cedente.sacados_criticos} Sacados
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -481,6 +494,9 @@ export default function DetalhesCedente() {
             sacadosCriticosCalculado={sacadosCriticosInfo}
           />
         </div>
+
+        {/* SACADOS CRÍTICOS */}
+        <SacadosCriticosCedente sacados={sacados} titulos={titulos} />
 
         {/* SACADOS DO CEDENTE */}
         <SacadosCedente sacados={sacados} cedente={cedente} />

@@ -263,6 +263,27 @@ export default function DetalhesSacado() {
                   <div className="flex-1">
                     <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-2">{sacado.nome}</h1>
                     <p className="text-lg text-slate-600 mb-3">{sacado.documento || 'CNPJ/CPF não informado'}</p>
+
+                    {/* Aviso de bloqueio por parcela em atraso */}
+                    {sacado.bloqueado && (
+                      <div className="bg-red-100 border-2 border-red-300 rounded-xl p-4 mb-4">
+                        <div className="flex items-start gap-3">
+                          <AlertTriangle className="w-6 h-6 text-red-600 flex-shrink-0 mt-0.5" />
+                          <div>
+                            <h3 className="font-bold text-red-900 mb-1">Sacado Bloqueado para Novas Operações</h3>
+                            <p className="text-sm text-red-800">
+                              Este sacado possui parcelas em atraso e está temporariamente bloqueado. 
+                              Não pode realizar novas operações até a regularização de todas as pendências.
+                            </p>
+                            {sacado.motivo_bloqueio && (
+                              <p className="text-sm text-red-700 mt-2 font-medium">
+                                Motivo: {sacado.motivo_bloqueio}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-3">
                       <Badge className={`${healthColors[health]} border-0 text-base px-4 py-2 shadow-lg`}>
                         {health}
