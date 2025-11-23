@@ -10,7 +10,7 @@ import { base44 } from "@/api/base44Client";
  */
 
 /**
- * Verifica se um cedente tem títulos em atraso e ativa bloqueio automático
+ * Verifica se um cedente tem títulos em atraso OU parcelas vencidas e ativa bloqueio automático
  */
 export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
   try {
@@ -35,26 +35,55 @@ export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
       titulos = await base44.entities.Titulo.filter({ cedente_id: cedenteId });
     }
 
-    // Verificar se há títulos em atraso
+    // CRÍTICO: Buscar todas as parcelas dos títulos do cedente
+    const todasParcelas = await base44.entities.Parcela.list();
+    const tituloIds = titulos.map(t => t.id);
+    const parcelasCedente = todasParcelas.filter(p => tituloIds.includes(p.titulo_id));
+
+    // Verificar parcelas vencidas
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    
+    const parcelasVencidas = parcelasCedente.filter(p => 
+      p.status !== 'Paga' &&
+      p.status !== 'Cancelada' &&
+      new Date(p.data_vencimento) < hoje
+    );
+
+    // Verificar títulos em atraso (sem parcelas)
     const titulosEmAtraso = titulos.filter(t => t.status === 'Em Atraso');
     
-    if (titulosEmAtraso.length === 0) {
-      console.log('Nenhum título em atraso para cedente:', cedente.nome);
+    if (titulosEmAtraso.length === 0 && parcelasVencidas.length === 0) {
+      console.log('Nenhum título em atraso ou parcela vencida para cedente:', cedente.nome);
       return;
     }
 
     console.log(`🚨 BLOQUEIO AUTOMÁTICO ATIVADO para ${cedente.nome}`);
     console.log(`   Títulos em atraso: ${titulosEmAtraso.length}`);
+    console.log(`   Parcelas vencidas: ${parcelasVencidas.length}`);
 
-    // Calcular valor total em atraso
-    const valorTotalAtraso = titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    // Calcular valor total em atraso (títulos + parcelas)
+    const valorTitulosAtraso = titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    const valorParcelasVencidas = parcelasVencidas.reduce((sum, p) => sum + (p.valor || 0), 0);
+    const valorTotalAtraso = valorTitulosAtraso + valorParcelasVencidas;
+
+    // Construir motivo do bloqueio
+    let motivoBloqueio = 'Bloqueio automático: ';
+    const motivos = [];
+    if (titulosEmAtraso.length > 0) {
+      motivos.push(`${titulosEmAtraso.length} título(s) em atraso`);
+    }
+    if (parcelasVencidas.length > 0) {
+      motivos.push(`${parcelasVencidas.length} parcela(s) vencida(s)`);
+    }
+    motivoBloqueio += motivos.join(', ') + ` (R$ ${valorTotalAtraso.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})`;
 
     // 1. BLOQUEAR LIMITE DO CEDENTE
     await base44.entities.Cedente.update(cedenteId, {
       limite_bloqueado: true,
       health_cedente: 'Crítico',
       data_bloqueio: new Date().toISOString().split('T')[0],
-      motivo_bloqueio: `Bloqueio automático: ${titulosEmAtraso.length} título(s) em atraso (R$ ${valorTotalAtraso.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})`,
+      motivo_bloqueio: motivoBloqueio,
     });
 
     // 2. BUSCAR USUÁRIO ATUAL
@@ -66,6 +95,20 @@ export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
     }
 
     // 3. CRIAR INTERAÇÃO AUTOMÁTICA DE BLOQUEIO
+    let observacao = `🤖 BLOQUEIO AUTOMÁTICO: Sistema detectou `;
+    const detalhes = [];
+    if (titulosEmAtraso.length > 0) {
+      detalhes.push(`${titulosEmAtraso.length} título(s) em atraso (${titulosEmAtraso.map(t => t.numero_titulo).join(', ')})`);
+    }
+    if (parcelasVencidas.length > 0) {
+      const titulosComParcelas = [...new Set(parcelasVencidas.map(p => {
+        const titulo = titulos.find(t => t.id === p.titulo_id);
+        return titulo?.numero_titulo;
+      }).filter(Boolean))];
+      detalhes.push(`${parcelasVencidas.length} parcela(s) vencida(s) nos títulos: ${titulosComParcelas.join(', ')}`);
+    }
+    observacao += detalhes.join(' e ') + `. Valor total: R$ ${valorTotalAtraso.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}. Limite bloqueado automaticamente até regularização.`;
+
     const interacaoData = {
       cedente_id: cedenteId,
       cedente_nome: cedente.nome,
@@ -74,7 +117,7 @@ export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
       clima: 'Crítico',
       resultados: ['Limite bloqueado por sistema'],
       impactos: ['Impacto na confiança do cliente'],
-      observacao: `🤖 BLOQUEIO AUTOMÁTICO: Sistema detectou ${titulosEmAtraso.length} título(s) em atraso totalizando R$ ${valorTotalAtraso.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}. Limite bloqueado automaticamente até regularização. Títulos: ${titulosEmAtraso.map(t => t.numero_titulo).join(', ')}.`,
+      observacao: observacao,
       peso_atrito: 10, // Máximo
       e_critica: true,
       e_positiva: false,
@@ -87,6 +130,7 @@ export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
     return {
       bloqueado: true,
       titulosEmAtraso: titulosEmAtraso.length,
+      parcelasVencidas: parcelasVencidas.length,
       valorTotal: valorTotalAtraso,
     };
 
@@ -138,12 +182,29 @@ export async function desbloquearLimite(cedenteId, justificativa) {
       throw new Error('Cedente não encontrado');
     }
 
-    // Verificar se ainda há títulos em atraso
+    // Verificar se ainda há títulos em atraso OU parcelas vencidas
     const titulos = await base44.entities.Titulo.filter({ cedente_id: cedenteId });
     const titulosEmAtraso = titulos.filter(t => t.status === 'Em Atraso');
 
-    if (titulosEmAtraso.length > 0) {
-      throw new Error(`Não é possível desbloquear: ainda há ${titulosEmAtraso.length} título(s) em atraso`);
+    // Verificar parcelas vencidas
+    const todasParcelas = await base44.entities.Parcela.list();
+    const tituloIds = titulos.map(t => t.id);
+    const parcelasCedente = todasParcelas.filter(p => tituloIds.includes(p.titulo_id));
+    
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    
+    const parcelasVencidas = parcelasCedente.filter(p => 
+      p.status !== 'Paga' &&
+      p.status !== 'Cancelada' &&
+      new Date(p.data_vencimento) < hoje
+    );
+
+    if (titulosEmAtraso.length > 0 || parcelasVencidas.length > 0) {
+      const motivos = [];
+      if (titulosEmAtraso.length > 0) motivos.push(`${titulosEmAtraso.length} título(s) em atraso`);
+      if (parcelasVencidas.length > 0) motivos.push(`${parcelasVencidas.length} parcela(s) vencida(s)`);
+      throw new Error(`Não é possível desbloquear: ainda há ${motivos.join(' e ')}`);
     }
 
     // Desbloquear
