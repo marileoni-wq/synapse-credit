@@ -5,7 +5,7 @@ import { Building2, TrendingUp, AlertCircle, Zap } from 'lucide-react';
 import { createPageUrl } from "@/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatarValor } from "@/components/utils/formatters";
-import { useNavigationContext } from "../navigation/useNavigationContext";
+import { useNavigate } from 'react-router-dom';
 
 const healthColors = {
   'Saudável': 'bg-green-100 text-green-800 border-green-200',
@@ -20,7 +20,7 @@ const tipoConfig = {
 };
 
 export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }) {
-  const { navigateWithContext } = useNavigationContext();
+  const navigate = useNavigate();
   const config = tipoConfig[tipo] || tipoConfig.risco;
   const Icon = config.icon;
 
@@ -65,7 +65,7 @@ export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }
             {cedentesFiltrados.map((cedente) => (
               <div
                 key={cedente.id}
-                onClick={() => navigateWithContext(`${createPageUrl('DetalhesCedente')}?id=${cedente.id}`)}
+                onClick={() => navigate(`${createPageUrl('DetalhesCedente')}?id=${cedente.id}`)}
                 className="block p-4 border border-slate-200 rounded-lg hover:shadow-md hover:border-slate-300 transition-all duration-200 cursor-pointer"
               >
                 <div className="flex items-start justify-between gap-3">
