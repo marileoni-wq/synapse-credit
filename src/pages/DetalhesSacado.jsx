@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Users,
   Building2,
@@ -12,8 +12,9 @@ import {
   TrendingUp,
   CheckCircle,
   Edit,
+  Trash2,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import PageHeader from "../components/navigation/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,18 @@ import IndicadorCompletude from "../components/detalhes/IndicadorCompletude";
 import BotoesAcaoContextuais from "../components/detalhes/BotoesAcaoContextuais";
 import FeedAtividadesFiltrado from "../components/detalhes/FeedAtividadesFiltrado";
 import ListaParcelasEntidade from "../components/parcelas/ListaParcelasEntidade";
+import { excluirSacadoComConsistencia } from "@/components/utils/consistenciaDados";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const healthColors = {
   Saudável: "bg-emerald-500 text-white shadow-emerald-500/30",
