@@ -344,18 +344,25 @@ export const excluirTituloComConsistencia = async (titulo, cedentes, sacados, ti
   // 2. Excluir o título
   await base44.entities.Titulo.delete(titulo.id);
 
-  // 3. Recalcular métricas do sacado
+  // 3. Limpar oportunidades do War Room relacionadas ao cedente
+  if (titulo.cedente_id) {
+    const oportunidades = await base44.entities.Oportunidade.filter({ cedente_id: titulo.cedente_id });
+    // Excluir oportunidades que podem ter sido afetadas
+    await Promise.all(oportunidades.map(o => base44.entities.Oportunidade.delete(o.id)));
+  }
+
+  // 4. Recalcular métricas do sacado
   if (titulo.sacado_id) {
     await recalcularMetricasSacado(titulo.sacado_id);
   }
 
-  // 4. Verificar bloqueio automático se título está em atraso
+  // 5. Verificar bloqueio automático se título está em atraso
   if (titulo.status === 'Em Atraso' && titulo.cedente_id) {
     const todosTitulos = titulos.filter(t => t.cedente_id === titulo.cedente_id);
     await verificarBloqueioAutomatico(titulo.cedente_id, todosTitulos);
   }
 
-  // 5. Recalcular métricas do cedente (agora vai buscar títulos automaticamente)
+  // 6. Recalcular métricas do cedente (agora vai buscar títulos automaticamente)
   if (titulo.cedente_id) {
     await recalcularMetricasCedente(titulo.cedente_id);
   }
