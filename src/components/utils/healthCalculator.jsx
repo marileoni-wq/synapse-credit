@@ -301,62 +301,59 @@ export function calcularHealthCedente(cedente, sacados = [], titulosCedente = []
   let pontosCritico = 0;
   let pontosAtencao = 0;
 
-  // 1. ÍNDICE DE ATRITO DO CEDENTE
+  // 1. ÍNDICE DE ATRITO DO CEDENTE (reduzido peso)
   const atrito = cedente.media_indice_atrito || 0;
-  if (atrito >= 70) {
+  console.log('📊 Índice de atrito:', atrito);
+  if (atrito >= 80) {
     pontosCritico += 2;
-  } else if (atrito >= 50) {
-    pontosAtencao += 2;
+  } else if (atrito >= 60) {
+    pontosAtencao += 1;
   }
 
-  // 2. PERCENTUAL DE SACADOS EM ATENÇÃO
+  // 2. PERCENTUAL DE SACADOS EM ATENÇÃO (ajustado)
   const percSacadosAtencao = cedente.percentual_sacados_atencao || 0;
-  if (percSacadosAtencao >= 50) {
-    pontosAtencao += 3;
-  } else if (percSacadosAtencao >= 30) {
+  console.log('📊 % Sacados em atenção:', percSacadosAtencao);
+  if (percSacadosAtencao >= 60) {
     pontosAtencao += 2;
+  } else if (percSacadosAtencao >= 40) {
+    pontosAtencao += 1;
   }
 
-  // 3. CONFLITOS DO CEDENTE
+  // 3. CONFLITOS DO CEDENTE (reduzido peso)
   if (cedente.interacoes_totais > 0) {
     const ratioConflito = (cedente.conflitos_totais || 0) / cedente.interacoes_totais;
-    if (ratioConflito >= 0.4) {
-      pontosCritico += 2;
-    } else if (ratioConflito >= 0.2) {
+    console.log('📊 Ratio de conflito:', (ratioConflito * 100).toFixed(1), '%');
+    if (ratioConflito >= 0.5) {
+      pontosCritico += 1;
+    } else if (ratioConflito >= 0.3) {
       pontosAtencao += 1;
     }
   }
 
-  // 4. TÍTULOS PROBLEMÁTICOS DO CEDENTE
+  // 4. TÍTULOS PROBLEMÁTICOS DO CEDENTE (ajustado)
   const percProblematicos = cedente.media_percentual_problematicos || 0;
-  if (percProblematicos >= 60) {
-    pontosCritico += 2;
-  } else if (percProblematicos >= 35) {
-    pontosAtencao += 1;
-  }
-
-  // 5. UTILIZAÇÃO DO LIMITE
-  if (percLimite >= 95) {
-    pontosCritico += 2;
-  } else if (percLimite >= 85) {
-    pontosAtencao += 2;
-  } else if (percLimite >= 70) {
-    pontosAtencao += 1;
-  }
-
-  // 6. ARQUÉTIPO
-  if (cedente.arquetipo_sugerido === 'Crítico em Ajuste') {
+  console.log('📊 % Títulos problemáticos:', percProblematicos);
+  if (percProblematicos >= 70) {
     pontosCritico += 1;
-  } else if (cedente.arquetipo_sugerido === 'Sensível a Condições') {
+  } else if (percProblematicos >= 45) {
     pontosAtencao += 1;
   }
 
-  // 7. STATUS DE ATIVIDADE
-  if (cedente.status_atividade === 'Inativo') {
+  // 5. UTILIZAÇÃO DO LIMITE (ajustado - menos sensível)
+  console.log('📊 % Limite utilizado:', percLimite);
+  if (percLimite >= 98) {
+    pontosCritico += 1;
+  } else if (percLimite >= 90) {
     pontosAtencao += 1;
-  } else if (cedente.status_atividade === 'Em Reativação') {
-    pontosAtencao += 2;
   }
+
+  // 6. ARQUÉTIPO (reduzido impacto)
+  if (cedente.arquetipo_sugerido === 'Crítico em Ajuste') {
+    pontosAtencao += 1;
+  }
+
+  // 7. STATUS DE ATIVIDADE (removido - não é risco crítico)
+  // Status inativo não indica risco, apenas inatividade
 
   console.log('📊 Pontuação final:', {
     pontosCritico,
@@ -364,14 +361,14 @@ export function calcularHealthCedente(cedente, sacados = [], titulosCedente = []
   });
   console.log('');
 
-  // DECISÃO FINAL (mais suave para cedente, pois risco está no sacado)
-  if (pontosCritico >= 6 || (pontosCritico >= 4 && pontosAtencao >= 4)) {
-    console.log('🚨 CEDENTE CRÍTICO - Pontuação alta');
+  // DECISÃO FINAL (muito mais tolerante)
+  if (pontosCritico >= 8) {
+    console.log('🚨 CEDENTE CRÍTICO - Pontuação muito alta');
     console.log('');
     return 'Crítico';
   }
 
-  if (pontosAtencao >= 4 || (pontosCritico >= 2 && pontosAtencao >= 2)) {
+  if (pontosAtencao >= 5 || (pontosCritico >= 3 && pontosAtencao >= 3)) {
     console.log('⚠️ CEDENTE EM ATENÇÃO - Sinais de alerta');
     console.log('');
     return 'Atenção';
