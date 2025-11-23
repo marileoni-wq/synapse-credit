@@ -51,14 +51,22 @@ export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
     
     // CASO 1: NÃO HÁ MAIS ATRASO - DESBLOQUEAR SE ESTAVA BLOQUEADO
     if (titulosEmAtraso.length === 0 && parcelasVencidas.length === 0) {
+      console.log('═══════════════════════════════════════════════════');
+      console.log('🟢 VERIFICAÇÃO: Sem títulos em atraso nem parcelas vencidas');
+      console.log('   Cedente:', cedente.nome);
+      console.log('   Bloqueado?', cedente.limite_bloqueado);
+      console.log('═══════════════════════════════════════════════════');
+      
       if (cedente.limite_bloqueado) {
-        console.log('✅ Regularizado! Desbloqueando cedente:', cedente.nome);
+        console.log('🔓 DESBLOQUEANDO CEDENTE...');
         
         await base44.entities.Cedente.update(cedenteId, {
           limite_bloqueado: false,
           data_bloqueio: null,
           motivo_bloqueio: null,
         });
+
+        console.log('✅ Cedente atualizado - limite_bloqueado = false');
 
         // Registrar interação de desbloqueio automático
         await base44.entities.Interacao.create({
@@ -74,12 +82,13 @@ export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
           e_positiva: true,
         });
 
-        console.log('✅ Limite desbloqueado e interação registrada');
+        console.log('✅ Interação de desbloqueio registrada');
+        console.log('═══════════════════════════════════════════════════');
         return { desbloqueado: true };
       }
       
       console.log('✅ Sem atraso e sem bloqueio para cedente:', cedente.nome);
-      return;
+      return { status: 'ok', bloqueado: false };
     }
 
     // CASO 2: HÁ ATRASO E JÁ ESTÁ BLOQUEADO - NÃO FAZER NADA
