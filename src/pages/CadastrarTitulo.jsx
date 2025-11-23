@@ -24,6 +24,7 @@ import UploadTitulos from "../components/upload/UploadTitulos";
 import UploadNFeIA from "../components/upload/UploadNFeIA";
 import CadastrarSacadoModal from "../components/titulos/CadastrarSacadoModal";
 import UploadParcelasIA from "../components/parcelas/UploadParcelasIA";
+import CadastroParcelasManual from "../components/titulos/CadastroParcelasManual";
 
 export default function CadastrarTitulo() {
   const navigate = useNavigate();
@@ -38,6 +39,7 @@ export default function CadastrarTitulo() {
   const [showCadastroSacado, setShowCadastroSacado] = useState(false);
   const [tituloCriado, setTituloCriado] = useState(null);
   const [showUploadParcelas, setShowUploadParcelas] = useState(false);
+  const [parcelasManual, setParcelasManual] = useState([]);
 
   const { data: cedentes = [] } = useQuery({
     queryKey: ['cedentes'],
@@ -154,7 +156,7 @@ export default function CadastrarTitulo() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!numeroTitulo || !cedenteId || !sacadoId || !valorNominal || !dataVencimento) {
@@ -162,7 +164,23 @@ export default function CadastrarTitulo() {
       return;
     }
 
-    criarTituloMutation.mutate({
+    // Validar parcelas se houver
+    if (parcelasManual.length > 0) {
+      const totalParcelas = parcelasManual.reduce((sum, p) => sum + (p.valor || 0), 0);
+      if (Math.abs(valorNominal - totalParcelas) > 0.01) {
+        toast.error('O total das parcelas não confere com o valor do título');
+        return;
+      }
+
+      const parcelasIncompletas = parcelasManual.some(p => !p.data_vencimento || !p.valor);
+      if (parcelasIncompletas) {
+        toast.error('Preencha todos os dados das parcelas');
+        return;
+      }
+    }
+
+    // Criar título
+    const tituloData = {
       numero_titulo: numeroTitulo,
       cedente_id: cedenteId,
       sacado_id: sacadoId,
@@ -178,7 +196,77 @@ export default function CadastrarTitulo() {
       flag_pago_com_atraso: false,
       flag_aberto_atrasado: false,
       interacao_ponderada: 0,
-    });
+    };
+
+    // Criar título e parcelas
+    try {
+      const valorEmAberto = ['Aberto', 'Em Atraso'].includes(tituloData.status) ? tituloData.valor_nominal : 0;
+      const titulo = await base44.entities.Titulo.create({ ...tituloData, valor_em_aberto: valorEmAberto });
+
+      // Criar parcelas se houver
+      if (parcelasManual.length > 0) {
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+
+        for (const parcela of parcelasManual) {
+          const dataVenc = new Date(parcela.data_vencimento);
+          dataVenc.setHours(0, 0, 0, 0);
+          const status = dataVenc < hoje ? 'Em Atraso' : 'Aberta';
+
+          await base44.entities.Parcela.create({
+            titulo_id: titulo.id,
+            numero_parcela: parcela.numero_parcela,
+            valor: parcela.valor,
+            data_vencimento: parcela.data_vencimento,
+            status: status,
+          });
+        }
+      }
+
+      // Atualizar cedente e sacado
+      const cedente = cedentes.find(c => c.id === cedenteId);
+      if (cedente) {
+        const titulosCedente = titulos.filter(t => t.cedente_id === cedenteId);
+        const novoValorAberto = titulosCedente
+          .filter(t => ['Aberto', 'Em Atraso'].includes(t.status))
+          .reduce((sum, t) => sum + (t.valor_nominal || 0), 0) + valorEmAberto;
+        
+        const novoPercUtilizado = cedente.limite_credito > 0 
+          ? (novoValorAberto / cedente.limite_credito) * 100 
+          : 0;
+        
+        await base44.entities.Cedente.update(cedente.id, {
+          valor_em_aberto: novoValorAberto,
+          percentual_limite_utilizado: novoPercUtilizado,
+          data_ultima_operacao: new Date().toISOString().split('T')[0]
+        });
+
+        await verificarEGerarAlertas(cedente, novoValorAberto, novoPercUtilizado);
+      }
+
+      const sacado = sacados.find(s => s.id === sacadoId);
+      if (sacado) {
+        const novoValorAbertoSacado = (sacado.valor_em_aberto || 0) + valorEmAberto;
+        await base44.entities.Sacado.update(sacado.id, {
+          valor_em_aberto: novoValorAbertoSacado,
+          quantidade_titulos_total: (sacado.quantidade_titulos_total || 0) + 1
+        });
+      }
+
+      // Verificar bloqueio automático por parcelas vencidas
+      const { verificarBloqueioAutomatico } = await import('@/components/utils/bloqueioAutomatico');
+      await verificarBloqueioAutomatico(cedenteId, [...titulos.filter(t => t.cedente_id === cedenteId), titulo]);
+
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+      queryClient.invalidateQueries({ queryKey: ['sacados'] });
+      queryClient.invalidateQueries({ queryKey: ['parcelas'] });
+      
+      toast.success(`Título cadastrado${parcelasManual.length > 0 ? ` com ${parcelasManual.length} parcela(s)` : ''}!`);
+      navigate(createPageUrl('Titulos'));
+    } catch (error) {
+      toast.error('Erro ao cadastrar título: ' + error.message);
+    }
   };
 
   const cedenteAtual = cedentes.find(c => c.id === cedenteId);
@@ -345,6 +433,11 @@ export default function CadastrarTitulo() {
                   </div>
                 </CardContent>
               </Card>
+
+              <CadastroParcelasManual 
+                valorTotal={valorNominal} 
+                onParcelasChange={setParcelasManual}
+              />
 
               <div className="flex gap-3">
                 <Button

@@ -51,6 +51,8 @@ export default function Titulos() {
   const [tituloDetalhes, setTituloDetalhes] = useState(null);
   const [alertasPreditivos, setAlertasPreditivos] = useState(null);
   const [alertaPreditivoFechadoManualmente, setAlertaPreditivoFechadoManualmente] = useState(false);
+  const [titulosSelecionados, setTitulosSelecionados] = useState([]);
+  const [mostrarConfirmacaoExclusaoMassa, setMostrarConfirmacaoExclusaoMassa] = useState(false);
 
   const { data: titulos = [], isLoading } = useQuery({
     queryKey: ['titulos'],
@@ -95,6 +97,53 @@ export default function Titulos() {
       setTituloExcluindo(null);
     },
   });
+
+  const excluirTitulosMassaMutation = useMutation({
+    mutationFn: async (titulosParaExcluir) => {
+      for (const titulo of titulosParaExcluir) {
+        await excluirTituloComConsistencia(titulo, cedentes, sacados, titulos);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+      queryClient.invalidateQueries({ queryKey: ['sacados'] });
+      queryClient.invalidateQueries({ queryKey: ['parcelas'] });
+      toast.success(`${titulosSelecionados.length} títulos excluídos com sucesso!`);
+      setTitulosSelecionados([]);
+      setMostrarConfirmacaoExclusaoMassa(false);
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Erro ao excluir títulos');
+      setMostrarConfirmacaoExclusaoMassa(false);
+    },
+  });
+
+  const handleSelecionarTodos = () => {
+    if (titulosSelecionados.length === titulosFiltrados.length) {
+      setTitulosSelecionados([]);
+    } else {
+      setTitulosSelecionados(titulosFiltrados.map(t => t.id));
+    }
+  };
+
+  const handleSelecionarTitulo = (tituloId) => {
+    setTitulosSelecionados(prev => 
+      prev.includes(tituloId) 
+        ? prev.filter(id => id !== tituloId)
+        : [...prev, tituloId]
+    );
+  };
+
+  const handleExcluirSelecionados = () => {
+    if (titulosSelecionados.length === 0) return;
+    setMostrarConfirmacaoExclusaoMassa(true);
+  };
+
+  const confirmarExclusaoMassa = () => {
+    const titulosParaExcluir = titulos.filter(t => titulosSelecionados.includes(t.id));
+    excluirTitulosMassaMutation.mutate(titulosParaExcluir);
+  };
 
   const parcelasAtrasadas = React.useMemo(() => {
     const hoje = new Date();
@@ -219,12 +268,24 @@ export default function Titulos() {
                 <p className="text-sm md:text-base text-slate-600 mt-1">Gestão completa de recebíveis e cobrança</p>
               </div>
             </div>
-            <Link to={createPageUrl('CadastrarTitulo')} className="w-full md:w-auto">
-              <Button className="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 shadow-lg shadow-emerald-500/30 w-full md:w-auto" size="sm">
-                <Plus className="w-4 h-4 mr-2" />
-                Novo Título
-              </Button>
-            </Link>
+            <div className="flex gap-2 w-full md:w-auto">
+              {titulosSelecionados.length > 0 && (
+                <Button 
+                  onClick={handleExcluirSelecionados}
+                  className="bg-red-600 hover:bg-red-700 shadow-lg"
+                  size="sm"
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Excluir {titulosSelecionados.length} selecionados
+                </Button>
+              )}
+              <Link to={createPageUrl('CadastrarTitulo')} className="w-full md:w-auto">
+                <Button className="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 shadow-lg shadow-emerald-500/30 w-full md:w-auto" size="sm">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Novo Título
+                </Button>
+              </Link>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -272,6 +333,21 @@ export default function Titulos() {
           />
 
           <Card className="p-5 bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={titulosFiltrados.length > 0 && titulosSelecionados.length === titulosFiltrados.length}
+                  onChange={handleSelecionarTodos}
+                  className="w-5 h-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                />
+                <span className="text-sm text-slate-700 font-medium">
+                  {titulosSelecionados.length > 0 
+                    ? `${titulosSelecionados.length} título(s) selecionado(s)`
+                    : 'Selecionar todos'}
+                </span>
+              </div>
+            </div>
             <div className="grid md:grid-cols-2 gap-4">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
@@ -330,6 +406,13 @@ export default function Titulos() {
                 <Card key={titulo.id} className="group bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-300">
                   <CardContent className="p-6">
                     <div className="flex items-start gap-5">
+                      <input
+                        type="checkbox"
+                        checked={titulosSelecionados.includes(titulo.id)}
+                        onChange={() => handleSelecionarTitulo(titulo.id)}
+                        className="w-5 h-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer mt-4"
+                        onClick={(e) => e.stopPropagation()}
+                      />
                       <div className="w-14 h-14 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
                         <FileText className="w-7 h-7 text-emerald-600" />
                       </div>
@@ -447,6 +530,36 @@ export default function Titulos() {
         open={!!alertasPreditivos}
         onClose={handleCloseAlertaPreditivo}
       />
+
+      <AlertDialog open={mostrarConfirmacaoExclusaoMassa} onOpenChange={setMostrarConfirmacaoExclusaoMassa}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão em massa</AlertDialogTitle>
+            <AlertDialogDescription>
+              Você está prestes a excluir <strong>{titulosSelecionados.length} título(s)</strong>.
+              <br /><br />
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                <p className="font-semibold text-amber-900 mb-2">⚠️ Atenção: Esta ação é irreversível!</p>
+                <ul className="list-disc list-inside text-sm text-amber-800 space-y-1">
+                  <li>Todos os títulos selecionados serão excluídos permanentemente</li>
+                  <li>Métricas de cedentes e sacados serão recalculadas automaticamente</li>
+                  <li>Parcelas vinculadas também serão excluídas</li>
+                </ul>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmarExclusaoMassa}
+              className="bg-red-600 hover:bg-red-700"
+              disabled={excluirTitulosMassaMutation.isPending}
+            >
+              {excluirTitulosMassaMutation.isPending ? 'Excluindo...' : `Excluir ${titulosSelecionados.length} Título(s)`}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

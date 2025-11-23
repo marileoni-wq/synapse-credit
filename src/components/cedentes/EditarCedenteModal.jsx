@@ -28,6 +28,7 @@ export default function EditarCedenteModal({ cedente, onClose, onSuccess }) {
   const [nome, setNome] = useState(cedente?.nome || '');
   const [documento, setDocumento] = useState(cedente?.documento || '');
   const [limiteCredito, setLimiteCredito] = useState(cedente?.limite_credito || 0);
+  const [faturamentoMensal, setFaturamentoMensal] = useState(cedente?.faturamento_mensal || 0);
   const [emailContato, setEmailContato] = useState(cedente?.email_contato || '');
   const [telefoneContato, setTelefoneContato] = useState(cedente?.telefone_contato || '');
   const [telefoneContato2, setTelefoneContato2] = useState(cedente?.telefone_contato_2 || '');
@@ -64,6 +65,7 @@ export default function EditarCedenteModal({ cedente, onClose, onSuccess }) {
       nome,
       documento,
       limite_credito: limiteCredito,
+      faturamento_mensal: faturamentoMensal,
       percentual_limite_utilizado: novoPercUtilizado,
       email_contato: emailContato || null,
       telefone_contato: telefoneContato.replace(/\D/g, '') || null,
@@ -96,15 +98,26 @@ export default function EditarCedenteModal({ cedente, onClose, onSuccess }) {
             <InputCNPJ value={documento} onChange={setDocumento} />
           </div>
 
-          <div>
-            <Label className="text-sm font-semibold text-slate-700 mb-2">
-              Limite de Crédito
-            </Label>
-            <InputValor value={limiteCredito} onChange={setLimiteCredito} />
-            <p className="text-xs text-slate-500 mt-1">
-              Valor em aberto: R$ {((cedente?.valor_em_aberto || 0) / 1000).toFixed(1)}k
-              {limiteCredito > 0 && ` • Utilizado: ${(((cedente?.valor_em_aberto || 0) / limiteCredito) * 100).toFixed(1)}%`}
-            </p>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <Label className="text-sm font-semibold text-slate-700 mb-2">
+                Limite de Crédito
+              </Label>
+              <InputValor value={limiteCredito} onChange={setLimiteCredito} />
+              <p className="text-xs text-slate-500 mt-1">
+                Valor em aberto: R$ {((cedente?.valor_em_aberto || 0) / 1000).toFixed(1)}k
+                {limiteCredito > 0 && ` • Utilizado: ${(((cedente?.valor_em_aberto || 0) / limiteCredito) * 100).toFixed(1)}%`}
+              </p>
+            </div>
+            <div>
+              <Label className="text-sm font-semibold text-slate-700 mb-2">
+                Faturamento Mensal
+              </Label>
+              <InputValor value={faturamentoMensal} onChange={setFaturamentoMensal} />
+              <p className="text-xs text-slate-500 mt-1">
+                Faturamento médio mensal do cedente
+              </p>
+            </div>
           </div>
 
           <div>

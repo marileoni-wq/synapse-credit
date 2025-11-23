@@ -313,50 +313,67 @@ export const excluirTituloComConsistencia = async (titulo, cedentes, sacados, ti
 };
 
 /**
- * Exclui um sacado e atualiza todas as métricas do cedente
+ * Exclui um sacado e todos os dados relacionados (EXCLUSÃO EM CASCATA)
  */
-export const excluirSacadoComConsistencia = async (sacado, titulos, cedentes) => {
-  // 1. Verificar se há títulos vinculados
-  const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id);
-  
-  if (titulosSacado.length > 0) {
-    throw new Error('Não é possível excluir um sacado que possui títulos vinculados. Exclua os títulos primeiro.');
-  }
+export const excluirSacadoComConsistencia = async (sacado) => {
+  // 1. Buscar todos os dados relacionados
+  const [titulosSacado, interacoes, notas, tarefas, todasParcelas] = await Promise.all([
+    base44.entities.Titulo.filter({ sacado_id: sacado.id }),
+    base44.entities.Interacao.filter({ sacado_id: sacado.id }),
+    base44.entities.Nota.filter({ entidade_id: sacado.id, tipo_entidade: 'Sacado' }),
+    base44.entities.Tarefa.filter({ entidade_id: sacado.id, tipo_entidade: 'Sacado' }),
+    base44.entities.Parcela.list()
+  ]);
 
-  // 2. Excluir o sacado
+  // 2. Buscar parcelas dos títulos do sacado
+  const tituloIds = titulosSacado.map(t => t.id);
+  const parcelasSacado = todasParcelas.filter(p => tituloIds.includes(p.titulo_id));
+
+  // 3. Excluir tudo em cascata
+  const deletions = [
+    ...parcelasSacado.map(p => base44.entities.Parcela.delete(p.id)),
+    ...titulosSacado.map(t => base44.entities.Titulo.delete(t.id)),
+    ...interacoes.map(i => base44.entities.Interacao.delete(i.id)),
+    ...notas.map(n => base44.entities.Nota.delete(n.id)),
+    ...tarefas.map(t => base44.entities.Tarefa.delete(t.id))
+  ];
+
+  await Promise.all(deletions);
+
+  // 4. Excluir o sacado
   await base44.entities.Sacado.delete(sacado.id);
 
-  // 3. Recalcular métricas do cedente
+  // 5. Recalcular métricas do cedente
   if (sacado.cedente_id) {
     await recalcularMetricasCedente(sacado.cedente_id);
   }
 };
 
 /**
- * Exclui um cedente e todos os dados relacionados
+ * Exclui um cedente e todos os dados relacionados (EXCLUSÃO EM CASCATA)
  */
 export const excluirCedenteComConsistencia = async (cedenteId) => {
-  // 1. Buscar todos os sacados e títulos do cedente
-  const [sacados, titulos] = await Promise.all([
+  // 1. Buscar todos os dados relacionados
+  const [sacados, titulos, interacoes, alertas, notas, tarefas, visitas, parcelas] = await Promise.all([
     base44.entities.Sacado.filter({ cedente_id: cedenteId }),
-    base44.entities.Titulo.filter({ cedente_id: cedenteId })
-  ]);
-  
-  if (sacados.length > 0 || titulos.length > 0) {
-    throw new Error(`Não é possível excluir este cedente pois possui ${titulos.length} título(s) e ${sacados.length} sacado(s) vinculados. Exclua-os primeiro.`);
-  }
-
-  // 2. Buscar todos os dados relacionados
-  const [interacoes, alertas, notas, tarefas, visitas] = await Promise.all([
+    base44.entities.Titulo.filter({ cedente_id: cedenteId }),
     base44.entities.Interacao.filter({ cedente_id: cedenteId }),
     base44.entities.Alerta.filter({ cedente_id: cedenteId }),
     base44.entities.Nota.filter({ entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
     base44.entities.Tarefa.filter({ entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
-    base44.entities.VisitaEmLoco.filter({ cedente_id: cedenteId })
+    base44.entities.VisitaEmLoco.filter({ cedente_id: cedenteId }),
+    base44.entities.Parcela.list()
   ]);
 
-  // 3. Excluir todos os registros relacionados em paralelo
+  // 2. Buscar parcelas dos títulos do cedente
+  const tituloIds = titulos.map(t => t.id);
+  const parcelasCedente = parcelas.filter(p => tituloIds.includes(p.titulo_id));
+
+  // 3. Excluir tudo em cascata
   const deletions = [
+    ...parcelasCedente.map(p => base44.entities.Parcela.delete(p.id)),
+    ...titulos.map(t => base44.entities.Titulo.delete(t.id)),
+    ...sacados.map(s => base44.entities.Sacado.delete(s.id)),
     ...interacoes.map(i => base44.entities.Interacao.delete(i.id)),
     ...alertas.map(a => base44.entities.Alerta.delete(a.id)),
     ...notas.map(n => base44.entities.Nota.delete(n.id)),
