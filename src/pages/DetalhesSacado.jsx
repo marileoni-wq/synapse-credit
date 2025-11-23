@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -67,7 +67,7 @@ export default function DetalhesSacado() {
   const sacadoId = urlParams.get("id");
   const origem = urlParams.get('origem');
   const cedenteOrigemId = urlParams.get('cedenteId');
-  const [health, setHealth] = React.useState("Atenção");
+  const [health, setHealth] = useState("Atenção");
   const [editandoSacado, setEditandoSacado] = useState(false);
   const [mostrarConfirmacaoExcluir, setMostrarConfirmacaoExcluir] = useState(false);
   const [dadosBasicosAberto, setDadosBasicosAberto] = useState(true);
@@ -129,18 +129,18 @@ export default function DetalhesSacado() {
     }
   };
 
-  const sacado = React.useMemo(() => {
+  const sacado = useMemo(() => {
     if (!sacadoRaw) return null;
     const recalculado = recalcularValoresAberto([sacadoRaw], titulos, "sacado");
     return recalculado[0];
   }, [sacadoRaw, titulos]);
 
-  const interacoesSacado = React.useMemo(
+  const interacoesSacado = useMemo(
     () => interacoes.filter((i) => i.sacado_id === sacadoId),
     [interacoes, sacadoId]
   );
 
-  const interacoesRecentes = React.useMemo(
+  const interacoesRecentes = useMemo(
     () =>
       interacoesSacado.filter((i) => {
         const dias =
@@ -151,7 +151,7 @@ export default function DetalhesSacado() {
     [interacoesSacado]
   );
 
-  const metricasInteracoes = React.useMemo(() => {
+  const metricasInteracoes = useMemo(() => {
     const total = interacoesSacado.length;
     const recentes = interacoesRecentes.length;
 
@@ -173,7 +173,7 @@ export default function DetalhesSacado() {
     };
   }, [interacoesRecentes, interacoesSacado]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!sacado) return;
     
     calcularHealthSacado(sacado, interacoesSacado, titulos).then((resultado) => {

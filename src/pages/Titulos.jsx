@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -145,7 +145,7 @@ export default function Titulos() {
     excluirTitulosMassaMutation.mutate(titulosParaExcluir);
   };
 
-  const parcelasAtrasadas = React.useMemo(() => {
+  const parcelasAtrasadas = useMemo(() => {
     const hoje = new Date();
     const titulosIds = new Set(titulos.map(t => t.id));
     return parcelas.filter(p => {
@@ -159,17 +159,17 @@ export default function Titulos() {
     });
   }, [parcelas, titulos]);
 
-  const valorParcelasAtrasadas = React.useMemo(() => {
+  const valorParcelasAtrasadas = useMemo(() => {
     return parcelasAtrasadas.reduce((sum, p) => sum + (p.valor || 0), 0);
   }, [parcelasAtrasadas]);
 
   // Mapear títulos que têm parcelas atrasadas
-  const titulosComParcelasAtrasadas = React.useMemo(() => {
+  const titulosComParcelasAtrasadas = useMemo(() => {
     const titulosIds = new Set(parcelasAtrasadas.map(p => p.titulo_id));
     return titulosIds;
   }, [parcelasAtrasadas]);
 
-  const titulosEnriquecidos = React.useMemo(() => {
+  const titulosEnriquecidos = useMemo(() => {
     const titulosRecalculados = recalcularStatusLista(titulos);
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
@@ -202,7 +202,7 @@ export default function Titulos() {
     });
   }, [titulos, cedentes, sacados, titulosComParcelasAtrasadas]);
 
-  const titulosFiltrados = React.useMemo(() => {
+  const titulosFiltrados = useMemo(() => {
     const filtrados = titulosEnriquecidos.filter(t => {
       const matchSearch = t.numero_titulo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          t.cedente_nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
