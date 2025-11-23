@@ -220,6 +220,32 @@ export default function Sacados() {
     },
   });
 
+  const handleSelecionarTodos = () => {
+    if (sacadosSelecionados.length === sacadosFiltrados.length) {
+      setSacadosSelecionados([]);
+    } else {
+      setSacadosSelecionados(sacadosFiltrados.map(s => s.id));
+    }
+  };
+
+  const handleSelecionarSacado = (sacadoId) => {
+    setSacadosSelecionados(prev => 
+      prev.includes(sacadoId) 
+        ? prev.filter(id => id !== sacadoId)
+        : [...prev, sacadoId]
+    );
+  };
+
+  const handleExcluirSelecionados = () => {
+    if (sacadosSelecionados.length === 0) return;
+    setMostrarConfirmacaoExclusaoMassa(true);
+  };
+
+  const confirmarExclusaoMassa = () => {
+    const sacadosParaExcluir = sacadosEnriquecidos.filter(s => sacadosSelecionados.includes(s.id));
+    excluirSacadosMassaMutation.mutate(sacadosParaExcluir);
+  };
+
   const sacadosFiltrados = sacadosEnriquecidos.filter(s => {
     const matchSearch = s.nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                        s.cedente_nome?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -377,6 +403,13 @@ export default function Sacados() {
                   >
                     <CardContent className="p-6">
                       <div className="flex items-start gap-5">
+                        <input
+                          type="checkbox"
+                          checked={sacadosSelecionados.includes(sacado.id)}
+                          onChange={() => handleSelecionarSacado(sacado.id)}
+                          className="w-5 h-5 rounded border-slate-300 text-purple-600 focus:ring-purple-500 cursor-pointer mt-4"
+                          onClick={(e) => e.stopPropagation()}
+                        />
                         <div className="w-14 h-14 bg-gradient-to-br from-purple-100 to-purple-200 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
                           <Users className="w-7 h-7 text-purple-600" />
                         </div>
