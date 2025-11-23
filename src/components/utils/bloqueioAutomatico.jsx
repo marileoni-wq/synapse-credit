@@ -405,11 +405,3 @@ export async function desbloquearLimite(cedenteId, justificativa) {
     throw error;
   }
 }
-
-export {
-  verificarBloqueioSacado,
-  verificarBloqueioAutomatico,
-  verificarBloqueioCompletoPorSacado,
-  desbloquearSacado,
-  desbloquearLimite,
-};
