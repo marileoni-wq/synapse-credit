@@ -46,8 +46,34 @@ export default function OportunidadesOP() {
   const [selectedOportunidade, setSelectedOportunidade] = useState(null);
   const [showAirviewDialog, setShowAirviewDialog] = useState(true);
 
+  const limparOportunidadesMutation = useMutation({
+    mutationFn: async () => {
+      const todasOportunidades = await base44.entities.Oportunidade.list();
+      const todosCedentes = await base44.entities.Cedente.list();
+      const cedenteIdsValidos = new Set(todosCedentes.map(c => c.id));
+      
+      const oportunidadesInvalidas = todasOportunidades.filter(op => !cedenteIdsValidos.has(op.cedente_id));
+      
+      await Promise.all(oportunidadesInvalidas.map(op => base44.entities.Oportunidade.delete(op.id)));
+      
+      return oportunidadesInvalidas.length;
+    },
+    onSuccess: (qtdExcluidas) => {
+      queryClient.invalidateQueries({ queryKey: ['oportunidades'] });
+      toast.success(`${qtdExcluidas} oportunidades obsoletas removidas!`);
+    },
+    onError: () => {
+      toast.error('Erro ao limpar oportunidades');
+    },
+  });
+
   const gerarOportunidadesMutation = useMutation({
-    mutationFn: () => base44.functions.invoke('gerarOportunidadesComerciais', {}),
+    mutationFn: async () => {
+      // Primeiro limpar oportunidades obsoletas
+      await limparOportunidadesMutation.mutateAsync();
+      // Depois gerar novas
+      return base44.functions.invoke('gerarOportunidadesComerciais', {});
+    },
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ['oportunidades'] });
       toast.success(response.data.mensagem || 'Oportunidades atualizadas!');
