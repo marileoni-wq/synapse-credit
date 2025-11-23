@@ -35,7 +35,7 @@ import IndicadorCompletude from "../components/detalhes/IndicadorCompletude";
 import BotoesAcaoContextuais from "../components/detalhes/BotoesAcaoContextuais";
 import FeedAtividadesFiltrado from "../components/detalhes/FeedAtividadesFiltrado";
 import ListaParcelasEntidade from "../components/parcelas/ListaParcelasEntidade";
-import { excluirSacadoComConsistencia } from "@/components/utils/consistenciaDados";
+import { excluirSacadoComConsistencia, recalcularMetricasSacado } from "@/components/utils/consistenciaDados";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -118,6 +118,16 @@ export default function DetalhesSacado() {
       toast.error(error.message || 'Erro ao excluir sacado');
     },
   });
+
+  const handleSincronizarHealth = async () => {
+    try {
+      await recalcularMetricasSacado(sacadoId);
+      toast.success('Health sincronizado! Recarregando...');
+      setTimeout(() => window.location.reload(), 1000);
+    } catch (error) {
+      toast.error('Erro ao sincronizar: ' + error.message);
+    }
+  };
 
   const sacado = React.useMemo(() => {
     if (!sacadoRaw) return null;
@@ -322,6 +332,15 @@ export default function DetalhesSacado() {
                 >
                   <MessageSquare className="w-4 h-4 mr-2" />
                   Nova Nota/Comentário
+                </Button>
+                <Button 
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSincronizarHealth}
+                  className="border-blue-300 hover:bg-blue-50 w-full justify-start"
+                >
+                  <TrendingUp className="w-4 h-4 mr-2" />
+                  Sincronizar Health
                 </Button>
                 <Button 
                   variant="outline"
