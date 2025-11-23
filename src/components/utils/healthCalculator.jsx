@@ -178,87 +178,118 @@ function calcularHealthSacado(sacado, interacoes = [], titulosSacado = [], parce
 
 /**
  * Calcula o health do CEDENTE
- * REGRA ABSOLUTA: 
- * - Título em atraso próprio = CEDENTE CRÍTICO
- * - Sacado com título em atraso = CEDENTE CRÍTICO
+ * NOVA LÓGICA:
+ * - 1 Sacado em atraso = CEDENTE EM ATENÇÃO (não crítico)
+ * - Múltiplos Sacados em atraso OU valor significativo em atraso = CEDENTE CRÍTICO
  * - Limite bloqueado = CEDENTE CRÍTICO
+ * O Cedente é impactado pela SOMA dos Sacados, não por um atraso isolado
  * @param {Object} cedente - Objeto cedente com suas métricas
- * @param {Array} sacados - Lista de sacados do cedente (opcional, para análise mais profunda)
+ * @param {Array} sacados - Lista de sacados do cedente
  * @param {Array} titulosCedente - Lista de títulos do cedente
  * @returns {string} 'Crítico' | 'Atenção' | 'Saudável'
  */
 function calcularHealthCedente(cedente, sacados = [], titulosCedente = [], parcelas = []) {
-  // ============================================================
-  // REGRA ABSOLUTA #1: Parcelas vencidas do cedente = CRÍTICO
-  // ============================================================
-  console.log('🔍 calcularHealthCedente:', {
-    cedenteNome: cedente.nome,
-    totalTitulos: titulosCedente.length,
-    totalParcelas: parcelas.length,
-    titulosEmAtraso: titulosCedente.filter(t => t.status === 'Em Atraso').length
-  });
+  console.log('');
+  console.log('╔═══════════════════════════════════════════════════╗');
+  console.log('║   CÁLCULO DE HEALTH DO CEDENTE (NOVA LÓGICA)      ║');
+  console.log('╚═══════════════════════════════════════════════════╝');
+  console.log('');
+  console.log('📝 Cedente:', cedente.nome);
+  console.log('📊 Total de títulos:', titulosCedente.length);
+  console.log('📦 Total de sacados:', sacados.length);
+  console.log('');
   
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
-  
-  const tituloIds = titulosCedente.map(t => t.id);
-  const parcelasVencidas = parcelas.filter(p => 
-    tituloIds.includes(p.titulo_id) &&
-    (p.status === 'Em Atraso' || (p.status !== 'Paga' && p.status !== 'Cancelada' && new Date(p.data_vencimento) < hoje))
+  // ============================================================
+  // ANÁLISE DE SACADOS CRÍTICOS
+  // ============================================================
+  const sacadosCriticos = sacados.filter(s => 
+    s.health_sacado === 'Crítico' || s.flag_sacado_critico === true || s.bloqueado === true
   );
   
-  console.log('🔍 Verificando parcelas do cedente:', {
-    totalParcelas: parcelas.filter(p => tituloIds.includes(p.titulo_id)).length,
-    parcelasVencidas: parcelasVencidas.length,
-    parcelasDetalhes: parcelasVencidas.map(p => ({ numero: p.numero_parcela, status: p.status, vencimento: p.data_vencimento }))
-  });
+  const qtdSacadosCriticos = sacadosCriticos.length;
   
-  if (parcelasVencidas.length > 0) {
-    console.log('🚨 CEDENTE CRÍTICO - Parcela vencida detectada!');
-    return 'Crítico';
+  console.log('🔍 Sacados Críticos:', qtdSacadosCriticos, 'de', sacados.length);
+  if (qtdSacadosCriticos > 0) {
+    console.log('   Sacados críticos:', sacadosCriticos.map(s => s.nome).join(', '));
   }
   
-  const temTituloAtrasado = titulosCedente.some(t => t.status === 'Em Atraso');
-  if (temTituloAtrasado) {
-    console.log('🚨 CEDENTE CRÍTICO - Título em atraso detectado!');
-    return 'Crítico';
-  }
-
   // ============================================================
-  // REGRA ABSOLUTA #2: Qualquer sacado crítico = CEDENTE CRÍTICO
+  // ANÁLISE DE VALOR EM ATRASO
   // ============================================================
-  console.log('🔍 Verificando sacados críticos:', {
-    totalSacados: sacados.length,
-    sacadosDetalhes: sacados.map(s => ({ 
-      nome: s.nome, 
-      health: s.health_sacado, 
-      flag_critico: s.flag_sacado_critico 
-    }))
-  });
+  const valorEmAtraso = cedente.valor_em_aberto || 0;
+  const limiteCredito = cedente.limite_credito || 1;
+  const percAtrasoSobreLimite = (valorEmAtraso / limiteCredito) * 100;
   
-  const temSacadoCritico = sacados.some(s => 
-    s.health_sacado === 'Crítico' || s.flag_sacado_critico === true
-  );
+  console.log('💰 Valor em aberto:', valorEmAtraso.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
+  console.log('💳 Limite de crédito:', limiteCredito.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
+  console.log('📈 Percentual sobre limite:', percAtrasoSobreLimite.toFixed(2), '%');
+  console.log('');
   
-  console.log('🔍 Resultado verificação sacados críticos:', temSacadoCritico);
-  
-  if (temSacadoCritico) {
-    console.log('🚨 CEDENTE CRÍTICO - Sacado crítico detectado!');
+  // ============================================================
+  // REGRA #1: Limite bloqueado manualmente = CRÍTICO
+  // ============================================================
+  if (cedente.limite_bloqueado === true) {
+    console.log('🚨 CEDENTE CRÍTICO - Limite bloqueado manualmente');
+    console.log('');
     return 'Crítico';
   }
-
-  // REGRA ABSOLUTA #3: Limite bloqueado = CEDENTE CRÍTICO
-  if (cedente.limite_bloqueado) {
-    return 'Crítico';
-  }
-
-  // REGRA AUTOMÁTICA: Limite 100% utilizado = Bloqueio automático = Crítico
+  
+  // ============================================================
+  // REGRA #2: Limite 100% utilizado = CRÍTICO
+  // ============================================================
   const percLimite = cedente.percentual_limite_utilizado || 0;
   if (percLimite >= 100) {
+    console.log('🚨 CEDENTE CRÍTICO - Limite 100% utilizado');
+    console.log('');
     return 'Crítico';
   }
+  
+  // ============================================================
+  // REGRA #3: MÚLTIPLOS SACADOS CRÍTICOS = CEDENTE CRÍTICO
+  // ============================================================
+  if (qtdSacadosCriticos >= 3) {
+    console.log('🚨 CEDENTE CRÍTICO - Múltiplos sacados críticos (', qtdSacadosCriticos, ')');
+    console.log('   Motivação: Problema generalizado na carteira');
+    console.log('');
+    return 'Crítico';
+  }
+  
+  // ============================================================
+  // REGRA #4: VALOR EM ATRASO > 30% DO LIMITE = CEDENTE CRÍTICO
+  // ============================================================
+  if (percAtrasoSobreLimite > 30) {
+    console.log('🚨 CEDENTE CRÍTICO - Valor em atraso significativo (', percAtrasoSobreLimite.toFixed(1), '% do limite)');
+    console.log('   Motivação: Concentração de risco financeiro');
+    console.log('');
+    return 'Crítico';
+  }
+  
+  // ============================================================
+  // REGRA #5: 1 OU 2 SACADOS CRÍTICOS = CEDENTE EM ATENÇÃO
+  // ============================================================
+  if (qtdSacadosCriticos > 0 && qtdSacadosCriticos <= 2) {
+    console.log('⚠️ CEDENTE EM ATENÇÃO - Sacados em alerta (', qtdSacadosCriticos, ')');
+    console.log('   Motivação: Problema localizado, não generalizado');
+    console.log('');
+    return 'Atenção';
+  }
+  
+  // ============================================================
+  // REGRA #6: VALOR EM ATRASO ENTRE 15-30% = ATENÇÃO
+  // ============================================================
+  if (percAtrasoSobreLimite > 15 && percAtrasoSobreLimite <= 30) {
+    console.log('⚠️ CEDENTE EM ATENÇÃO - Valor em atraso moderado (', percAtrasoSobreLimite.toFixed(1), '% do limite)');
+    console.log('');
+    return 'Atenção';
+  }
 
+  // ============================================================
+  // ANÁLISE DE PONTOS COMPLEMENTARES
+  // ============================================================
+  
   if (!cedente.interacoes_totais && !cedente.quantidade_sacados) {
+    console.log('⚠️ CEDENTE EM ATENÇÃO - Sem histórico suficiente');
+    console.log('');
     return 'Atenção';
   }
 
@@ -268,34 +299,34 @@ function calcularHealthCedente(cedente, sacados = [], titulosCedente = [], parce
   // 1. ÍNDICE DE ATRITO DO CEDENTE
   const atrito = cedente.media_indice_atrito || 0;
   if (atrito >= 70) {
-    pontosCritico += 3;
-  } else if (atrito >= 40) {
+    pontosCritico += 2;
+  } else if (atrito >= 50) {
     pontosAtencao += 2;
   }
 
   // 2. PERCENTUAL DE SACADOS EM ATENÇÃO
   const percSacadosAtencao = cedente.percentual_sacados_atencao || 0;
-  if (percSacadosAtencao >= 40) {
+  if (percSacadosAtencao >= 50) {
     pontosAtencao += 3;
-  } else if (percSacadosAtencao >= 20) {
+  } else if (percSacadosAtencao >= 30) {
     pontosAtencao += 2;
   }
 
   // 3. CONFLITOS DO CEDENTE
   if (cedente.interacoes_totais > 0) {
     const ratioConflito = (cedente.conflitos_totais || 0) / cedente.interacoes_totais;
-    if (ratioConflito >= 0.3) {
+    if (ratioConflito >= 0.4) {
       pontosCritico += 2;
-    } else if (ratioConflito >= 0.15) {
+    } else if (ratioConflito >= 0.2) {
       pontosAtencao += 1;
     }
   }
 
   // 4. TÍTULOS PROBLEMÁTICOS DO CEDENTE
   const percProblematicos = cedente.media_percentual_problematicos || 0;
-  if (percProblematicos >= 50) {
+  if (percProblematicos >= 60) {
     pontosCritico += 2;
-  } else if (percProblematicos >= 25) {
+  } else if (percProblematicos >= 35) {
     pontosAtencao += 1;
   }
 
@@ -304,11 +335,13 @@ function calcularHealthCedente(cedente, sacados = [], titulosCedente = [], parce
     pontosCritico += 2;
   } else if (percLimite >= 85) {
     pontosAtencao += 2;
+  } else if (percLimite >= 70) {
+    pontosAtencao += 1;
   }
 
   // 6. ARQUÉTIPO
   if (cedente.arquetipo_sugerido === 'Crítico em Ajuste') {
-    pontosCritico += 2;
+    pontosCritico += 1;
   } else if (cedente.arquetipo_sugerido === 'Sensível a Condições') {
     pontosAtencao += 1;
   }
@@ -320,15 +353,27 @@ function calcularHealthCedente(cedente, sacados = [], titulosCedente = [], parce
     pontosAtencao += 2;
   }
 
-  // DECISÃO FINAL
-  if (pontosCritico >= 5 || (pontosCritico >= 3 && pontosAtencao >= 2)) {
+  console.log('📊 Pontuação final:', {
+    pontosCritico,
+    pontosAtencao
+  });
+  console.log('');
+
+  // DECISÃO FINAL (mais suave para cedente, pois risco está no sacado)
+  if (pontosCritico >= 6 || (pontosCritico >= 4 && pontosAtencao >= 4)) {
+    console.log('🚨 CEDENTE CRÍTICO - Pontuação alta');
+    console.log('');
     return 'Crítico';
   }
 
-  if (pontosAtencao >= 3 || pontosCritico >= 1) {
+  if (pontosAtencao >= 4 || (pontosCritico >= 2 && pontosAtencao >= 2)) {
+    console.log('⚠️ CEDENTE EM ATENÇÃO - Sinais de alerta');
+    console.log('');
     return 'Atenção';
   }
 
+  console.log('✅ CEDENTE SAUDÁVEL');
+  console.log('');
   return 'Saudável';
 }
 

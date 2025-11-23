@@ -1,18 +1,109 @@
 import { base44 } from "@/api/base44Client";
 
 /**
- * Sistema de Bloqueio Automático de Limite
+ * Sistema de Bloqueio Automático
  * 
- * Detecta títulos em atraso e automaticamente:
- * 1. Bloqueia o limite do cedente
- * 2. Registra uma interação de bloqueio automático
- * 3. Atualiza o health para Crítico
+ * NOVA LÓGICA:
+ * 1. SACADO com parcela em atraso → BLOQUEADO imediatamente
+ * 2. CEDENTE → Impactado pela soma dos sacados críticos
+ * 3. Cedente só bloqueia se múltiplos sacados em atraso OU valor significativo
  */
 
 /**
- * Verifica se um cedente tem títulos em atraso OU parcelas vencidas
- * BLOQUEIA automaticamente se houver atraso
- * DESBLOQUEIA automaticamente se não houver mais atraso
+ * Bloqueia/desbloqueia SACADOS com parcelas vencidas
+ * NOVA LÓGICA: O sacado é o "dono" do risco
+ */
+export async function verificarBloqueioSacado(sacadoId) {
+  try {
+    const sacado = await base44.entities.Sacado.list().then(list => 
+      list.find(s => s.id === sacadoId)
+    );
+    
+    if (!sacado) {
+      console.warn('Sacado não encontrado:', sacadoId);
+      return null;
+    }
+
+    const titulos = await base44.entities.Titulo.filter({ sacado_id: sacadoId });
+    const todasParcelas = await base44.entities.Parcela.list();
+    const tituloIds = titulos.map(t => t.id);
+    const parcelasSacado = todasParcelas.filter(p => tituloIds.includes(p.titulo_id));
+
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    
+    const parcelasVencidas = parcelasSacado.filter(p => 
+      p.status !== 'Paga' &&
+      p.status !== 'Cancelada' &&
+      new Date(p.data_vencimento) < hoje
+    );
+
+    const titulosEmAtraso = titulos.filter(t => t.status === 'Em Atraso');
+
+    // DESBLOQUEAR se não há mais atraso
+    if (parcelasVencidas.length === 0 && titulosEmAtraso.length === 0) {
+      if (sacado.bloqueado) {
+        console.log('🔓 DESBLOQUEANDO SACADO:', sacado.nome);
+        
+        await base44.entities.Sacado.update(sacadoId, {
+          bloqueado: false,
+          data_bloqueio: null,
+          motivo_bloqueio: null,
+        });
+
+        // Recalcular health do sacado E do cedente
+        const { recalcularMetricasSacado, recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
+        await recalcularMetricasSacado(sacadoId);
+        if (sacado.cedente_id) {
+          await recalcularMetricasCedente(sacado.cedente_id);
+        }
+
+        console.log('✅ Sacado desbloqueado e health recalculado');
+        return { desbloqueado: true };
+      }
+      return { status: 'ok', bloqueado: false };
+    }
+
+    // BLOQUEAR se há atraso e não está bloqueado
+    if (!sacado.bloqueado) {
+      console.log('🚨 BLOQUEANDO SACADO:', sacado.nome);
+      console.log('   Parcelas vencidas:', parcelasVencidas.length);
+      console.log('   Títulos em atraso:', titulosEmAtraso.length);
+
+      const valorTotalAtraso = 
+        titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0) +
+        parcelasVencidas.reduce((sum, p) => sum + (p.valor || 0), 0);
+
+      const motivoBloqueio = `Bloqueio automático: ${parcelasVencidas.length} parcela(s) vencida(s) + ${titulosEmAtraso.length} título(s) em atraso`;
+
+      await base44.entities.Sacado.update(sacadoId, {
+        bloqueado: true,
+        data_bloqueio: new Date().toISOString().split('T')[0],
+        motivo_bloqueio: motivoBloqueio,
+        health_sacado: 'Crítico',
+      });
+
+      console.log('✅ Sacado bloqueado com sucesso');
+      
+      return {
+        bloqueado: true,
+        parcelasVencidas: parcelasVencidas.length,
+        titulosEmAtraso: titulosEmAtraso.length,
+        valorTotal: valorTotalAtraso,
+      };
+    }
+
+    return { status: 'ok', bloqueado: true };
+
+  } catch (error) {
+    console.error('❌ Erro ao verificar bloqueio do sacado:', error);
+    throw error;
+  }
+}
+
+/**
+ * Verifica bloqueio do CEDENTE baseado na SOMA dos sacados críticos
+ * NOVA LÓGICA: Cedente não bloqueia por 1 sacado isolado
  */
 export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
   try {
@@ -26,33 +117,35 @@ export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
       return;
     }
 
-    // Buscar títulos do cedente se não foram fornecidos
-    if (!titulos) {
-      titulos = await base44.entities.Titulo.filter({ cedente_id: cedenteId });
-    }
-
-    // CRÍTICO: Buscar todas as parcelas dos títulos do cedente
-    const todasParcelas = await base44.entities.Parcela.list();
-    const tituloIds = titulos.map(t => t.id);
-    const parcelasCedente = todasParcelas.filter(p => tituloIds.includes(p.titulo_id));
-
-    // Verificar parcelas vencidas
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
+    // Buscar sacados do cedente
+    const sacados = await base44.entities.Sacado.filter({ cedente_id: cedenteId });
     
-    const parcelasVencidas = parcelasCedente.filter(p => 
-      p.status !== 'Paga' &&
-      p.status !== 'Cancelada' &&
-      new Date(p.data_vencimento) < hoje
+    // Verificar quantos sacados estão bloqueados/críticos
+    const sacadosCriticos = sacados.filter(s => 
+      s.bloqueado === true || s.health_sacado === 'Crítico'
     );
-
-    // Verificar títulos em atraso (sem parcelas)
-    const titulosEmAtraso = titulos.filter(t => t.status === 'Em Atraso');
     
-    // CASO 1: NÃO HÁ MAIS ATRASO - DESBLOQUEAR SE ESTAVA BLOQUEADO
-    if (titulosEmAtraso.length === 0 && parcelasVencidas.length === 0) {
+    const qtdSacadosCriticos = sacadosCriticos.length;
+    
+    console.log('🔍 VERIFICAÇÃO CEDENTE:', cedente.nome);
+    console.log('   Total de sacados:', sacados.length);
+    console.log('   Sacados críticos:', qtdSacadosCriticos);
+    
+    // Calcular valor em atraso dos sacados críticos
+    const valorAtrasoSacadosCriticos = sacadosCriticos.reduce((sum, s) => 
+      sum + (s.valor_em_aberto || 0), 0
+    );
+    
+    const limiteCredito = cedente.limite_credito || 1;
+    const percAtrasoSobreLimite = (valorAtrasoSacadosCriticos / limiteCredito) * 100;
+    
+    console.log('   Valor em atraso dos sacados críticos:', valorAtrasoSacadosCriticos.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
+    console.log('   Percentual sobre limite:', percAtrasoSobreLimite.toFixed(2), '%');
+    
+    // CASO 1: SEM SACADOS CRÍTICOS - DESBLOQUEAR SE ESTAVA BLOQUEADO
+    if (qtdSacadosCriticos === 0) {
       console.log('═══════════════════════════════════════════════════');
-      console.log('🟢 VERIFICAÇÃO: Sem títulos em atraso nem parcelas vencidas');
+      console.log('🟢 VERIFICAÇÃO: Sem sacados críticos');
       console.log('   Cedente:', cedente.nome);
       console.log('   Bloqueado?', cedente.limite_bloqueado);
       console.log('═══════════════════════════════════════════════════');
@@ -68,13 +161,11 @@ export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
 
         console.log('✅ Cedente atualizado - limite_bloqueado = false');
 
-        // CRÍTICO: Recalcular health APÓS desbloquear
-        console.log('🔄 Recalculando health após desbloqueio...');
+        // Recalcular health
         const { recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
         await recalcularMetricasCedente(cedenteId);
-        console.log('✅ Health recalculado!');
 
-        // Registrar interação de desbloqueio automático
+        // Registrar interação de desbloqueio
         await base44.entities.Interacao.create({
           cedente_id: cedenteId,
           cedente_nome: cedente.nome,
@@ -82,104 +173,84 @@ export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
           tipos_interacao: ['Desbloqueio Automático'],
           clima: 'Suave',
           resultados: ['Limite desbloqueado automaticamente'],
-          observacao: '🤖 DESBLOQUEIO AUTOMÁTICO: Todas as pendências foram regularizadas. Sistema liberou o limite automaticamente.',
+          observacao: '🤖 DESBLOQUEIO AUTOMÁTICO: Todos os sacados regularizaram suas pendências. Limite liberado.',
           peso_atrito: 0,
           e_critica: false,
           e_positiva: true,
         });
 
         console.log('✅ Interação de desbloqueio registrada');
-        console.log('═══════════════════════════════════════════════════');
         return { desbloqueado: true };
       }
       
-      console.log('✅ Sem atraso e sem bloqueio para cedente:', cedente.nome);
+      console.log('✅ Sem sacados críticos e sem bloqueio');
       return { status: 'ok', bloqueado: false };
     }
 
-    // CASO 2: HÁ ATRASO E JÁ ESTÁ BLOQUEADO - NÃO FAZER NADA
-    if (cedente.limite_bloqueado) {
-      console.log('⚠️ Cedente continua bloqueado (ainda há atraso):', cedente.nome);
-      return;
+    // CASO 2: 1 OU 2 SACADOS CRÍTICOS - NÃO BLOQUEIA (só vai para Atenção no health)
+    if (qtdSacadosCriticos <= 2 && percAtrasoSobreLimite <= 30) {
+      console.log('⚠️ CEDENTE EM ATENÇÃO - Sacados problemáticos localizados');
+      console.log('   Quantidade:', qtdSacadosCriticos);
+      console.log('   Valor:', percAtrasoSobreLimite.toFixed(2), '% do limite');
+      console.log('   Ação: Não bloquear (problema não generalizado)');
+      
+      // Desbloquear se estava bloqueado
+      if (cedente.limite_bloqueado) {
+        await base44.entities.Cedente.update(cedenteId, {
+          limite_bloqueado: false,
+          data_bloqueio: null,
+          motivo_bloqueio: null,
+        });
+        
+        const { recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
+        await recalcularMetricasCedente(cedenteId);
+      }
+      
+      return { status: 'atencao', qtdSacadosCriticos, percAtrasoSobreLimite };
     }
 
-    // CASO 3: HÁ ATRASO E NÃO ESTÁ BLOQUEADO - BLOQUEAR
+    // CASO 3: HÁ PROBLEMA GENERALIZADO E NÃO ESTÁ BLOQUEADO - BLOQUEAR
+    if (!cedente.limite_bloqueado) {
+      console.log(`🚨 BLOQUEIO AUTOMÁTICO ATIVADO para ${cedente.nome}`);
+      console.log(`   Motivo: ${qtdSacadosCriticos} sacados críticos OU ${percAtrasoSobreLimite.toFixed(2)}% do limite em atraso`);
 
-    console.log(`🚨 BLOQUEIO AUTOMÁTICO ATIVADO para ${cedente.nome}`);
-    console.log(`   Títulos em atraso: ${titulosEmAtraso.length}`);
-    console.log(`   Parcelas vencidas: ${parcelasVencidas.length}`);
+      let motivoBloqueio = `Bloqueio automático: ${qtdSacadosCriticos} sacado(s) crítico(s)`;
+      if (percAtrasoSobreLimite > 30) {
+        motivoBloqueio += ` - ${percAtrasoSobreLimite.toFixed(1)}% do limite em atraso`;
+      }
 
-    // Calcular valor total em atraso (títulos + parcelas)
-    const valorTitulosAtraso = titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
-    const valorParcelasVencidas = parcelasVencidas.reduce((sum, p) => sum + (p.valor || 0), 0);
-    const valorTotalAtraso = valorTitulosAtraso + valorParcelasVencidas;
+      await base44.entities.Cedente.update(cedenteId, {
+        limite_bloqueado: true,
+        health_cedente: 'Crítico',
+        data_bloqueio: new Date().toISOString().split('T')[0],
+        motivo_bloqueio: motivoBloqueio,
+      });
 
-    // Construir motivo do bloqueio
-    let motivoBloqueio = 'Bloqueio automático: ';
-    const motivos = [];
-    if (titulosEmAtraso.length > 0) {
-      motivos.push(`${titulosEmAtraso.length} título(s) em atraso`);
+      // Criar interação de bloqueio
+      await base44.entities.Interacao.create({
+        cedente_id: cedenteId,
+        cedente_nome: cedente.nome,
+        area_responsavel: 'Crédito',
+        tipos_interacao: ['Bloqueio de Limite Automático'],
+        clima: 'Crítico',
+        resultados: ['Limite bloqueado por sistema'],
+        observacao: `🤖 BLOQUEIO AUTOMÁTICO: ${qtdSacadosCriticos} sacado(s) em situação crítica. Sacados problemáticos: ${sacadosCriticos.map(s => s.nome).join(', ')}. Valor total em atraso: ${valorAtrasoSacadosCriticos.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.`,
+        peso_atrito: 10,
+        e_critica: true,
+        e_positiva: false,
+      });
+
+      console.log('✅ Limite bloqueado e interação registrada');
+
+      return {
+        bloqueado: true,
+        qtdSacadosCriticos,
+        valorTotal: valorAtrasoSacadosCriticos,
+      };
     }
-    if (parcelasVencidas.length > 0) {
-      motivos.push(`${parcelasVencidas.length} parcela(s) vencida(s)`);
-    }
-    motivoBloqueio += motivos.join(', ') + ` (R$ ${valorTotalAtraso.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})`;
 
-    // 1. BLOQUEAR LIMITE DO CEDENTE
-    await base44.entities.Cedente.update(cedenteId, {
-      limite_bloqueado: true,
-      health_cedente: 'Crítico',
-      data_bloqueio: new Date().toISOString().split('T')[0],
-      motivo_bloqueio: motivoBloqueio,
-    });
-
-    // 2. BUSCAR USUÁRIO ATUAL
-    let usuario = null;
-    try {
-      usuario = await base44.auth.me();
-    } catch (e) {
-      console.warn('Não foi possível obter usuário:', e);
-    }
-
-    // 3. CRIAR INTERAÇÃO AUTOMÁTICA DE BLOQUEIO
-    let observacao = `🤖 BLOQUEIO AUTOMÁTICO: Sistema detectou `;
-    const detalhes = [];
-    if (titulosEmAtraso.length > 0) {
-      detalhes.push(`${titulosEmAtraso.length} título(s) em atraso (${titulosEmAtraso.map(t => t.numero_titulo).join(', ')})`);
-    }
-    if (parcelasVencidas.length > 0) {
-      const titulosComParcelas = [...new Set(parcelasVencidas.map(p => {
-        const titulo = titulos.find(t => t.id === p.titulo_id);
-        return titulo?.numero_titulo;
-      }).filter(Boolean))];
-      detalhes.push(`${parcelasVencidas.length} parcela(s) vencida(s) nos títulos: ${titulosComParcelas.join(', ')}`);
-    }
-    observacao += detalhes.join(' e ') + `. Valor total: R$ ${valorTotalAtraso.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}. Limite bloqueado automaticamente até regularização.`;
-
-    const interacaoData = {
-      cedente_id: cedenteId,
-      cedente_nome: cedente.nome,
-      area_responsavel: 'Crédito',
-      tipos_interacao: ['Bloqueio de Limite Automático'],
-      clima: 'Crítico',
-      resultados: ['Limite bloqueado por sistema'],
-      impactos: ['Impacto na confiança do cliente'],
-      observacao: observacao,
-      peso_atrito: 10, // Máximo
-      e_critica: true,
-      e_positiva: false,
-    };
-
-    await base44.entities.Interacao.create(interacaoData);
-
-    console.log('✅ Limite bloqueado e interação registrada com sucesso');
-
-    return {
-      bloqueado: true,
-      titulosEmAtraso: titulosEmAtraso.length,
-      parcelasVencidas: parcelasVencidas.length,
-      valorTotal: valorTotalAtraso,
-    };
+    console.log('⚠️ Cedente continua bloqueado');
+    return { status: 'bloqueado', qtdSacadosCriticos };
 
   } catch (error) {
     console.error('❌ Erro ao verificar bloqueio automático:', error);
@@ -188,36 +259,103 @@ export async function verificarBloqueioAutomatico(cedenteId, titulos = null) {
 }
 
 /**
- * Verifica se um sacado tem títulos em atraso e bloqueia o cedente
+ * Verificação completa de bloqueios (Sacado + Cedente)
  */
-export async function verificarBloqueioAutomaticoPorSacado(sacadoId) {
+export async function verificarBloqueioCompletoPorSacado(sacadoId) {
   try {
     const sacado = await base44.entities.Sacado.list().then(list => 
       list.find(s => s.id === sacadoId)
     );
     
-    if (!sacado || !sacado.cedente_id) {
-      return;
+    if (!sacado) {
+      return null;
     }
 
-    const titulos = await base44.entities.Titulo.filter({ sacado_id: sacadoId });
-    const titulosEmAtraso = titulos.filter(t => t.status === 'Em Atraso');
+    // 1. Verificar bloqueio do SACADO
+    await verificarBloqueioSacado(sacadoId);
 
-    if (titulosEmAtraso.length > 0) {
-      // Buscar todos os títulos do cedente para passar para a função
-      const todosTitulosCedente = await base44.entities.Titulo.filter({ 
-        cedente_id: sacado.cedente_id 
-      });
-      
-      await verificarBloqueioAutomatico(sacado.cedente_id, todosTitulosCedente);
+    // 2. Verificar bloqueio do CEDENTE
+    if (sacado.cedente_id) {
+      await verificarBloqueioAutomatico(sacado.cedente_id);
     }
+
+    return { verificado: true };
   } catch (error) {
-    console.error('❌ Erro ao verificar bloqueio por sacado:', error);
+    console.error('❌ Erro ao verificar bloqueio completo:', error);
+    throw error;
   }
 }
 
 /**
- * Desbloqueio manual do limite (requer confirmação do usuário)
+ * Desbloqueio manual do SACADO
+ */
+export async function desbloquearSacado(sacadoId, justificativa) {
+  try {
+    const sacado = await base44.entities.Sacado.list().then(list => 
+      list.find(s => s.id === sacadoId)
+    );
+
+    if (!sacado) {
+      throw new Error('Sacado não encontrado');
+    }
+
+    // Verificar se ainda há parcelas vencidas
+    const titulos = await base44.entities.Titulo.filter({ sacado_id: sacadoId });
+    const todasParcelas = await base44.entities.Parcela.list();
+    const tituloIds = titulos.map(t => t.id);
+    const parcelasSacado = todasParcelas.filter(p => tituloIds.includes(p.titulo_id));
+    
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    
+    const parcelasVencidas = parcelasSacado.filter(p => 
+      p.status !== 'Paga' &&
+      p.status !== 'Cancelada' &&
+      new Date(p.data_vencimento) < hoje
+    );
+
+    const titulosEmAtraso = titulos.filter(t => t.status === 'Em Atraso');
+
+    if (parcelasVencidas.length > 0 || titulosEmAtraso.length > 0) {
+      throw new Error(`Sacado ainda possui ${parcelasVencidas.length} parcela(s) vencida(s) e ${titulosEmAtraso.length} título(s) em atraso`);
+    }
+
+    // Desbloquear
+    await base44.entities.Sacado.update(sacadoId, {
+      bloqueado: false,
+      data_bloqueio: null,
+      motivo_bloqueio: null,
+    });
+
+    const usuario = await base44.auth.me();
+    
+    // Registrar interação
+    await base44.entities.Interacao.create({
+      cedente_id: sacado.cedente_id,
+      cedente_nome: sacado.cedente_nome,
+      sacado_id: sacadoId,
+      sacado_nome: sacado.nome,
+      area_responsavel: 'Crédito',
+      tipos_interacao: ['Desbloqueio Manual'],
+      clima: 'Neutro',
+      resultados: ['Sacado desbloqueado'],
+      observacao: `Sacado desbloqueado por ${usuario?.full_name || 'sistema'}. Justificativa: ${justificativa}`,
+      peso_atrito: 0,
+      e_critica: false,
+      e_positiva: true,
+    });
+
+    console.log('✅ Sacado desbloqueado');
+    return { desbloqueado: true };
+
+  } catch (error) {
+    console.error('❌ Erro ao desbloquear sacado:', error);
+    throw error;
+  }
+}
+
+/**
+ * Desbloqueio manual do CEDENTE
  */
 export async function desbloquearLimite(cedenteId, justificativa) {
   try {
@@ -229,29 +367,12 @@ export async function desbloquearLimite(cedenteId, justificativa) {
       throw new Error('Cedente não encontrado');
     }
 
-    // Verificar se ainda há títulos em atraso OU parcelas vencidas
-    const titulos = await base44.entities.Titulo.filter({ cedente_id: cedenteId });
-    const titulosEmAtraso = titulos.filter(t => t.status === 'Em Atraso');
+    // Verificar sacados críticos
+    const sacados = await base44.entities.Sacado.filter({ cedente_id: cedenteId });
+    const sacadosCriticos = sacados.filter(s => s.bloqueado === true || s.health_sacado === 'Crítico');
 
-    // Verificar parcelas vencidas
-    const todasParcelas = await base44.entities.Parcela.list();
-    const tituloIds = titulos.map(t => t.id);
-    const parcelasCedente = todasParcelas.filter(p => tituloIds.includes(p.titulo_id));
-    
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-    
-    const parcelasVencidas = parcelasCedente.filter(p => 
-      p.status !== 'Paga' &&
-      p.status !== 'Cancelada' &&
-      new Date(p.data_vencimento) < hoje
-    );
-
-    if (titulosEmAtraso.length > 0 || parcelasVencidas.length > 0) {
-      const motivos = [];
-      if (titulosEmAtraso.length > 0) motivos.push(`${titulosEmAtraso.length} título(s) em atraso`);
-      if (parcelasVencidas.length > 0) motivos.push(`${parcelasVencidas.length} parcela(s) vencida(s)`);
-      throw new Error(`Não é possível desbloquear: ainda há ${motivos.join(' e ')}`);
+    if (sacadosCriticos.length > 0) {
+      throw new Error(`Ainda há ${sacadosCriticos.length} sacado(s) crítico(s): ${sacadosCriticos.map(s => s.nome).join(', ')}`);
     }
 
     // Desbloquear
@@ -261,7 +382,6 @@ export async function desbloquearLimite(cedenteId, justificativa) {
       motivo_bloqueio: null,
     });
 
-    // Registrar interação de desbloqueio
     const usuario = await base44.auth.me();
     
     await base44.entities.Interacao.create({
@@ -277,8 +397,7 @@ export async function desbloquearLimite(cedenteId, justificativa) {
       e_positiva: true,
     });
 
-    console.log('✅ Limite desbloqueado com sucesso');
-
+    console.log('✅ Limite desbloqueado');
     return { desbloqueado: true };
 
   } catch (error) {
@@ -288,7 +407,9 @@ export async function desbloquearLimite(cedenteId, justificativa) {
 }
 
 export default {
+  verificarBloqueioSacado,
   verificarBloqueioAutomatico,
-  verificarBloqueioAutomaticoPorSacado,
+  verificarBloqueioCompletoPorSacado,
+  desbloquearSacado,
   desbloquearLimite,
 };
