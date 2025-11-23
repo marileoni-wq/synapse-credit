@@ -406,7 +406,7 @@ export async function desbloquearLimite(cedenteId, justificativa) {
   }
 }
 
-export default {
+export {
   verificarBloqueioSacado,
   verificarBloqueioAutomatico,
   verificarBloqueioCompletoPorSacado,

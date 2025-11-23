@@ -16,7 +16,7 @@ import { base44 } from "@/api/base44Client";
  * @param {Array} titulosSacado - Lista de títulos do sacado
  * @returns {string} 'Crítico' | 'Atenção' | 'Saudável'
  */
-function calcularHealthSacado(sacado, interacoes = [], titulosSacado = [], parcelas = []) {
+export function calcularHealthSacado(sacado, interacoes = [], titulosSacado = [], parcelas = []) {
   console.log('');
   console.log('╔═══════════════════════════════════════════════════╗');
   console.log('║   CÁLCULO DE HEALTH DO SACADO                     ║');
@@ -188,7 +188,7 @@ function calcularHealthSacado(sacado, interacoes = [], titulosSacado = [], parce
  * @param {Array} titulosCedente - Lista de títulos do cedente
  * @returns {string} 'Crítico' | 'Atenção' | 'Saudável'
  */
-function calcularHealthCedente(cedente, sacados = [], titulosCedente = [], parcelas = []) {
+export function calcularHealthCedente(cedente, sacados = [], titulosCedente = [], parcelas = []) {
   console.log('');
   console.log('╔═══════════════════════════════════════════════════╗');
   console.log('║   CÁLCULO DE HEALTH DO CEDENTE (NOVA LÓGICA)      ║');
@@ -431,7 +431,7 @@ async function recalcularHealthCedentes(cedentes, todosSacados = [], todosTitulo
   return cedentesAtualizados;
 }
 
-export { 
+export default {
   calcularHealthCedente, 
   calcularHealthSacado,
   recalcularHealthCedentes,
