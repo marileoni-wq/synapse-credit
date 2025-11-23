@@ -34,7 +34,6 @@ import {
 import UploadCedentes from "../components/upload/UploadCedentes";
 import EditarCedenteModal from "../components/cedentes/EditarCedenteModal";
 import { toast } from "sonner";
-import { recalcularHealthCedentes, recalcularHealthSacados } from "@/components/utils/healthCalculator";
 import { excluirCedenteComConsistencia, recalcularMetricasSacado, recalcularMetricasCedente } from "@/components/utils/consistenciaDados";
 import { formatarValor } from "@/components/utils/formatters";
 
