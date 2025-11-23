@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle, CheckCircle2, Info } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
@@ -32,7 +32,7 @@ export default function IndicadorCompletude({ entidade, tipo = "Cedente" }) {
 
   const campos = tipo === "Cedente" ? camposCedente : camposSacado;
 
-  const analise = React.useMemo(() => {
+  const analise = useMemo(() => {
     let pesoTotal = 0;
     let pesoPreenchido = 0;
     const faltantes = [];
