@@ -63,12 +63,12 @@ export default function Cadastro() {
         password: senha,
         full_name: nome,
         setor,
-        status_aprovacao: 'Pendente de Aprovação',
+        status_aprovacao: 'Ativo',
         is_admin: false
       });
 
       setSucesso(true);
-      toast.success('Cadastro realizado! Aguarde aprovação do administrador.');
+      toast.success('Cadastro realizado com sucesso!');
     } catch (error) {
       setErro(error.message || 'Erro ao criar conta. Tente novamente.');
     } finally {
@@ -102,8 +102,7 @@ export default function Cadastro() {
             </div>
             <div className="bg-gradient-to-br from-cyan-50 to-blue-50 rounded-2xl p-6 border border-cyan-200">
               <p className="text-slate-700 leading-relaxed">
-                Seu acesso está <strong className="text-blue-600">pendente de aprovação</strong> pela equipe administrativa. 
-                Você receberá um e-mail quando sua conta for liberada.
+                Faça login com o e-mail cadastrado para acessar a plataforma.
               </p>
             </div>
             <Button
