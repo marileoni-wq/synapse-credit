@@ -43,17 +43,25 @@ export default function ListaParcelasEntidade({ tipo, entidadeId, entidadeNome }
 
   const marcarComoPagaMutation = useMutation({
     mutationFn: async (parcela) => {
+      // Data atual em formato correto (sem problema de timezone)
+      const hoje = new Date();
+      const ano = hoje.getFullYear();
+      const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+      const dia = String(hoje.getDate()).padStart(2, '0');
+      const dataHoje = `${ano}-${mes}-${dia}`;
+      
       await base44.entities.Parcela.update(parcela.id, { 
         status: 'Paga',
-        data_pagamento: new Date().toISOString().split('T')[0]
+        data_pagamento: dataHoje
       });
       
       // Buscar título para pegar sacado_id
       const titulo = titulos.find(t => t.id === parcela.titulo_id);
       if (!titulo) return;
 
-      // Recalcular health do sacado
+      // Recalcular health do sacado E cedente
       const { recalcularMetricasSacado, recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
+      const { verificarBloqueioAutomatico } = await import('@/components/utils/bloqueioAutomatico');
       
       if (titulo.sacado_id) {
         await recalcularMetricasSacado(titulo.sacado_id);
@@ -61,13 +69,19 @@ export default function ListaParcelasEntidade({ tipo, entidadeId, entidadeNome }
       
       if (titulo.cedente_id) {
         await recalcularMetricasCedente(titulo.cedente_id);
+        
+        // Verificar se deve desbloquear o cedente
+        const todosTitulos = titulos.filter(t => t.cedente_id === titulo.cedente_id);
+        await verificarBloqueioAutomatico(titulo.cedente_id, todosTitulos);
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['parcelas'] });
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
-      toast.success('Parcela marcada como paga e health atualizado!');
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      toast.success('Parcela paga! Health recalculado automaticamente.');
+      setTimeout(() => window.location.reload(), 1000);
     },
     onError: (error) => {
       toast.error('Erro ao marcar parcela como paga: ' + error.message);
