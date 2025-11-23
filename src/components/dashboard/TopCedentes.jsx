@@ -24,6 +24,12 @@ export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }
   const config = tipoConfig[tipo] || tipoConfig.risco;
   const Icon = config.icon;
 
+  // Filtrar cedentes sem valor em aberto para o tipo "expansao" e "puxar"
+  const cedentesFiltrados = useMemo(() => {
+    if (tipo === 'risco') return cedentes;
+    return cedentes.filter(c => (c.valor_em_aberto || 0) > 0);
+  }, [cedentes, tipo]);
+
   if (loading) {
     return (
       <Card className="bg-white border-slate-200">
@@ -41,12 +47,6 @@ export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }
       </Card>
     );
   }
-
-  // Filtrar cedentes sem valor em aberto para o tipo "expansao" e "puxar"
-  const cedentesFiltrados = useMemo(() => {
-    if (tipo === 'risco') return cedentes;
-    return cedentes.filter(c => (c.valor_em_aberto || 0) > 0);
-  }, [cedentes, tipo]);
 
   return (
     <Card className="bg-white border-slate-200">
