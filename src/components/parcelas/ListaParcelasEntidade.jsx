@@ -82,14 +82,17 @@ export default function ListaParcelasEntidade({ tipo, entidadeId, entidadeNome }
       }
       
       if (titulo.cedente_id) {
-        console.log('🔄 Recalculando health do cedente...');
-        await recalcularMetricasCedente(titulo.cedente_id);
-        
-        console.log('🔍 Verificando bloqueio automático...');
-        // Verificar se deve desbloquear o cedente
+        console.log('🔍 Verificando bloqueio automático PRIMEIRO...');
+        // CRÍTICO: Desbloquear ANTES de recalcular health
         const todosTitulos = titulos.filter(t => t.cedente_id === titulo.cedente_id);
         const resultado = await verificarBloqueioAutomatico(titulo.cedente_id, todosTitulos);
         console.log('Resultado da verificação:', resultado);
+        
+        // Agora recalcular health (já com cedente desbloqueado se for o caso)
+        if (!resultado?.desbloqueado) {
+          console.log('🔄 Recalculando health do cedente...');
+          await recalcularMetricasCedente(titulo.cedente_id);
+        }
       }
       
       console.log('✅ Processo concluído!');
