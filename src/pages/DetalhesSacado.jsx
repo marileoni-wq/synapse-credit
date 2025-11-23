@@ -13,8 +13,6 @@ import {
   CheckCircle,
   Edit,
   Trash2,
-  ChevronDown,
-  ChevronUp,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -72,7 +70,6 @@ export default function DetalhesSacado() {
   const [health, setHealth] = React.useState("Atenção");
   const [editandoSacado, setEditandoSacado] = useState(false);
   const [mostrarConfirmacaoExcluir, setMostrarConfirmacaoExcluir] = useState(false);
-  const [mostrarDadosBasicos, setMostrarDadosBasicos] = useState(false);
 
   const { data: sacadoRaw, isLoading } = useQuery({
     queryKey: ["sacado", sacadoId],
@@ -241,8 +238,31 @@ export default function DetalhesSacado() {
           }
         />
 
-        {/* KPIs Principais - Topo */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+        {/* Indicador de Completude */}
+        <IndicadorCompletude entidade={sacado} tipo="Sacado" />
+
+        {/* Botões de Ação Contextuais */}
+        <BotoesAcaoContextuais entidade={sacado} tipo="Sacado" />
+
+        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+          <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-purple-50 to-transparent">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <Users className="w-5 h-5 text-purple-600" />
+                Dados Básicos
+              </CardTitle>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEditandoSacado(true)}
+                className="hover:bg-purple-50 border-purple-200"
+              >
+                <Edit className="w-4 h-4 mr-2" />
+                Editar
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-6 space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
               <div>
                 <p className="text-sm text-slate-600 mb-1">CNPJ/CPF</p>
@@ -322,6 +342,10 @@ export default function DetalhesSacado() {
                 </div>
               </div>
             )}
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white overflow-hidden relative">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
             <CardContent className="p-6 relative z-10">
@@ -405,7 +429,6 @@ export default function DetalhesSacado() {
           </Card>
         </div>
 
-        {/* Análise de Interações */}
         <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
           <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-purple-50 to-transparent">
             <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-3">
@@ -476,7 +499,14 @@ export default function DetalhesSacado() {
           </CardContent>
         </Card>
 
-        {/* Títulos em Aberto */}
+        <CardDadosSerasa tipoEntidade="Sacado" entidadeId={sacadoId} />
+
+        <GerenciadorArquivos 
+          tipoEntidade="Sacado" 
+          entidadeId={sacadoId} 
+          entidadeNome={sacado.nome}
+        />
+
         <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
           <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
             <div className="flex items-center justify-between">
@@ -563,11 +593,20 @@ export default function DetalhesSacado() {
           </CardContent>
         </Card>
 
-        {/* Parcelas - Com Saldo e Pagar */}
-        <ListaParcelasEntidade tipo="Sacado" entidadeId={sacadoId} entidadeNome={sacado.nome} />
+        <div className="grid md:grid-cols-2 gap-6">
+          <TarefasCard 
+            tipoEntidade="Sacado" 
+            entidadeId={sacadoId} 
+            entidadeNome={sacado.nome} 
+          />
+          <NotasTimeline 
+            tipoEntidade="Sacado" 
+            entidadeId={sacadoId} 
+            entidadeNome={sacado.nome} 
+          />
+        </div>
 
-        {/* Métricas de Relacionamento e Comportamento */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+        <div className="grid md:grid-cols-2 gap-6">
           <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
             <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
               <CardTitle className="text-lg font-bold text-slate-900">
@@ -640,152 +679,11 @@ export default function DetalhesSacado() {
           </Card>
         </div>
 
-        {/* Tarefas e Notas */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-          <TarefasCard 
-            tipoEntidade="Sacado" 
-            entidadeId={sacadoId} 
-            entidadeNome={sacado.nome} 
-          />
-          <NotasTimeline 
-            tipoEntidade="Sacado" 
-            entidadeId={sacadoId} 
-            entidadeNome={sacado.nome} 
-          />
-        </div>
+        {/* Parcelas */}
+        <ListaParcelasEntidade tipo="Sacado" entidadeId={sacadoId} entidadeNome={sacado.nome} />
 
-        {/* Feed de Atividades */}
+        {/* Feed de Atividades com Filtros */}
         <FeedAtividadesFiltrado entidadeId={sacadoId} tipoEntidade="Sacado" />
-
-        {/* Botões de Ação Contextuais */}
-        <BotoesAcaoContextuais entidade={sacado} tipo="Sacado" />
-
-        {/* Dados Básicos - Colapsável */}
-        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
-          <CardHeader 
-            className="border-b border-slate-100 bg-gradient-to-r from-purple-50 to-transparent cursor-pointer hover:bg-purple-100/50 transition-colors"
-            onClick={() => setMostrarDadosBasicos(!mostrarDadosBasicos)}
-          >
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg md:text-xl font-bold text-slate-900 flex items-center gap-2">
-                <Users className="w-5 h-5 text-purple-600" />
-                Dados Básicos e Cadastrais
-              </CardTitle>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEditandoSacado(true);
-                  }}
-                  className="hover:bg-purple-50 border-purple-200"
-                >
-                  <Edit className="w-4 h-4 mr-2" />
-                  <span className="hidden sm:inline">Editar</span>
-                </Button>
-                {mostrarDadosBasicos ? (
-                  <ChevronUp className="w-5 h-5 text-slate-600" />
-                ) : (
-                  <ChevronDown className="w-5 h-5 text-slate-600" />
-                )}
-              </div>
-            </div>
-          </CardHeader>
-          {mostrarDadosBasicos && (
-            <CardContent className="pt-6 space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-                <div>
-                  <p className="text-sm text-slate-600 mb-1">CNPJ/CPF</p>
-                  <p className="font-semibold text-slate-900">{sacado.documento || '-'}</p>
-                </div>
-                {sacado.razao_social && (
-                  <div>
-                    <p className="text-sm text-slate-600 mb-1">Razão Social</p>
-                    <p className="font-semibold text-slate-900">{sacado.razao_social}</p>
-                  </div>
-                )}
-                {sacado.email_contato && (
-                  <div>
-                    <p className="text-sm text-slate-600 mb-1">E-mail</p>
-                    <p className="font-semibold text-slate-900 break-all">{sacado.email_contato}</p>
-                  </div>
-                )}
-                {sacado.telefone_contato && (
-                  <div>
-                    <p className="text-sm text-slate-600 mb-1">Telefone</p>
-                    <p className="font-semibold text-slate-900">{sacado.telefone_contato}</p>
-                  </div>
-                )}
-                {sacado.telefone_contato_2 && (
-                  <div>
-                    <p className="text-sm text-slate-600 mb-1">Telefone 2</p>
-                    <p className="font-semibold text-slate-900">{sacado.telefone_contato_2}</p>
-                  </div>
-                )}
-                <Link to={`${createPageUrl("DetalhesCedente")}?id=${sacado.cedente_id}`} className="sm:col-span-2">
-                  <div className="bg-blue-50 rounded-lg p-3 hover:bg-blue-100 transition-colors cursor-pointer">
-                    <p className="text-sm text-blue-600 mb-1 font-medium">Cedente Vinculado</p>
-                    <p className="font-bold text-blue-900 flex items-center gap-2">
-                      <Building2 className="w-4 h-4" />
-                      {sacado.cedente_nome}
-                    </p>
-                  </div>
-                </Link>
-              </div>
-
-              {(sacado.endereco_logradouro || sacado.endereco_cidade) && (
-                <div className="border-t border-slate-100 pt-6">
-                  <p className="text-sm text-slate-600 mb-3 font-semibold">Endereço</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                    {sacado.endereco_logradouro && (
-                      <div className="sm:col-span-2">
-                        <p className="text-sm text-slate-600 mb-1">Logradouro</p>
-                        <p className="font-semibold text-slate-900">
-                          {sacado.endereco_logradouro}{sacado.endereco_numero ? `, ${sacado.endereco_numero}` : ''}
-                        </p>
-                      </div>
-                    )}
-                    {sacado.endereco_complemento && (
-                      <div>
-                        <p className="text-sm text-slate-600 mb-1">Complemento</p>
-                        <p className="font-semibold text-slate-900">{sacado.endereco_complemento}</p>
-                      </div>
-                    )}
-                    {sacado.endereco_bairro && (
-                      <div>
-                        <p className="text-sm text-slate-600 mb-1">Bairro</p>
-                        <p className="font-semibold text-slate-900">{sacado.endereco_bairro}</p>
-                      </div>
-                    )}
-                    {sacado.endereco_cidade && (
-                      <div>
-                        <p className="text-sm text-slate-600 mb-1">Cidade</p>
-                        <p className="font-semibold text-slate-900">{sacado.endereco_cidade}/{sacado.endereco_uf}</p>
-                      </div>
-                    )}
-                    {sacado.endereco_cep && (
-                      <div>
-                        <p className="text-sm text-slate-600 mb-1">CEP</p>
-                        <p className="font-semibold text-slate-900">{sacado.endereco_cep}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          )}
-        </Card>
-
-        {/* Dados Serasa - Final da página */}
-        <CardDadosSerasa tipoEntidade="Sacado" entidadeId={sacadoId} />
-
-        {/* Arquivos e Documentos - Final da página */}
-        <GerenciadorArquivos 
-          tipoEntidade="Sacado" 
-          entidadeId={sacadoId} 
-          entidadeNome={sacado.nome}
-        />
       </div>
 
       {/* Modal de Edição */}

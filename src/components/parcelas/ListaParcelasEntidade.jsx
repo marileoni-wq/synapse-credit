@@ -17,7 +17,6 @@ import { ptBR } from "date-fns/locale";
  */
 export default function ListaParcelasEntidade({ tipo, entidadeId, entidadeNome }) {
   const queryClient = useQueryClient();
-  const [parcelaPagando, setParcelaPagando] = useState(null);
   const [processando, setProcessando] = useState(false);
 
   const { data: titulos = [] } = useQuery({
