@@ -81,13 +81,8 @@ export function calcularHealthSacado(sacado, interacoes = [], titulosSacado = []
   let pontosCritico = 0;
   let pontosAtencao = 0;
 
-  // REGRA ABSOLUTA #2: Mais de 2 interações críticas = Sacado Crítico
+  // ANÁLISE DE SCORING: Não há mais regra absoluta de interações críticas
   const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
-  const totalInteracoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
-  
-  if (totalInteracoesCriticas > 2) {
-    return 'Crítico';
-  }
 
   // 1. ÍNDICE DE ATRITO DO SACADO
   const atrito = sacado.indice_atrito || 0;
@@ -247,7 +242,7 @@ export function calcularHealthCedente(cedente, sacados = [], titulosCedente = []
   // ============================================================
   // REGRA #3: MÚLTIPLOS SACADOS CRÍTICOS = CEDENTE CRÍTICO
   // ============================================================
-  if (qtdSacadosCriticos >= 3) {
+  if (qtdSacadosCriticos >= 4) {
     console.log('🚨 CEDENTE CRÍTICO - Múltiplos sacados críticos (', qtdSacadosCriticos, ')');
     console.log('   Motivação: Problema generalizado na carteira');
     console.log('');
@@ -255,9 +250,9 @@ export function calcularHealthCedente(cedente, sacados = [], titulosCedente = []
   }
   
   // ============================================================
-  // REGRA #4: VALOR EM ATRASO > 30% DO LIMITE = CEDENTE CRÍTICO
+  // REGRA #4: VALOR EM ATRASO > 40% DO LIMITE = CEDENTE CRÍTICO
   // ============================================================
-  if (percAtrasoSobreLimite > 30) {
+  if (percAtrasoSobreLimite > 40) {
     console.log('🚨 CEDENTE CRÍTICO - Valor em atraso significativo (', percAtrasoSobreLimite.toFixed(1), '% do limite)');
     console.log('   Motivação: Concentração de risco financeiro');
     console.log('');
@@ -265,19 +260,29 @@ export function calcularHealthCedente(cedente, sacados = [], titulosCedente = []
   }
   
   // ============================================================
-  // REGRA #5: 1 OU 2 SACADOS CRÍTICOS = CEDENTE EM ATENÇÃO
+  // REGRA #5: MÚLTIPLOS SACADOS CRÍTICOS (3+) OU VALOR 25-40% = CEDENTE EM ATENÇÃO
   // ============================================================
-  if (qtdSacadosCriticos > 0 && qtdSacadosCriticos <= 2) {
-    console.log('⚠️ CEDENTE EM ATENÇÃO - Sacados em alerta (', qtdSacadosCriticos, ')');
-    console.log('   Motivação: Problema localizado, não generalizado');
+  if (qtdSacadosCriticos === 3 || (percAtrasoSobreLimite > 25 && percAtrasoSobreLimite <= 40)) {
+    console.log('⚠️ CEDENTE EM ATENÇÃO - Sacados em alerta (', qtdSacadosCriticos, ') ou valor elevado (', percAtrasoSobreLimite.toFixed(1), '%)');
+    console.log('   Motivação: Situação intermediária de risco');
     console.log('');
     return 'Atenção';
   }
   
   // ============================================================
-  // REGRA #6: VALOR EM ATRASO ENTRE 15-30% = ATENÇÃO
+  // REGRA #6: 1 OU 2 SACADOS CRÍTICOS SEM VALOR ALTO = SAUDÁVEL (problema localizado)
   // ============================================================
-  if (percAtrasoSobreLimite > 15 && percAtrasoSobreLimite <= 30) {
+  if (qtdSacadosCriticos > 0 && qtdSacadosCriticos <= 2 && percAtrasoSobreLimite <= 25) {
+    console.log('✅ CEDENTE SAUDÁVEL - Problemas localizados (', qtdSacadosCriticos, ' sacado(s), ', percAtrasoSobreLimite.toFixed(1), '% do limite)');
+    console.log('   Motivação: Risco isolado, não sistêmico');
+    console.log('');
+    return 'Saudável';
+  }
+  
+  // ============================================================
+  // REGRA #7: VALOR EM ATRASO ENTRE 15-25% = ATENÇÃO
+  // ============================================================
+  if (percAtrasoSobreLimite > 15 && percAtrasoSobreLimite <= 25) {
     console.log('⚠️ CEDENTE EM ATENÇÃO - Valor em atraso moderado (', percAtrasoSobreLimite.toFixed(1), '% do limite)');
     console.log('');
     return 'Atenção';
