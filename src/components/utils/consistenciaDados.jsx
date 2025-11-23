@@ -248,18 +248,29 @@ export const recalcularMetricasCedente = async (cedenteId) => {
   
   const health = await calcularHealthCedente(cedenteAtualizado, sacados, titulos, parcelas);
 
+  // Verificar parcelas vencidas do cedente
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const parcelasVencidas = parcelas.filter(p => {
+    const dataVenc = new Date(p.data_vencimento);
+    dataVenc.setHours(0, 0, 0, 0);
+    return p.status !== 'Paga' && p.status !== 'Cancelada' && dataVenc < hoje;
+  });
+
   console.log('🔍 DEBUG CEDENTE:', {
     cedenteId,
     cedenteNome: cedente.nome,
     health,
     criticos,
     total,
-    titulosEmAtraso: titulos.filter(t => t.status === 'Em Atraso').length
+    titulosEmAtraso: titulos.filter(t => t.status === 'Em Atraso').length,
+    parcelasVencidas: parcelasVencidas.length
   });
 
-  // CRÍTICO: Verificar bloqueio automático se cedente ficou crítico
-  if (health === 'Crítico') {
-    console.log('🚨 Cedente crítico - verificando necessidade de bloqueio...');
+  // CRÍTICO: Verificar bloqueio automático se cedente ficou crítico E tem títulos/parcelas atrasadas
+  const titulosEmAtraso = titulos.filter(t => t.status === 'Em Atraso').length;
+  if (health === 'Crítico' && (titulosEmAtraso > 0 || parcelasVencidas.length > 0)) {
+    console.log('🚨 Cedente crítico com atrasos - verificando bloqueio...');
     await verificarBloqueioAutomatico(cedenteId, titulos);
   }
 
