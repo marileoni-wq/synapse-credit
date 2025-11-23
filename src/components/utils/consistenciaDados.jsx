@@ -292,21 +292,26 @@ export const recalcularMetricasCedente = async (cedenteId) => {
 export const excluirTituloComConsistencia = async (titulo, cedentes, sacados, titulos) => {
   const valorEmAberto = ['Aberto', 'Em Atraso'].includes(titulo.status) ? (titulo.valor_nominal || 0) : 0;
   
-  // 1. Excluir o título
+  // 1. Excluir parcelas do título PRIMEIRO
+  const todasParcelas = await base44.entities.Parcela.list();
+  const parcelasTitulo = todasParcelas.filter(p => p.titulo_id === titulo.id);
+  await Promise.all(parcelasTitulo.map(p => base44.entities.Parcela.delete(p.id)));
+  
+  // 2. Excluir o título
   await base44.entities.Titulo.delete(titulo.id);
 
-  // 2. Recalcular métricas do sacado
+  // 3. Recalcular métricas do sacado
   if (titulo.sacado_id) {
     await recalcularMetricasSacado(titulo.sacado_id);
   }
 
-  // 3. Verificar bloqueio automático se título está em atraso
+  // 4. Verificar bloqueio automático se título está em atraso
   if (titulo.status === 'Em Atraso' && titulo.cedente_id) {
     const todosTitulos = titulos.filter(t => t.cedente_id === titulo.cedente_id);
     await verificarBloqueioAutomatico(titulo.cedente_id, todosTitulos);
   }
 
-  // 4. Recalcular métricas do cedente (agora vai buscar títulos automaticamente)
+  // 5. Recalcular métricas do cedente (agora vai buscar títulos automaticamente)
   if (titulo.cedente_id) {
     await recalcularMetricasCedente(titulo.cedente_id);
   }

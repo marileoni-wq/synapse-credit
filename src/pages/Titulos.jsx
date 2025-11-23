@@ -147,14 +147,17 @@ export default function Titulos() {
 
   const parcelasAtrasadas = React.useMemo(() => {
     const hoje = new Date();
+    const titulosIds = new Set(titulos.map(t => t.id));
     return parcelas.filter(p => {
+      // Excluir parcelas órfãs (sem título vinculado)
+      if (!titulosIds.has(p.titulo_id)) return false;
       if (p.status !== 'Em Atraso') return false;
       if (!p.data_vencimento) return false;
       const vencimento = new Date(p.data_vencimento);
       const diasAtraso = Math.floor((hoje - vencimento) / (1000 * 60 * 60 * 24));
       return diasAtraso >= 2;
     });
-  }, [parcelas]);
+  }, [parcelas, titulos]);
 
   const valorParcelasAtrasadas = React.useMemo(() => {
     return parcelasAtrasadas.reduce((sum, p) => sum + (p.valor || 0), 0);
