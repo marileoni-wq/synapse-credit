@@ -35,7 +35,7 @@ import IndicadorCompletude from "../components/detalhes/IndicadorCompletude";
 import BotoesAcaoContextuais from "../components/detalhes/BotoesAcaoContextuais";
 import FeedAtividadesFiltrado from "../components/detalhes/FeedAtividadesFiltrado";
 import ListaParcelasEntidade from "../components/parcelas/ListaParcelasEntidade";
-import { excluirSacadoComConsistencia, recalcularMetricasSacado } from "@/components/utils/consistenciaDados";
+import { excluirSacadoComConsistencia, recalcularMetricasSacado, recalcularMetricasCedente } from "@/components/utils/consistenciaDados";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -117,6 +117,39 @@ export default function DetalhesSacado() {
     onError: (error) => {
       toast.error(error.message || 'Erro ao excluir sacado');
     },
+  });
+
+  const marcarParcelaComoPagaMutation = useMutation({
+    mutationFn: async (parcela) => {
+      const hoje = new Date();
+      const ano = hoje.getFullYear();
+      const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+      const dia = String(hoje.getDate()).padStart(2, '0');
+      const dataHoje = `${ano}-${mes}-${dia}`;
+      
+      await base44.entities.Parcela.update(parcela.id, { 
+        status: 'Paga',
+        data_pagamento: dataHoje
+      });
+      
+      // Recalcular health do sacado
+      await recalcularMetricasSacado(sacadoId);
+      
+      // Recalcular health do cedente
+      if (sacado.cedente_id) {
+        await recalcularMetricasCedente(sacado.cedente_id);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['parcelas'] });
+      queryClient.invalidateQueries({ queryKey: ['sacado', sacadoId] });
+      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
+      toast.success('Parcela paga! Health recalculado.');
+      setTimeout(() => window.location.reload(), 1000);
+    },
+    onError: (error) => {
+      toast.error('Erro ao marcar parcela: ' + error.message);
+    }
   });
 
   const handleSincronizarHealth = async () => {
@@ -676,7 +709,6 @@ export default function DetalhesSacado() {
                     return (
                       <Card key={parcela.id} className={`p-4 ${estaVencida ? 'bg-red-50 border-red-200' : 'bg-slate-50 border-slate-200'} hover:shadow-md transition-all`}>
                         <div className="flex items-center gap-4">
-                          <input type="checkbox" className="w-5 h-5 rounded border-slate-300 text-purple-600 focus:ring-purple-500" />
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-2">
                               <p className="font-bold text-slate-900">{titulo?.numero_titulo} - Parcela {parcela.numero_parcela}</p>
@@ -697,8 +729,12 @@ export default function DetalhesSacado() {
                               </div>
                             </div>
                           </div>
-                          <Button className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                            Marcar Paga
+                          <Button 
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                            onClick={() => marcarParcelaComoPagaMutation.mutate(parcela)}
+                            disabled={marcarParcelaComoPagaMutation.isPending}
+                          >
+                            {marcarParcelaComoPagaMutation.isPending ? 'Processando...' : 'Marcar Paga'}
                           </Button>
                         </div>
                       </Card>
