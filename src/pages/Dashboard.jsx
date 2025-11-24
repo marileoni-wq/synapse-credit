@@ -20,36 +20,48 @@ export default function Dashboard() {
     queryKey: ["cedentes"],
     queryFn: () => base44.entities.Cedente.list(),
     staleTime: 10000,
+    retry: false,
+    onError: () => [],
   });
 
   const { data: sacados = [], refetch: refetchSacados } = useQuery({
     queryKey: ["sacados"],
     queryFn: () => base44.entities.Sacado.list(),
     staleTime: 10000,
+    retry: false,
+    onError: () => [],
   });
 
   const { data: alertas = [], refetch: refetchAlertas } = useQuery({
     queryKey: ["alertas"],
     queryFn: () => base44.entities.Alerta.filter({ status: "Novo" }),
     staleTime: 10000,
+    retry: false,
+    onError: () => [],
   });
 
   const { data: interacoes = [], refetch: refetchInteracoes } = useQuery({
     queryKey: ["interacoes"],
     queryFn: () => base44.entities.Interacao.list("-created_date"),
     staleTime: 10000,
+    retry: false,
+    onError: () => [],
   });
 
   const { data: titulos = [], refetch: refetchTitulos } = useQuery({
     queryKey: ["titulos"],
     queryFn: () => base44.entities.Titulo.list("-data_vencimento"),
     staleTime: 10000,
+    retry: false,
+    onError: () => [],
   });
 
   const { data: parcelas = [], refetch: refetchParcelas } = useQuery({
     queryKey: ["parcelas"],
     queryFn: () => base44.entities.Parcela.list(),
     staleTime: 10000,
+    retry: false,
+    onError: () => [],
   });
 
   const metricasCedentes = React.useMemo(
