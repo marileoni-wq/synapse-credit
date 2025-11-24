@@ -66,10 +66,18 @@ export default function Cadastro() {
         is_admin: false
       });
 
-      toast.success('Cadastro realizado com sucesso!');
-      window.location.href = createPageUrl('Dashboard');
+      toast.success('Cadastro realizado! Redirecionando...');
+
+      setTimeout(() => {
+        window.location.href = createPageUrl('Dashboard');
+      }, 1500);
     } catch (error) {
-      setErro(error.message || 'Erro ao criar conta. Tente novamente.');
+      console.error('Erro no cadastro:', error);
+      if (error.message?.includes('already exists')) {
+        setErro('Este e-mail já está cadastrado. Use "Fazer Login" abaixo.');
+      } else {
+        setErro(error.message || 'Erro ao criar conta. Tente novamente.');
+      }
       setLoading(false);
     }
   };

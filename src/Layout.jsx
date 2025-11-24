@@ -198,17 +198,30 @@ export default function Layout({ children, currentPageName }) {
   }, [location.pathname]);
 
   React.useEffect(() => {
-    base44.auth.me()
-      .then(userData => {
+    const checkAuth = async () => {
+      try {
+        const isAuth = await base44.auth.isAuthenticated();
+        if (!isAuth) {
+          setLoading(false);
+          if (!paginasPublicas.includes(currentPageName)) {
+            navigate(createPageUrl('Cadastro'));
+          }
+          return;
+        }
+        
+        const userData = await base44.auth.me();
         setUser(userData);
         setLoading(false);
-      })
-      .catch(() => {
+      } catch (error) {
+        console.error('Auth error:', error);
         setLoading(false);
-        if (currentPageName !== 'Cadastro' && currentPageName !== 'RecuperarSenha') {
+        if (!paginasPublicas.includes(currentPageName)) {
           navigate(createPageUrl('Cadastro'));
         }
-      });
+      }
+    };
+    
+    checkAuth();
   }, [currentPageName, navigate]);
 
   const paginasPublicas = ['Cadastro', 'RecuperarSenha', 'LandingPage', 'AguardandoAprovacao'];
