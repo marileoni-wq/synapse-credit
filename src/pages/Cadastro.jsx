@@ -66,11 +66,11 @@ export default function Cadastro() {
         is_admin: false
       });
 
-      setSucesso(true);
+      await base44.auth.login({ email, password: senha });
       toast.success('Cadastro realizado com sucesso!');
+      navigate(createPageUrl('Dashboard'));
     } catch (error) {
       setErro(error.message || 'Erro ao criar conta. Tente novamente.');
-    } finally {
       setLoading(false);
     }
   };
