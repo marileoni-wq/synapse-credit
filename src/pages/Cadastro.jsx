@@ -66,7 +66,6 @@ export default function Cadastro() {
         is_admin: false
       });
 
-      await base44.auth.login({ email, password: senha });
       toast.success('Cadastro realizado com sucesso!');
       navigate(createPageUrl('Dashboard'));
     } catch (error) {
