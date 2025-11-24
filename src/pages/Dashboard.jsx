@@ -14,6 +14,7 @@ import DistribuicaoHealth from "../components/dashboard/DistribuicaoHealth";
 import TitulosVencer from "../components/dashboard/TitulosVencer";
 import AnalisePreditiva from "../components/dashboard/AnalisePreditiva";
 import InsightsPreditivosIA from "../components/ia/InsightsPreditivosIA";
+import TrialGuard from "../components/auth/TrialGuard";
 
 export default function Dashboard() {
   const { data: cedentes = [], isLoading: loadingCedentes, refetch: refetchCedentes } = useQuery({
@@ -360,6 +361,7 @@ export default function Dashboard() {
   }, [metricasCedentes, metricasSacados, metricasTitulos, valorTotalAberto, cedentesRisco, cedentesExpansao, cedentes]);
 
   return (
+    <TrialGuard>
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-cyan-50/20 to-slate-50">
       <div className="p-6 md:p-8">
         <div className="max-w-7xl mx-auto space-y-8">
@@ -497,5 +499,6 @@ export default function Dashboard() {
         </div>
       </div>
     </div>
+    </TrialGuard>
   );
 }

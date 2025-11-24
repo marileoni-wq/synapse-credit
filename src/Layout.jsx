@@ -22,6 +22,8 @@ import {
   Upload,
   Target
 } from "lucide-react";
+import TrialBanner from "@/components/auth/TrialBanner";
+import { useTrialAccess } from "@/components/auth/TrialGuard";
 import {
   Sidebar,
   SidebarContent,
@@ -177,11 +179,7 @@ const acoesRapidas = [
 export default function Layout({ children, currentPageName }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [user, setUser] = React.useState({ 
-    email: 'visitante@synapse.com', 
-    full_name: 'Visitante',
-    is_admin: false 
-  });
+  const { user, checkAccess, isAdmin } = useTrialAccess();
 
   const moduloAtivo = React.useMemo(() => {
     const path = location.pathname;
@@ -274,7 +272,7 @@ export default function Layout({ children, currentPageName }) {
               </SidebarGroupContent>
             </SidebarGroup>
 
-            {user?.is_admin && (
+            {isAdmin && (
               <SidebarGroup>
                 <SidebarGroupLabel className="text-xs font-medium text-slate-500 uppercase tracking-wider px-3 py-2 mb-1">
                   Administração
@@ -326,10 +324,10 @@ export default function Layout({ children, currentPageName }) {
                 <Badge className={`${setorColors[user.setor]} text-xs px-2 py-0.5`}>
                   {user.setor}
                 </Badge>
-                {user.is_admin && (
+                {isAdmin && (
                   <Badge variant="outline" className="border-cyan-300 text-cyan-700 text-xs px-2 py-0.5">
                     <Shield className="w-3 h-3 mr-1" />
-                    Admin
+                    Admin Synapse
                   </Badge>
                 )}
               </div>
@@ -351,6 +349,9 @@ export default function Layout({ children, currentPageName }) {
                   </header>
 
                   <div className="flex-1 overflow-auto bg-slate-50">
+                    <div className="p-4 md:p-6">
+                      <TrialBanner />
+                    </div>
                     {children}
                   </div>
                 </main>
