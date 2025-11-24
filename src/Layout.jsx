@@ -204,7 +204,7 @@ export default function Layout({ children, currentPageName }) {
         if (!isAuth) {
           setLoading(false);
           if (!paginasPublicas.includes(currentPageName)) {
-            navigate(createPageUrl('Cadastro'));
+            base44.auth.redirectToLogin(window.location.href);
           }
           return;
         }
@@ -216,7 +216,7 @@ export default function Layout({ children, currentPageName }) {
         console.error('Auth error:', error);
         setLoading(false);
         if (!paginasPublicas.includes(currentPageName)) {
-          navigate(createPageUrl('Cadastro'));
+          base44.auth.redirectToLogin(window.location.href);
         }
       }
     };
@@ -224,7 +224,7 @@ export default function Layout({ children, currentPageName }) {
     checkAuth();
   }, [currentPageName, navigate]);
 
-  const paginasPublicas = ['Cadastro', 'RecuperarSenha', 'LandingPage', 'AguardandoAprovacao'];
+  const paginasPublicas = ['LandingPage'];
   
   if (loading) {
     return (
