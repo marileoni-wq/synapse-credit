@@ -177,8 +177,11 @@ const acoesRapidas = [
 export default function Layout({ children, currentPageName }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [user, setUser] = React.useState(null);
-  const [loading, setLoading] = React.useState(true);
+  const [user, setUser] = React.useState({ 
+    email: 'visitante@synapse.com', 
+    full_name: 'Visitante',
+    is_admin: false 
+  });
 
   const moduloAtivo = React.useMemo(() => {
     const path = location.pathname;
@@ -196,63 +199,6 @@ export default function Layout({ children, currentPageName }) {
     }
     return null;
   }, [location.pathname]);
-
-  React.useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const isAuth = await base44.auth.isAuthenticated();
-        if (!isAuth) {
-          console.log('Usuário não autenticado, redirecionando para login...');
-          setLoading(false);
-          base44.auth.redirectToLogin(window.location.href);
-          return;
-        }
-        
-        // Tentar obter dados do usuário - se falhar, ainda permitir acesso
-        try {
-          const userData = await base44.auth.me();
-          console.log('Usuário autenticado:', userData);
-          setUser(userData);
-        } catch (meError) {
-          console.warn('Erro ao buscar dados do usuário, mas permitindo acesso:', meError);
-          // Criar usuário mínimo para permitir acesso
-          setUser({ 
-            email: 'usuario@synapse.com', 
-            full_name: 'Usuário',
-            is_admin: false 
-          });
-        }
-        setLoading(false);
-      } catch (error) {
-        console.error('Erro na autenticação:', error);
-        setLoading(false);
-        base44.auth.redirectToLogin(window.location.href);
-      }
-    };
-    
-    checkAuth();
-  }, [currentPageName, navigate]);
-
-  // App totalmente aberto - não há páginas restritas
-  const paginasPublicas = [];
-  
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 bg-gradient-to-br from-cyan-500 to-blue-700 rounded-2xl flex items-center justify-center shadow-xl mx-auto mb-4">
-            <SynapseIcon />
-          </div>
-          <p className="text-slate-300">Carregando...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Sempre renderizar o conteúdo se tiver usuário ou se estiver carregando
-  if (!user && !loading) {
-    return null;
-  }
 
   return (
     <SidebarProvider>
