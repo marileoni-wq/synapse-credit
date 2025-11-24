@@ -302,11 +302,14 @@ export default function AdministracaoUsuarios() {
         </Card>
 
         {/* Informações */}
-        <Card className="border-blue-200 bg-blue-50">
+        <Card className="border-green-200 bg-green-50">
           <CardContent className="p-5">
-            <h3 className="font-semibold text-blue-900 mb-2">Domínio Permitido (MVP)</h3>
-            <p className="text-sm text-blue-800">
-              Apenas e-mails com domínio <strong>@primesecuritizadora.com.br</strong> podem se cadastrar na plataforma.
+            <h3 className="font-semibold text-green-900 mb-2 flex items-center gap-2">
+              <Shield className="w-5 h-5" />
+              Política de Acesso
+            </h3>
+            <p className="text-sm text-green-800">
+              Todos os domínios de e-mail são aceitos. Novos usuários podem se cadastrar livremente e acessar a plataforma após autenticação.
             </p>
           </CardContent>
         </Card>
