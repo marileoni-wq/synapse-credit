@@ -77,7 +77,7 @@ export default function Cadastro() {
   };
 
   const handleJaTemConta = () => {
-    navigate(createPageUrl('Login'));
+    base44.auth.redirectToLogin();
   };
 
   if (sucesso) {
