@@ -63,7 +63,6 @@ export default function Cadastro() {
         password: senha,
         full_name: nome,
         setor,
-        status_aprovacao: 'Ativo',
         is_admin: false
       });
 
