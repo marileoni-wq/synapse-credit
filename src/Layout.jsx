@@ -211,7 +211,7 @@ export default function Layout({ children, currentPageName }) {
       });
   }, [currentPageName, navigate]);
 
-  const paginasPublicas = ['Cadastro', 'RecuperarSenha', 'LandingPage', 'AguardandoAprovacao'];
+  const paginasPublicas = ['Cadastro', 'RecuperarSenha', 'LandingPage', 'AguardandoAprovacao', 'Login'];
   
   if (loading) {
     return (
