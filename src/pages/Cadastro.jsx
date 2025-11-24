@@ -67,7 +67,7 @@ export default function Cadastro() {
       });
 
       toast.success('Cadastro realizado com sucesso!');
-      navigate(createPageUrl('Dashboard'));
+      window.location.href = createPageUrl('Dashboard');
     } catch (error) {
       setErro(error.message || 'Erro ao criar conta. Tente novamente.');
       setLoading(false);
