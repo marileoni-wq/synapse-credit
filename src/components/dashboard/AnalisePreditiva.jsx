@@ -104,14 +104,15 @@ export default function AnalisePreditiva({ cedentes, sacados, interacoes, titulo
     };
   }), [cedentes, sacados, interacoes, titulos]);
 
-  // Top 5 em risco
+  // Top 5 em risco - só mostra cedentes com score de risco > 0 e que existem
   const top5Risco = React.useMemo(() => cedentesComRisco
+    .filter(c => c.id && c.nome && parseInt(c.scoreRisco) > 0)
     .sort((a, b) => b.scoreRisco - a.scoreRisco)
     .slice(0, 5), [cedentesComRisco]);
 
-  // Cedentes melhorando
+  // Cedentes melhorando - só mostra cedentes que existem
   const melhorando = React.useMemo(() => cedentesComRisco
-    .filter(c => c.tendencia === 'descendo' && c.scoreRisco < 50)
+    .filter(c => c.id && c.nome && c.tendencia === 'descendo' && parseInt(c.scoreRisco) < 50 && parseInt(c.scoreRisco) > 0)
     .slice(0, 3), [cedentesComRisco]);
 
   const handleCardClick = (e, cedente) => {
@@ -143,7 +144,11 @@ export default function AnalisePreditiva({ cedentes, sacados, interacoes, titulo
                 <h4 className="text-sm font-medium text-slate-700">Alto Risco</h4>
               </div>
               <div className="space-y-2">
-                {top5Risco.slice(0, 3).map((cedente) => (
+                {top5Risco.length === 0 ? (
+                  <div className="py-8 text-center">
+                    <p className="text-xs text-slate-400">Nenhum cedente em risco identificado</p>
+                  </div>
+                ) : top5Risco.slice(0, 3).map((cedente) => (
                   <div
                     key={cedente.id}
                     onClick={(e) => handleCardClick(e, cedente)}
