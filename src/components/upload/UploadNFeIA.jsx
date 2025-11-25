@@ -46,35 +46,48 @@ export default function UploadNFeIA({ onCancel }) {
   });
 
   const buscarOuCriarCedente = async (dados) => {
-    let cedente = cedentes.find(c => 
-      c.documento === dados.cnpj || 
-      c.nome?.toLowerCase() === dados.nome?.toLowerCase()
-    );
+    // Limpar CNPJ para busca
+    const cnpjLimpo = dados.cnpj?.replace(/\D/g, '') || '';
+    
+    let cedente = cedentes.find(c => {
+      const cDoc = c.documento?.replace(/\D/g, '') || '';
+      return cDoc === cnpjLimpo || 
+        c.nome?.toLowerCase() === dados.nome?.toLowerCase();
+    });
 
-    if (!cedente) {
+    if (!cedente && (cnpjLimpo || dados.nome)) {
       setProcessandoCNPJ(true);
       try {
-        const apiResponse = await base44.functions.invoke('buscarDadosCNPJ', { cnpj: dados.cnpj });
-        const dadosAPI = apiResponse.data;
+        // Tentar buscar dados adicionais via API de CNPJ
+        let dadosAPI = {};
+        if (cnpjLimpo && cnpjLimpo.length >= 11) {
+          try {
+            const apiResponse = await base44.functions.invoke('buscarDadosCNPJ', { cnpj: cnpjLimpo });
+            dadosAPI = apiResponse.data || {};
+          } catch (e) {
+            console.log('API CNPJ não retornou dados, usando dados da NF-e');
+          }
+        }
 
+        // Priorizar dados da NF-e, complementar com API
         cedente = await base44.entities.Cedente.create({
-          nome: dadosAPI.nome || dados.nome,
-          razao_social: dadosAPI.razao_social,
-          documento: dados.cnpj,
+          nome: dados.nome || dadosAPI.nome || 'Cedente NF-e',
+          razao_social: dados.razao_social || dadosAPI.razao_social || dados.nome,
+          documento: cnpjLimpo,
           segmento_cedente: 'Distribuidor',
-          cnae_principal: dadosAPI.cnae_principal,
-          cnae_descricao: dadosAPI.cnae_descricao,
-          atividade_principal: dadosAPI.atividade_principal,
-          endereco_logradouro: dadosAPI.endereco?.logradouro,
-          endereco_numero: dadosAPI.endereco?.numero,
-          endereco_complemento: dadosAPI.endereco?.complemento,
-          endereco_bairro: dadosAPI.endereco?.bairro,
-          endereco_cidade: dadosAPI.endereco?.cidade,
-          endereco_uf: dadosAPI.endereco?.uf,
-          endereco_cep: dadosAPI.endereco?.cep,
-          endereco_completo: dadosAPI.endereco_completo,
-          email_contato: dadosAPI.email,
-          telefone_contato: dadosAPI.telefone1,
+          cnae_principal: dadosAPI.cnae_principal || '',
+          cnae_descricao: dadosAPI.cnae_descricao || '',
+          atividade_principal: dadosAPI.atividade_principal || '',
+          endereco_logradouro: dados.logradouro || dadosAPI.endereco?.logradouro || '',
+          endereco_numero: dados.numero || dadosAPI.endereco?.numero || '',
+          endereco_complemento: dados.complemento || dadosAPI.endereco?.complemento || '',
+          endereco_bairro: dados.bairro || dadosAPI.endereco?.bairro || '',
+          endereco_cidade: dados.cidade || dadosAPI.endereco?.cidade || '',
+          endereco_uf: dados.uf || dadosAPI.endereco?.uf || '',
+          endereco_cep: dados.cep || dadosAPI.endereco?.cep || '',
+          endereco_completo: dadosAPI.endereco_completo || `${dados.logradouro || ''}, ${dados.numero || ''} - ${dados.cidade || ''}/${dados.uf || ''}`,
+          email_contato: dadosAPI.email || '',
+          telefone_contato: dadosAPI.telefone1 || '',
           limite_credito: 0,
           arquetipo_sugerido: 'Conservador Consistente',
           status_atividade: 'Ativo',
@@ -85,9 +98,10 @@ export default function UploadNFeIA({ onCancel }) {
         });
 
         await refetchCedentes();
-        toast.success(`Cedente "${cedente.nome}" criado automaticamente!`);
+        toast.success(`Cedente "${cedente.nome}" criado automaticamente da NF-e!`);
       } catch (error) {
-        toast.error('Erro ao buscar dados do cedente via CNPJ');
+        console.error('Erro ao criar cedente:', error);
+        toast.error('Erro ao criar cedente');
       } finally {
         setProcessandoCNPJ(false);
       }
@@ -97,42 +111,61 @@ export default function UploadNFeIA({ onCancel }) {
   };
 
   const buscarOuCriarSacado = async (dados, cedenteVinculado) => {
-    let sacado = sacados.find(s => 
-      s.documento === dados.cnpj || 
-      (s.nome?.toLowerCase() === dados.nome?.toLowerCase() && s.cedente_id === cedenteVinculado.id)
-    );
+    if (!cedenteVinculado) return null;
+    
+    // Limpar CNPJ/CPF para busca
+    const docLimpo = dados.cnpj?.replace(/\D/g, '') || '';
+    
+    let sacado = sacados.find(s => {
+      const sDoc = s.documento?.replace(/\D/g, '') || '';
+      return sDoc === docLimpo || 
+        (s.nome?.toLowerCase() === dados.nome?.toLowerCase() && s.cedente_id === cedenteVinculado.id);
+    });
 
-    if (!sacado) {
+    if (!sacado && (docLimpo || dados.nome)) {
       setProcessandoCNPJ(true);
       try {
-        const apiResponse = await base44.functions.invoke('buscarDadosCNPJ', { cnpj: dados.cnpj });
-        const dadosAPI = apiResponse.data;
+        // Tentar buscar dados adicionais via API de CNPJ (se for CNPJ)
+        let dadosAPI = {};
+        if (docLimpo && docLimpo.length >= 11) {
+          try {
+            const apiResponse = await base44.functions.invoke('buscarDadosCNPJ', { cnpj: docLimpo });
+            dadosAPI = apiResponse.data || {};
+          } catch (e) {
+            console.log('API CNPJ não retornou dados, usando dados da NF-e');
+          }
+        }
 
+        // Priorizar dados da NF-e, complementar com API
         sacado = await base44.entities.Sacado.create({
-          nome: dadosAPI.nome || dados.nome,
-          razao_social: dadosAPI.razao_social,
-          documento: dados.cnpj,
+          nome: dados.nome || dadosAPI.nome || 'Sacado NF-e',
+          razao_social: dados.razao_social || dadosAPI.razao_social || dados.nome,
+          documento: docLimpo,
           cedente_id: cedenteVinculado.id,
           cedente_nome: cedenteVinculado.nome,
-          cnae_principal: dadosAPI.cnae_principal,
-          atividade_principal: dadosAPI.atividade_principal,
-          endereco_logradouro: dadosAPI.endereco?.logradouro,
-          endereco_numero: dadosAPI.endereco?.numero,
-          endereco_cidade: dadosAPI.endereco?.cidade,
-          endereco_uf: dadosAPI.endereco?.uf,
-          endereco_cep: dadosAPI.endereco?.cep,
-          endereco_completo: dadosAPI.endereco_completo,
-          email_contato: dadosAPI.email,
-          telefone_contato: dadosAPI.telefone1,
+          cnae_principal: dadosAPI.cnae_principal || '',
+          atividade_principal: dadosAPI.atividade_principal || '',
+          endereco_logradouro: dados.logradouro || dadosAPI.endereco?.logradouro || '',
+          endereco_numero: dados.numero || dadosAPI.endereco?.numero || '',
+          endereco_complemento: dados.complemento || dadosAPI.endereco?.complemento || '',
+          endereco_bairro: dados.bairro || dadosAPI.endereco?.bairro || '',
+          endereco_cidade: dados.cidade || dadosAPI.endereco?.cidade || '',
+          endereco_uf: dados.uf || dadosAPI.endereco?.uf || '',
+          endereco_cep: dados.cep || dadosAPI.endereco?.cep || '',
+          endereco_completo: dadosAPI.endereco_completo || `${dados.logradouro || ''}, ${dados.numero || ''} - ${dados.cidade || ''}/${dados.uf || ''}`,
+          email_contato: dadosAPI.email || '',
+          telefone_contato: dadosAPI.telefone1 || '',
           quantidade_titulos_total: 0,
           valor_em_aberto: 0,
           health_cedente: cedenteVinculado.health_cedente,
+          health_sacado: 'Atenção',
         });
 
         await refetchSacados();
-        toast.success(`Sacado "${sacado.nome}" criado automaticamente!`);
+        toast.success(`Sacado "${sacado.nome}" criado automaticamente da NF-e!`);
       } catch (error) {
-        toast.error('Erro ao buscar dados do sacado via CNPJ');
+        console.error('Erro ao criar sacado:', error);
+        toast.error('Erro ao criar sacado');
       } finally {
         setProcessandoCNPJ(false);
       }
@@ -163,15 +196,19 @@ export default function UploadNFeIA({ onCancel }) {
           throw new Error(dadosNFe.erro);
         }
 
-        // Buscar ou criar Cedente e Sacado
+        // Buscar ou criar Cedente e Sacado com TODOS os dados da NF-e
         const cedente = await buscarOuCriarCedente({
           cnpj: dadosNFe.cedente_cnpj,
           nome: dadosNFe.cedente_nome,
+          razao_social: dadosNFe.cedente_nome,
+          ...dadosNFe.cedente_dados, // inclui logradouro, numero, bairro, cidade, uf, cep
         });
 
         const sacado = await buscarOuCriarSacado({
           cnpj: dadosNFe.sacado_cnpj,
           nome: dadosNFe.sacado_nome,
+          razao_social: dadosNFe.sacado_nome,
+          ...dadosNFe.sacado_dados, // inclui logradouro, numero, bairro, cidade, uf, cep
         }, cedente);
 
         // Atualizar documento com dados completos
