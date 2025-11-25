@@ -122,8 +122,9 @@ export default function GuiaMetricas() {
                   <p><strong>• Limite Bloqueado:</strong> Flag crítica que força status "Crítico" automaticamente. Ativada quando limite atinge 100% de utilização ou por decisão de crédito/risco.</p>
                   <p><strong>• Índice de Atrito do Cedente:</strong> Média dos índices de atrito dos sacados (0-100). Quanto maior, mais tensão no relacionamento.</p>
                   <p><strong>• % Sacados Críticos:</strong> Percentual de sacados com health "Crítico" vinculados ao cedente. Considera a regra de &gt;2 interações críticas.</p>
-                  <p><strong>• Valor em Aberto:</strong> Soma dos valores de títulos ainda não pagos (status Aberto ou Em Atraso).</p>
+                  <p><strong>• Valor em Aberto:</strong> Soma dos valores de títulos ainda não pagos (status Aberto ou Em Atraso). Inclui também parcelas em atraso.</p>
                   <p><strong>• % Limite Utilizado:</strong> Percentual do limite de crédito já comprometido com títulos em aberto.</p>
+                  <p><strong>• Parcelas em Atraso:</strong> Parcelas vencidas há mais de 2 dias são consideradas em atraso e impactam o health do sacado e cedente.</p>
                   <p><strong>• Conflitos Totais:</strong> Quantidade de interações marcadas como conflito.</p>
                   <p><strong>• Interações Totais:</strong> Todas as interações registradas (CS, Cobrança, Operacional, Crédito).</p>
                 </div>
@@ -264,23 +265,30 @@ export default function GuiaMetricas() {
                   <p><strong>• Atraso (dias):</strong> Quantidade de dias após o vencimento.</p>
                   <p><strong>• Canal de Pagamento:</strong> Meio utilizado para pagamento (Boleto, Pix, Cartão, etc.).</p>
                   <p><strong>• Flags Automáticas:</strong> dúvida de cobrança, conflito, cobrança pesada, pago em dia, pago com atraso, aberto atrasado.</p>
+                  <p><strong>• Parcelas:</strong> Títulos podem ser divididos em parcelas com datas e valores individuais. Parcelas vencidas há 2+ dias são consideradas em atraso.</p>
+                  <p><strong>• Dados da NF-e:</strong> Número, série, emitente, destinatário, valor total, itens e chave de acesso podem ser importados automaticamente via upload de PDF/XML.</p>
                 </div>
               </div>
 
               <div className="bg-green-50 border border-green-200 rounded-lg p-4 space-y-2">
                 <p className="text-sm text-green-800">
                   <strong>Títulos a Vencer (próximos 5 dias):</strong> Alertas automáticos são gerados para ações preventivas de cobrança 
-                  quando títulos estão próximos do vencimento.
+                  quando títulos estão próximos do vencimento. Inclui também parcelas próximas do vencimento.
                 </p>
                 <div className="bg-red-100 border border-red-300 rounded p-2">
                   <p className="text-sm text-red-900 font-bold">
-                    🚨 IMPACTO CRÍTICO: Títulos com status "Em Atraso" tornam sacado e cedente CRÍTICOS imediatamente, 
+                    🚨 IMPACTO CRÍTICO: Títulos ou parcelas com status "Em Atraso" tornam sacado e cedente CRÍTICOS imediatamente, 
                     bloqueando o limite do cedente de forma automática.
                   </p>
                 </div>
                 <p className="text-sm text-green-800">
                   <strong>Impacto Geral:</strong> Títulos com conflitos e flags problemáticas alimentam métricas de atrito. 
                   O sistema recalcula automaticamente valores em aberto e health ao mudar o status de um título.
+                </p>
+                <p className="text-sm text-green-800">
+                  <strong>Exibição de Datas:</strong> Datas são exibidas no formato brasileiro (DD/MM/AAAA). 
+                  Horários são mostrados apenas quando há um horário real registrado (eventos, interações), 
+                  usando o fuso horário de São Paulo.
                 </p>
               </div>
             </CardContent>
@@ -610,9 +618,9 @@ export default function GuiaMetricas() {
                   <div>
                     <h4 className="font-bold text-slate-900">Entrada de Dados</h4>
                     <p className="text-sm text-slate-700">
-                      Títulos são cadastrados (manual, PDF com IA, ou upload em massa). 
-                      Cedentes e Sacados são criados ou vinculados automaticamente. 
-                      Sistema calcula valor em aberto automaticamente.
+                      Títulos são cadastrados (manual ou PDF/XML com IA). 
+                      Cedentes e Sacados são criados ou vinculados automaticamente pela NF-e. 
+                      Sistema calcula valor em aberto automaticamente. Parcelas podem ser cadastradas junto com o título.
                     </p>
                   </div>
                 </div>
@@ -685,7 +693,8 @@ export default function GuiaMetricas() {
               Dúvidas sobre alguma métrica ou conceito? Entre em contato com o time de CS ou Produto.
             </p>
             <p className="text-sm text-blue-700 mt-2">
-              Este guia é atualizado conforme novas funcionalidades são implementadas no Synapse Credit.
+              Este guia é atualizado conforme novas funcionalidades são implementadas no Synapse Credit.<br/>
+              <strong>Versão MVP Final - Novembro 2025</strong>
             </p>
           </CardContent>
         </Card>
@@ -833,11 +842,10 @@ export default function GuiaMetricas() {
                   <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
                     <h4 className="font-bold text-purple-900 mb-2">2.3 Importação e Gestão de Títulos</h4>
                     <div className="space-y-3 text-sm text-slate-700 ml-7">
-                      <p><strong>3 formas de cadastrar:</strong></p>
+                      <p><strong>2 formas de cadastrar:</strong></p>
                       <ul className="space-y-2 pl-4">
-                        <li>1. <strong>Manual:</strong> Formulário completo com todos os campos</li>
-                        <li>2. <strong>Upload em Massa (CSV/Excel):</strong> Importe centenas de títulos de uma vez</li>
-                        <li>3. <strong>Upload de NF-e (PDF/XML):</strong> A IA extrai dados automaticamente da nota fiscal</li>
+                        <li>1. <strong>Manual:</strong> Formulário completo com todos os campos e cadastro de parcelas</li>
+                        <li>2. <strong>Upload de NF-e (PDF/XML):</strong> A IA extrai dados automaticamente da nota fiscal, incluindo cedente e sacado</li>
                       </ul>
                       <p><strong>Status automático:</strong> O sistema calcula automaticamente se o título está "Aberto", "Em Atraso", "Pago" ou "Cancelado"</p>
                       <p><strong>Valor em aberto:</strong> Recalculado automaticamente ao mudar o status do título</p>
@@ -1259,7 +1267,8 @@ export default function GuiaMetricas() {
                   </ul>
                 </div>
                 <p className="text-sm text-green-700 mt-4">
-                  Este treinamento é atualizado conforme novas funcionalidades são implementadas. Revise periodicamente!
+                  Este treinamento é atualizado conforme novas funcionalidades são implementadas. Revise periodicamente!<br/>
+                  <strong>Versão MVP Final - Novembro 2025</strong>
                 </p>
               </CardContent>
             </Card>
