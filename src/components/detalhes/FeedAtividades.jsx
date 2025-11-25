@@ -12,8 +12,32 @@ import {
   Calendar,
   TrendingUp
 } from "lucide-react";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
+
+// Função para parsear datas corretamente sem problemas de fuso horário
+const parseDataSegura = (dataStr) => {
+  if (!dataStr) return new Date();
+  // Se a data tem horário (ISO com T), usar parseISO
+  if (dataStr.includes('T')) {
+    return parseISO(dataStr);
+  }
+  // Se é apenas data (YYYY-MM-DD), criar data local sem fuso
+  const [ano, mes, dia] = dataStr.split('-').map(Number);
+  return new Date(ano, mes - 1, dia, 12, 0, 0); // Meio-dia para evitar problemas de fuso
+};
+
+// Formatar data: se tem horário real mostra, senão só a data
+const formatarDataEvento = (dataStr) => {
+  if (!dataStr) return '';
+  // Se a data original tem horário (T seguido de hora), mostrar horário
+  if (dataStr.includes('T') && !dataStr.endsWith('T00:00:00.000Z') && !dataStr.includes('T00:00:00')) {
+    return format(parseISO(dataStr), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
+  }
+  // Se não tem horário real, mostrar apenas a data
+  const data = parseDataSegura(dataStr);
+  return format(data, "dd/MM/yyyy", { locale: ptBR });
+};
 import { formatarValor } from "@/components/utils/formatters";
 
 /**
@@ -74,10 +98,12 @@ export default function FeedAtividades({ entidadeId, tipoEntidade }) {
 
     // TÍTULOS - Últimos 10 mais recentes
     titulos.slice(0, 10).forEach(titulo => {
+      const dataOriginal = titulo.created_date || titulo.data_emissao;
       items.push({
         id: `titulo-${titulo.id}`,
         tipo: 'titulo',
-        data: new Date(titulo.data_emissao || titulo.created_date),
+        data: parseDataSegura(dataOriginal),
+        dataOriginal: dataOriginal,
         titulo: `Título ${titulo.numero_titulo}`,
         descricao: `${titulo.status} - ${formatarValor(titulo.valor_nominal)}`,
         status: titulo.status,
@@ -91,7 +117,8 @@ export default function FeedAtividades({ entidadeId, tipoEntidade }) {
       items.push({
         id: `interacao-${interacao.id}`,
         tipo: 'interacao',
-        data: new Date(interacao.created_date),
+        data: parseDataSegura(interacao.created_date),
+        dataOriginal: interacao.created_date,
         titulo: `${interacao.area_responsavel} - ${interacao.clima}`,
         descricao: interacao.tipos_interacao?.join(', ') || 'Interação registrada',
         critica: interacao.e_critica,
@@ -105,7 +132,8 @@ export default function FeedAtividades({ entidadeId, tipoEntidade }) {
       items.push({
         id: `alerta-${alerta.id}`,
         tipo: 'alerta',
-        data: new Date(alerta.created_date),
+        data: parseDataSegura(alerta.created_date),
+        dataOriginal: alerta.created_date,
         titulo: alerta.tipo,
         descricao: alerta.descricao,
         prioridade: alerta.prioridade,
@@ -119,7 +147,8 @@ export default function FeedAtividades({ entidadeId, tipoEntidade }) {
       items.push({
         id: `tarefa-${tarefa.id}`,
         tipo: 'tarefa',
-        data: new Date(tarefa.created_date),
+        data: parseDataSegura(tarefa.created_date),
+        dataOriginal: tarefa.created_date,
         titulo: tarefa.titulo,
         descricao: `${tarefa.status} - ${tarefa.prioridade}`,
         status: tarefa.status,
@@ -133,7 +162,8 @@ export default function FeedAtividades({ entidadeId, tipoEntidade }) {
       items.push({
         id: `nota-${nota.id}`,
         tipo: 'nota',
-        data: new Date(nota.created_date),
+        data: parseDataSegura(nota.created_date),
+        dataOriginal: nota.created_date,
         titulo: nota.tipo_nota || 'Nota',
         descricao: nota.conteudo?.substring(0, 100) + (nota.conteudo?.length > 100 ? '...' : ''),
         icon: StickyNote,
@@ -190,7 +220,7 @@ export default function FeedAtividades({ entidadeId, tipoEntidade }) {
                       </Badge>
                     </div>
                     <p className="text-xs text-slate-400 mt-2">
-                      {format(item.data, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                      {formatarDataEvento(item.dataOriginal)}
                     </p>
                   </div>
                 </div>
