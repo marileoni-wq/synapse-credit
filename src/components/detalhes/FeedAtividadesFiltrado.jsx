@@ -23,11 +23,19 @@ const parseDataSegura = (dataStr) => {
   return new Date(ano, mes - 1, dia, 12, 0, 0);
 };
 
-// Formatar data: se tem horário real mostra, senão só a data
+// Formatar data: se tem horário real mostra em horário local, senão só a data
 const formatarDataEvento = (dataStr) => {
   if (!dataStr) return '';
   if (dataStr.includes('T') && !dataStr.endsWith('T00:00:00.000Z') && !dataStr.includes('T00:00:00')) {
-    return format(parseISO(dataStr), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
+    const d = new Date(dataStr);
+    return d.toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'America/Sao_Paulo'
+    }).replace(',', ' às');
   }
   const data = parseDataSegura(dataStr);
   return format(data, "dd/MM/yyyy", { locale: ptBR });

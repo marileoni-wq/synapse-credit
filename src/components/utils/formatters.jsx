@@ -97,21 +97,23 @@ export const formatarDataBR = (data) => {
   return `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}/${ano}`;
 };
 
-// Formatar data e hora para exibição BR (apenas se tiver horário real)
+// Formatar data e hora para exibição BR (horário local do Brasil)
 export const formatarDataHoraBR = (dataStr) => {
   if (!dataStr) return '';
   // Se não tem T ou tem horário zerado, mostrar só a data
   if (!dataStr.includes('T') || dataStr.includes('T00:00:00')) {
     return formatarDataBR(dataStr);
   }
-  // Tem horário real, mostrar data e hora
+  // Tem horário real, converter para horário local e mostrar
   const d = new Date(dataStr);
-  const dia = String(d.getDate()).padStart(2, '0');
-  const mes = String(d.getMonth() + 1).padStart(2, '0');
-  const ano = d.getFullYear();
-  const hora = String(d.getHours()).padStart(2, '0');
-  const min = String(d.getMinutes()).padStart(2, '0');
-  return `${dia}/${mes}/${ano} às ${hora}:${min}`;
+  return d.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit', 
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Sao_Paulo'
+  }).replace(',', ' às');
 };
 
 // Formatar valor abreviado (1.5M, 250K)
