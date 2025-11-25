@@ -10,8 +10,28 @@ import {
   FileText, MessageSquare, Bell, CheckCircle, AlertCircle, 
   Upload, Calendar, TrendingUp, Filter
 } from "lucide-react";
-import { format, subDays, isAfter, isBefore, startOfDay, endOfDay } from "date-fns";
+import { format, subDays, isAfter, isBefore, startOfDay, endOfDay, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
+
+// Função para parsear datas corretamente sem problemas de fuso horário
+const parseDataSegura = (dataStr) => {
+  if (!dataStr) return new Date();
+  if (dataStr.includes('T')) {
+    return parseISO(dataStr);
+  }
+  const [ano, mes, dia] = dataStr.split('-').map(Number);
+  return new Date(ano, mes - 1, dia, 12, 0, 0);
+};
+
+// Formatar data: se tem horário real mostra, senão só a data
+const formatarDataEvento = (dataStr) => {
+  if (!dataStr) return '';
+  if (dataStr.includes('T') && !dataStr.endsWith('T00:00:00.000Z') && !dataStr.includes('T00:00:00')) {
+    return format(parseISO(dataStr), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
+  }
+  const data = parseDataSegura(dataStr);
+  return format(data, "dd/MM/yyyy", { locale: ptBR });
+};
 
 /**
  * Feed de atividades com filtros avançados
@@ -78,7 +98,8 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
       : titulos.filter(t => t.sacado_id === entidadeId);
 
     titulosFiltrados.slice(0, 20).forEach(titulo => {
-      const dataCriacao = new Date(titulo.created_date);
+      const dataOriginal = titulo.created_date;
+      const dataCriacao = parseDataSegura(dataOriginal);
       if (isAfter(dataCriacao, dataInicioFiltro) && isBefore(dataCriacao, dataFimFiltro)) {
         atividades.push({
           tipo: 'titulo_criado',
@@ -88,6 +109,7 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
           titulo: `Título ${titulo.numero_titulo} criado`,
           descricao: `Valor: R$ ${titulo.valor_nominal?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
           data: dataCriacao,
+          dataOriginal: dataOriginal,
           badge: { text: 'Título', color: 'bg-blue-100 text-blue-800' }
         });
       }
@@ -99,7 +121,8 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
     
     parcelasFiltradas.forEach(parcela => {
       if (parcela.data_pagamento) {
-        const dataPagamento = new Date(parcela.data_pagamento);
+        const dataOriginal = parcela.data_pagamento;
+        const dataPagamento = parseDataSegura(dataOriginal);
         if (isAfter(dataPagamento, dataInicioFiltro) && isBefore(dataPagamento, dataFimFiltro)) {
           atividades.push({
             tipo: 'parcela_paga',
@@ -109,6 +132,7 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
             titulo: `Parcela ${parcela.numero_parcela} paga`,
             descricao: `Valor: R$ ${parcela.valor?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
             data: dataPagamento,
+            dataOriginal: dataOriginal,
             badge: { text: 'Parcela', color: 'bg-green-100 text-green-800' }
           });
         }
@@ -121,7 +145,8 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
       : interacoes.filter(i => i.sacado_id === entidadeId);
 
     interacoesFiltradas.slice(0, 15).forEach(interacao => {
-      const dataInteracao = new Date(interacao.created_date);
+      const dataOriginal = interacao.created_date;
+      const dataInteracao = parseDataSegura(dataOriginal);
       if (isAfter(dataInteracao, dataInicioFiltro) && isBefore(dataInteracao, dataFimFiltro)) {
         atividades.push({
           tipo: 'interacao',
@@ -131,6 +156,7 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
           titulo: `Interação registrada`,
           descricao: `${interacao.area_responsavel} - ${interacao.clima}`,
           data: dataInteracao,
+          dataOriginal: dataOriginal,
           badge: { 
             text: interacao.e_critica ? 'Crítica' : 'Interação', 
             color: interacao.e_critica ? 'bg-red-100 text-red-800' : 'bg-purple-100 text-purple-800'
@@ -145,7 +171,8 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
       : alertas.filter(a => a.sacado_id === entidadeId);
 
     alertasFiltrados.slice(0, 10).forEach(alerta => {
-      const dataAlerta = new Date(alerta.created_date);
+      const dataOriginal = alerta.created_date;
+      const dataAlerta = parseDataSegura(dataOriginal);
       if (isAfter(dataAlerta, dataInicioFiltro) && isBefore(dataAlerta, dataFimFiltro)) {
         atividades.push({
           tipo: 'alerta',
@@ -155,6 +182,7 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
           titulo: alerta.tipo,
           descricao: alerta.descricao?.substring(0, 80) + '...',
           data: dataAlerta,
+          dataOriginal: dataOriginal,
           badge: { text: alerta.prioridade, color: 'bg-orange-100 text-orange-800' }
         });
       }
@@ -166,7 +194,8 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
     );
 
     tarefasFiltradas.slice(0, 10).forEach(tarefa => {
-      const dataTarefa = new Date(tarefa.created_date);
+      const dataOriginal = tarefa.created_date;
+      const dataTarefa = parseDataSegura(dataOriginal);
       if (isAfter(dataTarefa, dataInicioFiltro) && isBefore(dataTarefa, dataFimFiltro)) {
         atividades.push({
           tipo: 'tarefa',
@@ -176,6 +205,7 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
           titulo: tarefa.titulo,
           descricao: `Status: ${tarefa.status} - ${tarefa.prioridade}`,
           data: dataTarefa,
+          dataOriginal: dataOriginal,
           badge: { text: 'Tarefa', color: 'bg-cyan-100 text-cyan-800' }
         });
       }
@@ -187,7 +217,8 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
     );
 
     notasFiltradas.slice(0, 10).forEach(nota => {
-      const dataNota = new Date(nota.created_date);
+      const dataOriginal = nota.created_date;
+      const dataNota = parseDataSegura(dataOriginal);
       if (isAfter(dataNota, dataInicioFiltro) && isBefore(dataNota, dataFimFiltro)) {
         atividades.push({
           tipo: 'nota',
@@ -197,6 +228,7 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
           titulo: nota.tipo_nota,
           descricao: nota.conteudo?.substring(0, 80) + '...',
           data: dataNota,
+          dataOriginal: dataOriginal,
           badge: { text: 'Nota', color: 'bg-slate-100 text-slate-800' }
         });
       }
@@ -299,7 +331,7 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
                     </div>
                     <p className="text-sm text-slate-600 mb-2">{atividade.descricao}</p>
                     <p className="text-xs text-slate-500 font-medium">
-                      {format(atividade.data, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                      {formatarDataEvento(atividade.dataOriginal)}
                     </p>
                   </div>
                 </div>
