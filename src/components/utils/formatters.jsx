@@ -1,4 +1,3 @@
-
 // Formatação de valores monetários (padrão Brasil)
 export const formatarValor = (valor) => {
   if (valor === null || valor === undefined || valor === "") {
@@ -88,11 +87,31 @@ export const validarCNPJ = (cnpj) => {
   return numeros.length === 11 || numeros.length === 14;
 };
 
-// Formatar data para exibição BR
+// Formatar data para exibição BR (sem problemas de fuso horário)
 export const formatarDataBR = (data) => {
   if (!data) return '';
-  const d = new Date(data + 'T00:00:00');
-  return d.toLocaleDateString('pt-BR');
+  // Se já tem T (datetime), extrair apenas a parte da data
+  const dataStr = String(data).split('T')[0];
+  const [ano, mes, dia] = dataStr.split('-').map(Number);
+  if (!ano || !mes || !dia) return '';
+  return `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}/${ano}`;
+};
+
+// Formatar data e hora para exibição BR (apenas se tiver horário real)
+export const formatarDataHoraBR = (dataStr) => {
+  if (!dataStr) return '';
+  // Se não tem T ou tem horário zerado, mostrar só a data
+  if (!dataStr.includes('T') || dataStr.includes('T00:00:00')) {
+    return formatarDataBR(dataStr);
+  }
+  // Tem horário real, mostrar data e hora
+  const d = new Date(dataStr);
+  const dia = String(d.getDate()).padStart(2, '0');
+  const mes = String(d.getMonth() + 1).padStart(2, '0');
+  const ano = d.getFullYear();
+  const hora = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${dia}/${mes}/${ano} às ${hora}:${min}`;
 };
 
 // Formatar valor abreviado (1.5M, 250K)
