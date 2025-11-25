@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import InputValor from "@/components/ui/InputValor";
-import UploadTitulos from "../components/upload/UploadTitulos";
+
 import UploadNFeIA from "../components/upload/UploadNFeIA";
 import CadastrarSacadoModal from "../components/titulos/CadastrarSacadoModal";
 import UploadParcelasIA from "../components/parcelas/UploadParcelasIA";
@@ -286,7 +286,7 @@ export default function CadastrarTitulo() {
       <div className="max-w-5xl mx-auto space-y-6">
         <PageHeader
           titulo="Cadastrar Título"
-          subtitulo="Manual, NF com IA ou upload em massa"
+          subtitulo="Manual ou NF com IA"
           icon={FileText}
           breadcrumbs={breadcrumbs}
           voltarPara={createPageUrl("Titulos")}
@@ -294,15 +294,12 @@ export default function CadastrarTitulo() {
         />
 
         <Tabs defaultValue="manual" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-1 md:grid-cols-3 gap-2 md:gap-0 bg-white p-2 rounded-lg shadow-sm">
+          <TabsList className="grid w-full grid-cols-1 md:grid-cols-2 gap-2 md:gap-0 bg-white p-2 rounded-lg shadow-sm">
             <TabsTrigger value="manual" className="data-[state=active]:bg-slate-900 data-[state=active]:text-white">
               Cadastro Manual
             </TabsTrigger>
             <TabsTrigger value="nfe" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
               Upload NF (PDF/XML + IA)
-            </TabsTrigger>
-            <TabsTrigger value="massa" className="data-[state=active]:bg-green-600 data-[state=active]:text-white">
-              Upload em Massa
             </TabsTrigger>
           </TabsList>
 
@@ -501,9 +498,7 @@ export default function CadastrarTitulo() {
             />
           </TabsContent>
 
-          <TabsContent value="massa">
-            <UploadTitulos onClose={() => navigate(createPageUrl('Titulos'))} />
-          </TabsContent>
+
         </Tabs>
       </div>
 
