@@ -55,27 +55,30 @@ export default function SacadosCriticosCedente({ sacados, titulos, parcelas = []
   // Calcular informações de cada sacado crítico (APENAS valores reais em atraso)
   const sacadosComInfo = sacadosCriticos.map(sacado => {
     const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id);
-    const titulosEmAtraso = titulosSacado.filter(t => t.status === 'Em Atraso');
-    
-    // Verificar parcelas em atraso (NÃO pagas)
     const tituloIds = titulosSacado.map(t => t.id);
     const parcelasSacado = parcelas.filter(p => tituloIds.includes(p.titulo_id));
     const parcelasEmAtraso = parcelasSacado.filter(p => p.status === 'Em Atraso');
     
+    // Filtrar títulos REALMENTE em atraso (considerando parcelas pagas)
+    const titulosRealmenteEmAtraso = titulosSacado.filter(t => {
+      if (t.status !== 'Em Atraso') return false;
+      const parcelasTitulo = parcelasSacado.filter(p => p.titulo_id === t.id);
+      if (parcelasTitulo.length === 0) return true;
+      const parcelasNaoPagas = parcelasTitulo.filter(p => p.status !== 'Paga');
+      return parcelasNaoPagas.length > 0;
+    });
+    
     // Evitar duplicação: usar APENAS parcelas se existirem, senão títulos
-    // Isso evita contar o mesmo valor duas vezes
     let valorAtraso = 0;
     if (parcelasEmAtraso.length > 0) {
-      // Se tem parcelas em atraso, usar valor das parcelas (mais preciso)
       valorAtraso = parcelasEmAtraso.reduce((sum, p) => sum + (p.valor || 0), 0);
     } else {
-      // Se não tem parcelas mas tem títulos em atraso
-      valorAtraso = titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+      valorAtraso = titulosRealmenteEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
     }
     
     // Encontrar data mais antiga (título ou parcela)
     const datasAtraso = [
-      ...titulosEmAtraso.map(t => new Date(t.data_vencimento)),
+      ...titulosRealmenteEmAtraso.map(t => new Date(t.data_vencimento)),
       ...parcelasEmAtraso.map(p => new Date(p.data_vencimento))
     ].filter(d => !isNaN(d));
     
@@ -91,7 +94,7 @@ export default function SacadosCriticosCedente({ sacados, titulos, parcelas = []
       ...sacado,
       valorAtraso,
       diasAtraso,
-      qtdTitulosAtraso: titulosEmAtraso.length,
+      qtdTitulosAtraso: titulosRealmenteEmAtraso.length,
       qtdParcelasAtraso: parcelasEmAtraso.length,
     };
   });
