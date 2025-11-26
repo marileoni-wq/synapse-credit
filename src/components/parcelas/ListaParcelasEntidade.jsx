@@ -46,6 +46,9 @@ export default function ListaParcelasEntidade({ tipo, entidadeId, entidadeNome }
       console.group('🔵 MARCANDO PARCELA COMO PAGA');
       console.log('Parcela:', parcela);
       
+      // Verificar se a parcela estava em atraso ANTES de atualizar
+      const estaEmAtraso = parcela.status === 'Em Atraso';
+      
       // Data atual em formato correto (sem problema de timezone)
       const hoje = new Date();
       const ano = hoje.getFullYear();
@@ -54,6 +57,7 @@ export default function ListaParcelasEntidade({ tipo, entidadeId, entidadeNome }
       const dataHoje = `${ano}-${mes}-${dia}`;
       
       console.log('Data de pagamento:', dataHoje);
+      console.log('Estava em atraso:', estaEmAtraso);
       
       await base44.entities.Parcela.update(parcela.id, { 
         status: 'Paga',
@@ -62,7 +66,7 @@ export default function ListaParcelasEntidade({ tipo, entidadeId, entidadeNome }
       
       console.log('✅ Parcela atualizada no banco');
       
-      // Buscar título para pegar sacado_id
+      // Buscar título para pegar sacado_id e cedente_id
       const titulo = titulos.find(t => t.id === parcela.titulo_id);
       if (!titulo) {
         console.warn('⚠️ Título não encontrado');
@@ -70,7 +74,37 @@ export default function ListaParcelasEntidade({ tipo, entidadeId, entidadeNome }
         return;
       }
       
-      console.log('Título:', titulo.numero_titulo, 'Sacado:', titulo.sacado_id);
+      console.log('Título:', titulo.numero_titulo, 'Sacado:', titulo.sacado_id, 'Cedente:', titulo.cedente_id);
+
+      // Se estava em atraso, criar interação automática
+      if (estaEmAtraso && titulo.cedente_id) {
+        console.log('📝 Criando interação automática de parcela paga em atraso...');
+        
+        // Buscar nomes do cedente e sacado
+        const cedentes = await base44.entities.Cedente.list();
+        const sacados = await base44.entities.Sacado.list();
+        const cedente = cedentes.find(c => c.id === titulo.cedente_id);
+        const sacado = sacados.find(s => s.id === titulo.sacado_id);
+        
+        await base44.entities.Interacao.create({
+          cedente_id: titulo.cedente_id,
+          cedente_nome: cedente?.nome || 'Cedente',
+          sacado_id: titulo.sacado_id || null,
+          sacado_nome: sacado?.nome || null,
+          titulo_id: titulo.id,
+          area_responsavel: 'Cobrança',
+          tipos_interacao: ['Pedido de renegocia\u00e7\u00e3o'],
+          clima: 'Neutro',
+          resultados: ['Resolvido no primeiro contato'],
+          impactos: ['Impacto positivo (cliente se sentiu cuidado)'],
+          observacao: `✅ Parcela paga em atraso. Valor: ${formatarValor(parcela.valor)}. Data do pagamento: ${dataHoje}. Título: ${titulo.numero_titulo}.`,
+          peso_atrito: 0,
+          e_positiva: true,
+          e_critica: false
+        });
+        
+        console.log('✅ Interação de pagamento em atraso criada!');
+      }
 
       // Recalcular health do sacado (que vai desbloquear automaticamente)
       const { recalcularMetricasSacado, recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
