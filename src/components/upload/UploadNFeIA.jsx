@@ -310,6 +310,24 @@ Seja PRECISO nas datas e valores.
               }
             : d
         ));
+
+        // Selecionar automaticamente o documento e preencher formulário
+        setTimeout(() => {
+          setDocumentoSelecionado(docId);
+          setNumeroTitulo(response.numero_nf || '');
+          setCedenteId(cedente?.id || '');
+          setSacadoId(sacado?.id || '');
+          setValorNominal(response.valor_total || 0);
+          setDataEmissao(response.data_emissao || '');
+          const ultimaParcela = response.parcelas?.sort((a, b) => 
+            new Date(b.data_vencimento) - new Date(a.data_vencimento)
+          )[0];
+          setDataVencimento(ultimaParcela?.data_vencimento || response.data_emissao || '');
+          setParcelasPorDocumento(prev => ({ 
+            ...prev, 
+            [docId]: response.parcelas?.map((_, i) => i) || [] 
+          }));
+        }, 100);
       }
 
       return docId;
