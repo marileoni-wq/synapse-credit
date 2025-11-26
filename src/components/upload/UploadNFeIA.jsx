@@ -96,42 +96,57 @@ export default function UploadNFeIA({ onCancel }) {
   };
 
   const buscarOuCriarSacado = async (dados, cedenteVinculado) => {
+    const documentoLimpo = dados.cnpj?.replace(/\D/g, '') || '';
+    
     let sacado = sacados.find(s => 
-      s.documento === dados.cnpj || 
+      s.documento?.replace(/\D/g, '') === documentoLimpo || 
       (s.nome?.toLowerCase() === dados.nome?.toLowerCase() && s.cedente_id === cedenteVinculado.id)
     );
 
     if (!sacado) {
       setProcessandoCNPJ(true);
       try {
-        const apiResponse = await base44.functions.invoke('buscarDadosCNPJ', { cnpj: dados.cnpj });
-        const dadosAPI = apiResponse.data;
+        let dadosAPI = {};
+        const isCNPJ = documentoLimpo.length === 14;
+        
+        // Só busca na API se for CNPJ (14 dígitos)
+        if (isCNPJ) {
+          try {
+            const apiResponse = await base44.functions.invoke('buscarDadosCNPJ', { cnpj: documentoLimpo });
+            dadosAPI = apiResponse.data || {};
+          } catch (apiError) {
+            console.log('API CNPJ não retornou dados, usando dados da NF');
+          }
+        }
 
+        // Criar sacado com dados da API ou da NF
         sacado = await base44.entities.Sacado.create({
-          nome: dadosAPI.nome || dados.nome,
-          razao_social: dadosAPI.razao_social,
-          documento: dados.cnpj,
+          nome: dadosAPI.nome || dados.nome || 'Sacado sem nome',
+          razao_social: dadosAPI.razao_social || dados.nome,
+          documento: documentoLimpo,
           cedente_id: cedenteVinculado.id,
           cedente_nome: cedenteVinculado.nome,
-          cnae_principal: dadosAPI.cnae_principal,
-          atividade_principal: dadosAPI.atividade_principal,
-          endereco_logradouro: dadosAPI.endereco?.logradouro,
-          endereco_numero: dadosAPI.endereco?.numero,
-          endereco_cidade: dadosAPI.endereco?.cidade,
-          endereco_uf: dadosAPI.endereco?.uf,
-          endereco_cep: dadosAPI.endereco?.cep,
-          endereco_completo: dadosAPI.endereco_completo,
-          email_contato: dadosAPI.email,
-          telefone_contato: dadosAPI.telefone1,
+          cnae_principal: dadosAPI.cnae_principal || '',
+          atividade_principal: dadosAPI.atividade_principal || '',
+          endereco_logradouro: dadosAPI.endereco?.logradouro || dados.endereco?.logradouro || '',
+          endereco_numero: dadosAPI.endereco?.numero || dados.endereco?.numero || '',
+          endereco_cidade: dadosAPI.endereco?.cidade || dados.endereco?.cidade || '',
+          endereco_uf: dadosAPI.endereco?.uf || dados.endereco?.uf || '',
+          endereco_cep: dadosAPI.endereco?.cep || dados.endereco?.cep || '',
+          endereco_completo: dadosAPI.endereco_completo || '',
+          email_contato: dadosAPI.email || '',
+          telefone_contato: dadosAPI.telefone1 || '',
           quantidade_titulos_total: 0,
           valor_em_aberto: 0,
+          health_sacado: 'Saudável',
           health_cedente: cedenteVinculado.health_cedente,
         });
 
         await refetchSacados();
         toast.success(`Sacado "${sacado.nome}" criado automaticamente!`);
       } catch (error) {
-        toast.error('Erro ao buscar dados do sacado via CNPJ');
+        console.error('Erro ao criar sacado:', error);
+        toast.error('Erro ao criar sacado: ' + error.message);
       } finally {
         setProcessandoCNPJ(false);
       }
