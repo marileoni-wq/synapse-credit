@@ -10,8 +10,8 @@ export default function AnalisePreditiva({ cedentes, sacados, interacoes, titulo
   const [cedenteDetalhes, setCedenteDetalhes] = React.useState(null);
   const [modalAberto, setModalAberto] = React.useState(false);
 
-  // Calcular score de risco por cedente
-  const cedentesComRisco = React.useMemo(() => cedentes.map(cedente => {
+  // Calcular score de risco por cedente - filtrar cedentes válidos
+  const cedentesComRisco = React.useMemo(() => cedentes.filter(c => c && c.id && c.nome).map(cedente => {
     const sacadosCedente = sacados.filter(s => s.cedente_id === cedente.id);
     const titulosCedente = titulos.filter(t => t.cedente_id === cedente.id);
     const interacoesCedente = interacoes.filter(i => i.cedente_id === cedente.id);
