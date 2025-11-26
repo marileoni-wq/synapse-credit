@@ -45,6 +45,80 @@ function JustificativaDinamica({ oportunidade, cedente, titulos, valorTotal, sac
   
   // Calcular dados reais do cedente/sacado/oportunidade
   const gerarJustificativa = () => {
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    
+    // Calcular dados específicos do cedente
+    const titulosCedente = titulos.filter(t => t.cedente_id === (oportunidade?.cedente_id || cedente?.id));
+    const titulosEmAtraso = titulosCedente.filter(t => t.status === 'Em Atraso');
+    const titulosAbertos = titulosCedente.filter(t => t.status === 'Aberto');
+    const valorEmAtraso = titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    const valorAberto = titulosAbertos.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    
+    // Calcular dias de atraso do título mais antigo
+    let diasAtrasoMaisAntigo = 0;
+    let tituloMaisAtrasado = null;
+    titulosEmAtraso.forEach(t => {
+      if (t.data_vencimento) {
+        const dataVenc = new Date(t.data_vencimento + 'T00:00:00');
+        const diasAtraso = Math.ceil((hoje - dataVenc) / (1000 * 60 * 60 * 24));
+        if (diasAtraso > diasAtrasoMaisAntigo) {
+          diasAtrasoMaisAntigo = diasAtraso;
+          tituloMaisAtrasado = t;
+        }
+      }
+    });
+    
+    // Se há títulos em atraso, priorizar essa informação
+    if (titulosEmAtraso.length > 0 && valorEmAtraso > 0) {
+      const pontos = [];
+      
+      // ALERTA DE ATRASO
+      pontos.push(
+        `🚨 ATENÇÃO: ${titulosEmAtraso.length} título(s) em atraso totalizando ${formatarValor(valorEmAtraso)}.`
+      );
+      
+      if (diasAtrasoMaisAntigo > 0) {
+        pontos.push(
+          `O título mais antigo está em atraso há ${diasAtrasoMaisAntigo} dias. Ação de cobrança urgente necessária.`
+        );
+      }
+      
+      // Sacado do título em atraso
+      if (tituloMaisAtrasado?.sacado_id) {
+        const sacadoAtrasado = oportunidade?.sacado_nome || 'sacado identificado';
+        pontos.push(
+          `Sacado responsável pelo atraso: ${sacadoAtrasado}. Priorizar contato imediato.`
+        );
+      }
+      
+      // Ação recomendada para atraso
+      if (diasAtrasoMaisAntigo > 90) {
+        pontos.push(
+          `⚠️ Atraso superior a 90 dias. Avaliar protesto, renegociação ou acionamento jurídico.`
+        );
+      } else if (diasAtrasoMaisAntigo > 30) {
+        pontos.push(
+          `Recomendação: Ligação de cobrança + proposta de renegociação com condições especiais.`
+        );
+      } else {
+        pontos.push(
+          `Recomendação: Contato imediato para entender motivo do atraso e alinhar pagamento.`
+        );
+      }
+      
+      return (
+        <div className="text-sm text-slate-300 leading-relaxed space-y-3">
+          {pontos.map((ponto, idx) => (
+            <p key={idx} className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
+              <span>{ponto}</span>
+            </p>
+          ))}
+        </div>
+      );
+    }
+    
     if (!oportunidade) {
       // Fallback quando não há oportunidade em foco
       return (
@@ -67,14 +141,7 @@ function JustificativaDinamica({ oportunidade, cedente, titulos, valorTotal, sac
       );
     }
 
-    // Calcular dados específicos da oportunidade
-    const titulosCedente = titulos.filter(t => t.cedente_id === oportunidade.cedente_id);
-    const titulosAbertos = titulosCedente.filter(t => ['Aberto', 'Em Atraso'].includes(t.status));
-    const valorAbertoCedente = titulosAbertos.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
-    
-    // Calcular dias até o vencimento
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
+    // Calcular dias até o vencimento (para títulos futuros)
     const dataVencimento = oportunidade.mes_inicio ? new Date(oportunidade.mes_inicio + 'T00:00:00') : null;
     const diasAteVencimento = dataVencimento ? Math.ceil((dataVencimento - hoje) / (1000 * 60 * 60 * 24)) : 0;
     
