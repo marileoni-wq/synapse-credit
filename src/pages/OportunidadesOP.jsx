@@ -588,31 +588,13 @@ export default function OportunidadesOP() {
                 </CardHeader>
                 <CardContent className="pt-6">
                   <div className="grid md:grid-cols-3 gap-6">
-                    {/* Janela de Oportunidade */}
-                    <div className="space-y-3">
-                      <h4 className="text-slate-300 uppercase tracking-wide text-xs font-semibold">Janela de Oportunidade</h4>
-                      <div className="space-y-2">
-                        {painelTaticoData.oportunidadesProximas.slice(0, 3).map((op, idx) => (
-                          <div 
-                            key={idx} 
-                            className={`flex items-center justify-between text-sm p-2 rounded ${
-                              painelTaticoData.oportunidadeFoco?.id === op.id 
-                                ? 'bg-[#F97316]/20 border border-[#F97316]/50' 
-                                : ''
-                            }`}
-                          >
-                            <span className="text-slate-400">{op.periodo_relevante}</span>
-                            <span className="text-slate-200 font-medium">{formatarValor(op.valor_potencial)}</span>
-                          </div>
-                        ))}
-                      </div>
-                      {painelTaticoData.oportunidadeFoco && (
-                        <p className="text-sm text-[#F97316] font-medium mt-4">
-                          Janela em foco: {painelTaticoData.oportunidadeFoco.periodo_relevante}
-                          {painelTaticoData.oportunidadeFoco.sacado_nome && ` – com ${painelTaticoData.oportunidadeFoco.sacado_nome}`}
-                        </p>
-                      )}
-                    </div>
+                    {/* Janela de Oportunidade / Situação de Cobrança */}
+                    <JanelaOportunidadeOuCobranca 
+                      cedente={painelTaticoData.cedente}
+                      titulos={titulos}
+                      oportunidadesProximas={painelTaticoData.oportunidadesProximas}
+                      oportunidadeFoco={painelTaticoData.oportunidadeFoco}
+                    />
 
                     {/* Ação Recomendada */}
                     <div className="space-y-3">
