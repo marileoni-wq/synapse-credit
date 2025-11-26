@@ -40,6 +40,110 @@ const statusColors = {
   'Arquivada': 'bg-slate-700/80 text-white',
 };
 
+// Componente para gerar justificativa dinâmica baseada nos dados reais
+function JustificativaDinamica({ oportunidade, cedente, titulos, valorTotal, sacadoPrincipal, valorSacadoPrincipal, oportunidadesProximas }) {
+  
+  // Calcular dados reais do cedente/sacado/oportunidade
+  const gerarJustificativa = () => {
+    if (!oportunidade) {
+      // Fallback quando não há oportunidade em foco
+      return (
+        <ul className="space-y-2 text-sm text-slate-300">
+          <li className="flex items-start gap-2">
+            <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
+            <span>{formatarValor(valorTotal)} em oportunidades totais identificadas</span>
+          </li>
+          {sacadoPrincipal && (
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
+              <span>Sacado {sacadoPrincipal} representa {formatarValor(valorSacadoPrincipal)} do volume</span>
+            </li>
+          )}
+          <li className="flex items-start gap-2">
+            <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
+            <span>{oportunidadesProximas?.length || 0} janelas identificadas nos próximos 90 dias</span>
+          </li>
+        </ul>
+      );
+    }
+
+    // Calcular dados específicos da oportunidade
+    const titulosCedente = titulos.filter(t => t.cedente_id === oportunidade.cedente_id);
+    const titulosAbertos = titulosCedente.filter(t => ['Aberto', 'Em Atraso'].includes(t.status));
+    const valorAbertoCedente = titulosAbertos.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    
+    // Calcular dias até o vencimento
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    const dataVencimento = oportunidade.mes_inicio ? new Date(oportunidade.mes_inicio + 'T00:00:00') : null;
+    const diasAteVencimento = dataVencimento ? Math.ceil((dataVencimento - hoje) / (1000 * 60 * 60 * 24)) : 0;
+    
+    // Calcular meses até o vencimento
+    const mesesAteVencimento = Math.ceil(diasAteVencimento / 30);
+    
+    // Calcular % do limite utilizado
+    const percentualUtilizado = cedente?.limite_credito > 0 
+      ? ((cedente?.valor_em_aberto || 0) / cedente.limite_credito * 100).toFixed(0)
+      : 0;
+    
+    // Montar justificativa contextualizada
+    const pontos = [];
+    
+    // Ponto 1: Volume e período específico
+    if (oportunidade.valor_potencial && oportunidade.periodo_relevante) {
+      pontos.push(
+        `O cedente ${cedente?.nome || oportunidade.cedente_nome} possui ${formatarValor(oportunidade.valor_potencial)} em títulos com vencimento previsto para ${oportunidade.periodo_relevante}.`
+      );
+    }
+    
+    // Ponto 2: Timing da abordagem
+    if (diasAteVencimento > 0) {
+      const urgencia = diasAteVencimento <= 30 ? 'urgente' : diasAteVencimento <= 60 ? 'oportuno' : 'planejado';
+      pontos.push(
+        `Faltam aproximadamente ${mesesAteVencimento} ${mesesAteVencimento === 1 ? 'mês' : 'meses'} (${diasAteVencimento} dias) até o vencimento – momento ${urgencia} para abordagem proativa.`
+      );
+    }
+    
+    // Ponto 3: Sacado específico se houver
+    if (oportunidade.sacado_nome) {
+      pontos.push(
+        `O sacado em foco é ${oportunidade.sacado_nome}, concentrando este volume de operação.`
+      );
+    }
+    
+    // Ponto 4: Situação do limite
+    if (cedente?.limite_credito > 0) {
+      if (percentualUtilizado > 80) {
+        pontos.push(
+          `⚠️ O cedente está com ${percentualUtilizado}% do limite utilizado (${formatarValor(cedente?.valor_em_aberto || 0)} de ${formatarValor(cedente.limite_credito)}). Avaliar aumento de limite antes da nova operação.`
+        );
+      } else if (percentualUtilizado > 50) {
+        pontos.push(
+          `Limite de crédito com ${percentualUtilizado}% utilizado – margem disponível para a operação.`
+        );
+      }
+    }
+    
+    // Ponto 5: Recomendação final
+    pontos.push(
+      `Uma abordagem antecipada permite negociar melhores condições e evitar inadimplência.`
+    );
+
+    return (
+      <div className="text-sm text-slate-300 leading-relaxed space-y-3">
+        {pontos.map((ponto, idx) => (
+          <p key={idx} className="flex items-start gap-2">
+            <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
+            <span>{ponto}</span>
+          </p>
+        ))}
+      </div>
+    );
+  };
+
+  return gerarJustificativa();
+}
+
 export default function OportunidadesOP() {
   const queryClient = useQueryClient();
   const [selectedCedente, setSelectedCedente] = useState(null);
