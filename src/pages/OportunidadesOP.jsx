@@ -455,29 +455,15 @@ export default function OportunidadesOP() {
                     {/* Base de Dados */}
                     <div className="space-y-3">
                       <h4 className="text-slate-300 uppercase tracking-wide text-xs font-semibold">Por que esta ação</h4>
-                      {painelTaticoData.oportunidadeFoco ? (
-                        <div className="text-sm text-slate-300 leading-relaxed">
-                          {painelTaticoData.oportunidadeFoco.justificativa || 
-                           `Oportunidade identificada para ${painelTaticoData.oportunidadeFoco.periodo_relevante} com valor potencial de ${formatarValor(painelTaticoData.oportunidadeFoco.valor_potencial)}.`}
-                        </div>
-                      ) : (
-                        <ul className="space-y-2 text-sm text-slate-300">
-                          <li className="flex items-start gap-2">
-                            <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
-                            <span>{formatarValor(painelTaticoData.valorTotal)} em oportunidades totais</span>
-                          </li>
-                          {painelTaticoData.sacadoPrincipal && (
-                            <li className="flex items-start gap-2">
-                              <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
-                              <span>{painelTaticoData.sacadoPrincipal} representa {formatarValor(painelTaticoData.valorSacadoPrincipal)}</span>
-                            </li>
-                          )}
-                          <li className="flex items-start gap-2">
-                            <ChevronRight className="w-4 h-4 text-[#F97316] flex-shrink-0 mt-0.5" />
-                            <span>{painelTaticoData.oportunidadesProximas.length} janelas identificadas nos próximos 90 dias</span>
-                          </li>
-                        </ul>
-                      )}
+                      <JustificativaDinamica 
+                        oportunidade={painelTaticoData.oportunidadeFoco}
+                        cedente={painelTaticoData.cedente}
+                        titulos={titulos}
+                        valorTotal={painelTaticoData.valorTotal}
+                        sacadoPrincipal={painelTaticoData.sacadoPrincipal}
+                        valorSacadoPrincipal={painelTaticoData.valorSacadoPrincipal}
+                        oportunidadesProximas={painelTaticoData.oportunidadesProximas}
+                      />
                     </div>
                   </div>
                 </CardContent>
