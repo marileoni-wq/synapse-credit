@@ -81,7 +81,11 @@ export default function Cedentes() {
   // Usar sacados diretamente do banco (já com health calculado)
 
   // Usar cedentes diretamente do banco com health já calculado
+  // Sacados Críticos: apenas aqueles COM títulos/parcelas EM ATRASO (não pagos)
   const cedentes = React.useMemo(() => {
+    // Buscar todas as parcelas para verificar atrasos reais
+    const todasParcelas = []; // Será preenchido pela query de parcelas se disponível
+    
     return cedentesRaw.map(cedente => {
       const titulosCedente = titulos.filter(t => t.cedente_id === cedente.id);
       const valorEmAberto = titulosCedente
@@ -94,7 +98,13 @@ export default function Cedentes() {
 
       const sacadosCedente = sacados.filter(s => s.cedente_id === cedente.id);
       const quantidadeSacados = sacadosCedente.length;
-      const sacadosCriticos = sacadosCedente.filter(sacado => sacado.health_sacado === 'Crítico').length;
+      
+      // Contar sacados críticos APENAS se tiverem títulos EM ATRASO (não pagos)
+      const sacadosCriticos = sacadosCedente.filter(sacado => {
+        const titulosSacado = titulosCedente.filter(t => t.sacado_id === sacado.id);
+        const titulosEmAtraso = titulosSacado.filter(t => t.status === 'Em Atraso');
+        return titulosEmAtraso.length > 0;
+      }).length;
 
       return {
         ...cedente,
