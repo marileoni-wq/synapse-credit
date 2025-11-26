@@ -12,11 +12,28 @@ import { ptBR } from "date-fns/locale";
  * Componente que exibe os Sacados Críticos de um Cedente
  * Mostra quais sacados estão causando impacto no health do cedente
  */
-export default function SacadosCriticosCedente({ sacados, titulos }) {
-  // Filtrar sacados críticos ou bloqueados
-  const sacadosCriticos = sacados.filter(s => 
-    s.bloqueado === true || s.health_sacado === 'Crítico'
-  );
+export default function SacadosCriticosCedente({ sacados, titulos, parcelas = [] }) {
+  // Filtrar sacados críticos, bloqueados OU com parcelas em atraso
+  const sacadosCriticos = sacados.filter(s => {
+    // Critério 1: Bloqueado ou health crítico
+    if (s.bloqueado === true || s.health_sacado === 'Crítico') {
+      return true;
+    }
+    
+    // Critério 2: Tem parcelas em atraso (verificar títulos e parcelas)
+    const titulosSacado = titulos.filter(t => t.sacado_id === s.id);
+    const tituloIds = titulosSacado.map(t => t.id);
+    const parcelasSacado = parcelas.filter(p => tituloIds.includes(p.titulo_id));
+    const parcelasEmAtraso = parcelasSacado.filter(p => p.status === 'Em Atraso');
+    
+    if (parcelasEmAtraso.length > 0) {
+      return true;
+    }
+    
+    // Critério 3: Tem títulos em atraso
+    const titulosEmAtraso = titulosSacado.filter(t => t.status === 'Em Atraso');
+    return titulosEmAtraso.length > 0;
+  });
 
   if (sacadosCriticos.length === 0) {
     return null; // Não exibir se não houver sacados críticos
@@ -26,15 +43,29 @@ export default function SacadosCriticosCedente({ sacados, titulos }) {
   const sacadosComInfo = sacadosCriticos.map(sacado => {
     const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id);
     const titulosEmAtraso = titulosSacado.filter(t => t.status === 'Em Atraso');
-    const valorAtraso = titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
     
-    // Encontrar título mais antigo em atraso
-    const tituloMaisAntigo = titulosEmAtraso.sort((a, b) => 
-      new Date(a.data_vencimento) - new Date(b.data_vencimento)
-    )[0];
+    // Verificar parcelas em atraso também
+    const tituloIds = titulosSacado.map(t => t.id);
+    const parcelasSacado = parcelas.filter(p => tituloIds.includes(p.titulo_id));
+    const parcelasEmAtraso = parcelasSacado.filter(p => p.status === 'Em Atraso');
     
-    const diasAtraso = tituloMaisAntigo 
-      ? differenceInDays(new Date(), new Date(tituloMaisAntigo.data_vencimento))
+    // Valor em atraso: soma de títulos EM ATRASO + parcelas EM ATRASO
+    const valorAtrasoTitulos = titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    const valorAtrasoParcelas = parcelasEmAtraso.reduce((sum, p) => sum + (p.valor || 0), 0);
+    const valorAtraso = valorAtrasoTitulos + valorAtrasoParcelas;
+    
+    // Encontrar data mais antiga (título ou parcela)
+    const datasAtraso = [
+      ...titulosEmAtraso.map(t => new Date(t.data_vencimento)),
+      ...parcelasEmAtraso.map(p => new Date(p.data_vencimento))
+    ].filter(d => !isNaN(d));
+    
+    const dataMaisAntiga = datasAtraso.length > 0 
+      ? datasAtraso.sort((a, b) => a - b)[0]
+      : null;
+    
+    const diasAtraso = dataMaisAntiga 
+      ? differenceInDays(new Date(), dataMaisAntiga)
       : 0;
 
     return {
@@ -42,6 +73,7 @@ export default function SacadosCriticosCedente({ sacados, titulos }) {
       valorAtraso,
       diasAtraso,
       qtdTitulosAtraso: titulosEmAtraso.length,
+      qtdParcelasAtraso: parcelasEmAtraso.length,
     };
   });
 
@@ -122,6 +154,14 @@ export default function SacadosCriticosCedente({ sacados, titulos }) {
                     <div className="mt-3 p-3 bg-red-100 rounded-lg border border-red-200">
                       <p className="text-sm text-red-800">
                         <strong>Motivo do bloqueio:</strong> {sacado.motivo_bloqueio}
+                      </p>
+                    </div>
+                  )}
+
+                  {!sacado.bloqueado && sacado.qtdParcelasAtraso > 0 && (
+                    <div className="mt-3 p-3 bg-amber-100 rounded-lg border border-amber-200">
+                      <p className="text-sm text-amber-800">
+                        <strong>⚠️ Parcelas em atraso:</strong> {sacado.qtdParcelasAtraso} parcela(s) vencida(s)
                       </p>
                     </div>
                   )}
