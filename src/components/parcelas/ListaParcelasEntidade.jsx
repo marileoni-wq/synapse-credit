@@ -106,6 +106,20 @@ export default function ListaParcelasEntidade({ tipo, entidadeId, entidadeNome }
         console.log('✅ Interação de pagamento em atraso criada!');
       }
 
+      // Verificar se TODAS as parcelas do título foram pagas
+      const todasParcelasAtualizadas = await base44.entities.Parcela.list();
+      const parcelasTitulo = todasParcelasAtualizadas.filter(p => p.titulo_id === titulo.id);
+      const todasPagas = parcelasTitulo.every(p => p.status === 'Paga');
+      
+      if (todasPagas) {
+        console.log('🎉 Todas as parcelas pagas! Atualizando título para PAGO...');
+        await base44.entities.Titulo.update(titulo.id, { 
+          status: 'Pago',
+          data_pagamento: dataHoje
+        });
+        console.log('✅ Título marcado como PAGO');
+      }
+
       // Recalcular health do sacado (que vai desbloquear automaticamente)
       const { recalcularMetricasSacado, recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
       
