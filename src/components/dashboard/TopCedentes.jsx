@@ -24,10 +24,12 @@ export default function TopCedentes({ title, subtitle, cedentes, tipo, loading }
   const config = tipoConfig[tipo] || tipoConfig.risco;
   const Icon = config.icon;
 
-  // Filtrar cedentes sem valor em aberto para o tipo "expansao" e "puxar"
+  // Filtrar cedentes válidos (com id e nome) e sem valor em aberto para certos tipos
   const cedentesFiltrados = useMemo(() => {
-    if (tipo === 'risco') return cedentes;
-    return cedentes.filter(c => (c.valor_em_aberto || 0) > 0);
+    // Primeiro filtrar cedentes válidos (existem e têm dados)
+    const cedentesValidos = cedentes.filter(c => c && c.id && c.nome);
+    if (tipo === 'risco') return cedentesValidos;
+    return cedentesValidos.filter(c => (c.valor_em_aberto || 0) > 0);
   }, [cedentes, tipo]);
 
   if (loading) {
