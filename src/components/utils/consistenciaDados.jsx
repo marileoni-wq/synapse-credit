@@ -88,9 +88,22 @@ export const recalcularMetricasSacado = async (sacadoId) => {
     valor: t.valor_nominal
   })));
 
-  // Calcular métricas de títulos
+  // Calcular métricas de títulos (APENAS títulos REALMENTE em atraso)
   const qtdTotal = titulos.length;
-  const titulosAbertoAtrasados = titulos.filter(t => t.status === 'Em Atraso').length;
+  
+  // NOVO: Filtrar títulos realmente em atraso (considerar parcelas pagas)
+  const titulosAbertoAtrasados = titulos.filter(t => {
+    if (t.status !== 'Em Atraso') return false;
+    
+    // Verificar se TODAS as parcelas deste título estão pagas
+    const parcelasTitulo = parcelas.filter(p => p.titulo_id === t.id);
+    if (parcelasTitulo.length > 0) {
+      const todasPagas = parcelasTitulo.every(p => p.status === 'Paga');
+      if (todasPagas) return false; // Título não está realmente em atraso
+    }
+    
+    return true;
+  }).length;
   const titulosPagosComAtraso = titulos.filter(t => t.flag_pago_com_atraso).length;
   const titulosComConflito = titulos.filter(t => t.flag_conflito).length;
   const titulosComDuvida = titulos.filter(t => t.flag_duvida_cobranca).length;
