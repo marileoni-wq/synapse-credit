@@ -77,10 +77,13 @@ export default function UploadNFeIA({ onCancel }) {
         segmento_cedente: 'Distribuidor',
         endereco_logradouro: dados.logradouro || '',
         endereco_numero: dados.numero || '',
+        endereco_complemento: dados.complemento || '',
         endereco_bairro: dados.bairro || '',
         endereco_cidade: dados.cidade || '',
         endereco_uf: dados.uf || '',
         endereco_cep: dados.cep || '',
+        email_contato: dados.email || '',
+        telefone_contato: dados.telefone || '',
         limite_credito: 0,
         status_atividade: 'Ativo',
         health_cedente: 'Atenção',
@@ -117,10 +120,13 @@ export default function UploadNFeIA({ onCancel }) {
         cedente_nome: cedenteVinculado.nome,
         endereco_logradouro: dados.logradouro || '',
         endereco_numero: dados.numero || '',
+        endereco_complemento: dados.complemento || '',
         endereco_bairro: dados.bairro || '',
         endereco_cidade: dados.cidade || '',
         endereco_uf: dados.uf || '',
         endereco_cep: dados.cep || '',
+        email_contato: dados.email || '',
+        telefone_contato: dados.telefone || '',
         valor_em_aberto: 0,
         health_sacado: 'Atenção',
       });
@@ -169,12 +175,33 @@ export default function UploadNFeIA({ onCancel }) {
   const processarPDF = async (file) => {
     const { file_url } = await base44.integrations.Core.UploadFile({ file });
 
-    const prompt = `Analise esta Nota Fiscal e extraia:
-- Número da NF, Série, Data de emissão (YYYY-MM-DD), Valor total
-- EMITENTE: CNPJ (só números), Nome/Razão Social
-- DESTINATÁRIO: CNPJ/CPF (só números), Nome/Razão Social  
-- DUPLICATAS: número, valor, data de vencimento (YYYY-MM-DD)
-Seja preciso nos valores e datas.`;
+    const prompt = `Analise este documento de Nota Fiscal com MÁXIMA PRECISÃO e extraia TODOS os dados disponíveis:
+
+**DADOS DA NOTA FISCAL:**
+- Número da NF
+- Série da NF  
+- Data de emissão (formato YYYY-MM-DD)
+- Valor total da nota
+
+**EMITENTE (CEDENTE) - EXTRAIA TUDO QUE ENCONTRAR:**
+- CNPJ (apenas números, sem pontuação)
+- Razão Social completa
+- Nome Fantasia (se houver)
+- Endereço completo: logradouro, número, complemento, bairro, cidade, UF, CEP
+- Telefone (se houver na nota)
+- Email (se houver na nota)
+
+**DESTINATÁRIO (SACADO) - EXTRAIA TUDO QUE ENCONTRAR:**
+- CNPJ ou CPF (apenas números, sem pontuação)
+- Razão Social ou Nome completo
+- Endereço completo: logradouro, número, complemento, bairro, cidade, UF, CEP
+- Telefone (se houver na nota)
+- Email (se houver na nota)
+
+**DUPLICATAS/PARCELAS:**
+- Para cada duplicata: número, valor, data de vencimento (YYYY-MM-DD)
+
+Seja EXTREMAMENTE PRECISO. Extraia TODOS os dados visíveis no documento.`;
 
     const response = await base44.integrations.Core.InvokeLLM({
       prompt,
@@ -188,8 +215,26 @@ Seja preciso nos valores e datas.`;
           valor_total: { type: "number" },
           cedente_cnpj: { type: "string" },
           cedente_nome: { type: "string" },
+          cedente_logradouro: { type: "string" },
+          cedente_numero: { type: "string" },
+          cedente_complemento: { type: "string" },
+          cedente_bairro: { type: "string" },
+          cedente_cidade: { type: "string" },
+          cedente_uf: { type: "string" },
+          cedente_cep: { type: "string" },
+          cedente_telefone: { type: "string" },
+          cedente_email: { type: "string" },
           sacado_cnpj: { type: "string" },
           sacado_nome: { type: "string" },
+          sacado_logradouro: { type: "string" },
+          sacado_numero: { type: "string" },
+          sacado_complemento: { type: "string" },
+          sacado_bairro: { type: "string" },
+          sacado_cidade: { type: "string" },
+          sacado_uf: { type: "string" },
+          sacado_cep: { type: "string" },
+          sacado_telefone: { type: "string" },
+          sacado_email: { type: "string" },
           parcelas: {
             type: "array",
             items: {
@@ -205,15 +250,35 @@ Seja preciso nos valores e datas.`;
       }
     });
 
-    // Criar cedente e sacado
+    // Criar cedente e sacado com TODOS os dados extraídos
     const cedente = await criarCedenteSePreciso({
       cnpj: response.cedente_cnpj,
       nome: response.cedente_nome,
+      razao_social: response.cedente_nome,
+      logradouro: response.cedente_logradouro,
+      numero: response.cedente_numero,
+      complemento: response.cedente_complemento,
+      bairro: response.cedente_bairro,
+      cidade: response.cedente_cidade,
+      uf: response.cedente_uf,
+      cep: response.cedente_cep,
+      telefone: response.cedente_telefone,
+      email: response.cedente_email,
     });
 
     const sacado = await criarSacadoSePreciso({
       cnpj: response.sacado_cnpj,
       nome: response.sacado_nome,
+      razao_social: response.sacado_nome,
+      logradouro: response.sacado_logradouro,
+      numero: response.sacado_numero,
+      complemento: response.sacado_complemento,
+      bairro: response.sacado_bairro,
+      cidade: response.sacado_cidade,
+      uf: response.sacado_uf,
+      cep: response.sacado_cep,
+      telefone: response.sacado_telefone,
+      email: response.sacado_email,
     }, cedente);
 
     // Refetch das listas
