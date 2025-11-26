@@ -40,6 +40,88 @@ const statusColors = {
   'Arquivada': 'bg-slate-700/80 text-white',
 };
 
+// Componente para exibir Janela de Oportunidade OU Situação de Cobrança (para atrasos)
+function JanelaOportunidadeOuCobranca({ cedente, titulos, oportunidadesProximas, oportunidadeFoco }) {
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  
+  // Verificar títulos em atraso do cedente
+  const titulosCedente = titulos.filter(t => t.cedente_id === cedente?.id);
+  const titulosEmAtraso = titulosCedente.filter(t => t.status === 'Em Atraso');
+  const valorEmAtraso = titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+  
+  // Calcular dias de atraso
+  let diasAtrasoMaisAntigo = 0;
+  let tituloMaisAtrasado = null;
+  titulosEmAtraso.forEach(t => {
+    if (t.data_vencimento) {
+      const dataVenc = new Date(t.data_vencimento + 'T00:00:00');
+      const diasAtraso = Math.ceil((hoje - dataVenc) / (1000 * 60 * 60 * 24));
+      if (diasAtraso > diasAtrasoMaisAntigo) {
+        diasAtrasoMaisAntigo = diasAtraso;
+        tituloMaisAtrasado = t;
+      }
+    }
+  });
+  
+  // Se há títulos em atraso, mostrar situação de cobrança
+  if (titulosEmAtraso.length > 0 && valorEmAtraso > 0) {
+    return (
+      <div className="space-y-3">
+        <h4 className="text-red-400 uppercase tracking-wide text-xs font-semibold flex items-center gap-2">
+          <AlertCircle className="w-4 h-4" />
+          Situação de Cobrança
+        </h4>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-sm p-2 rounded bg-red-900/30 border border-red-700/50">
+            <span className="text-red-300">Títulos em atraso</span>
+            <span className="text-red-200 font-bold">{titulosEmAtraso.length}</span>
+          </div>
+          <div className="flex items-center justify-between text-sm p-2 rounded bg-red-900/30 border border-red-700/50">
+            <span className="text-red-300">Valor total atrasado</span>
+            <span className="text-red-200 font-bold">{formatarValor(valorEmAtraso)}</span>
+          </div>
+          <div className="flex items-center justify-between text-sm p-2 rounded bg-red-900/30 border border-red-700/50">
+            <span className="text-red-300">Maior atraso</span>
+            <span className="text-red-200 font-bold">{diasAtrasoMaisAntigo} dias</span>
+          </div>
+        </div>
+        <p className="text-sm text-red-400 font-medium mt-4">
+          🚨 Prioridade: Cobrança urgente antes de novas operações
+        </p>
+      </div>
+    );
+  }
+  
+  // Caso contrário, mostrar janela de oportunidade normal
+  return (
+    <div className="space-y-3">
+      <h4 className="text-slate-300 uppercase tracking-wide text-xs font-semibold">Janela de Oportunidade</h4>
+      <div className="space-y-2">
+        {oportunidadesProximas.slice(0, 3).map((op, idx) => (
+          <div 
+            key={idx} 
+            className={`flex items-center justify-between text-sm p-2 rounded ${
+              oportunidadeFoco?.id === op.id 
+                ? 'bg-[#F97316]/20 border border-[#F97316]/50' 
+                : ''
+            }`}
+          >
+            <span className="text-slate-400">{op.periodo_relevante}</span>
+            <span className="text-slate-200 font-medium">{formatarValor(op.valor_potencial)}</span>
+          </div>
+        ))}
+      </div>
+      {oportunidadeFoco && (
+        <p className="text-sm text-[#F97316] font-medium mt-4">
+          Janela em foco: {oportunidadeFoco.periodo_relevante}
+          {oportunidadeFoco.sacado_nome && ` – com ${oportunidadeFoco.sacado_nome}`}
+        </p>
+      )}
+    </div>
+  );
+}
+
 // Componente para gerar justificativa dinâmica baseada nos dados reais
 function JustificativaDinamica({ oportunidade, cedente, titulos, valorTotal, sacadoPrincipal, valorSacadoPrincipal, oportunidadesProximas }) {
   
