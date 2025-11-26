@@ -253,9 +253,14 @@ export default function CadastrarTitulo() {
         });
       }
 
-      // Verificar bloqueio automático por parcelas vencidas
-      const { verificarBloqueioAutomatico } = await import('@/components/utils/bloqueioAutomatico');
-      await verificarBloqueioAutomatico(cedenteId, [...titulos.filter(t => t.cedente_id === cedenteId), titulo]);
+      // CRÍTICO: Recalcular métricas e verificar bloqueio após criar título
+      const { recalcularMetricasSacado, recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
+      
+      // Recalcular sacado (verifica bloqueio por parcelas em atraso)
+      await recalcularMetricasSacado(sacadoId);
+      
+      // Recalcular cedente (verifica bloqueio por sacados críticos)
+      await recalcularMetricasCedente(cedenteId);
 
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
