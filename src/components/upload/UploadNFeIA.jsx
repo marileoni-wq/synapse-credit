@@ -321,7 +321,10 @@ Seja PRECISO nas datas e valores.
 
   const handleParcelasChange = (docId, parcelas) => {
     setParcelasPorDocumento(prev => ({ ...prev, [docId]: parcelas }));
+    selecionarDocumento(docId, parcelas);
+  };
 
+  const selecionarDocumento = (docId, parcelas = []) => {
     const doc = documentos.find(d => d.id === docId);
     if (!doc) return;
 
