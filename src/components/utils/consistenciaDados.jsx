@@ -511,19 +511,26 @@ export const excluirCedenteComConsistencia = async (cedenteId) => {
 
   try {
     // 1. Buscar todos os dados relacionados de TODAS as entidades
-    const [sacados, titulos, interacoes, alertas, notas, tarefas, visitas, parcelas, oportunidades, arquivos, dadosSerasa] = await Promise.all([
+    // NOTA: Filtros com múltiplos campos precisam ser buscados separadamente e filtrados no cliente
+    const [sacados, titulos, interacoes, alertas, todasNotas, todasTarefas, visitas, parcelas, oportunidades, todosArquivos, todosDadosSerasa] = await Promise.all([
       safeFilter(base44.entities.Sacado, { cedente_id: cedenteId }),
       safeFilter(base44.entities.Titulo, { cedente_id: cedenteId }),
       safeFilter(base44.entities.Interacao, { cedente_id: cedenteId }),
       safeFilter(base44.entities.Alerta, { cedente_id: cedenteId }),
-      safeFilter(base44.entities.Nota, { entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
-      safeFilter(base44.entities.Tarefa, { entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
+      safeList(base44.entities.Nota),
+      safeList(base44.entities.Tarefa),
       safeFilter(base44.entities.VisitaEmLoco, { cedente_id: cedenteId }),
       safeList(base44.entities.Parcela),
       safeFilter(base44.entities.Oportunidade, { cedente_id: cedenteId }),
-      safeFilter(base44.entities.Arquivo, { entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
-      safeFilter(base44.entities.DadosSerasa, { entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
+      safeList(base44.entities.Arquivo),
+      safeList(base44.entities.DadosSerasa),
     ]);
+    
+    // Filtrar notas, tarefas, arquivos e dados serasa do cedente no cliente
+    const notas = todasNotas.filter(n => n.entidade_id === cedenteId && n.tipo_entidade === 'Cedente');
+    const tarefas = todasTarefas.filter(t => t.entidade_id === cedenteId && t.tipo_entidade === 'Cedente');
+    const arquivos = todosArquivos.filter(a => a.entidade_id === cedenteId && a.tipo_entidade === 'Cedente');
+    const dadosSerasa = todosDadosSerasa.filter(d => d.entidade_id === cedenteId && d.tipo_entidade === 'Cedente');
 
     console.log('📊 Dados encontrados:', {
       sacados: sacados.length,
