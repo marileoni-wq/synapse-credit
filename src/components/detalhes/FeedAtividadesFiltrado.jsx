@@ -182,12 +182,12 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
       }
     });
 
-    // Alertas
+    // Alertas - para Cedente, mostrar TODOS os alertas (mesmo os de sacados deste cedente)
     const alertasFiltrados = tipoEntidade === 'Cedente'
       ? alertas.filter(a => a.cedente_id === entidadeId)
       : alertas.filter(a => a.sacado_id === entidadeId);
 
-    alertasFiltrados.slice(0, 10).forEach(alerta => {
+    alertasFiltrados.forEach(alerta => {
       const dataOriginal = alerta.created_date;
       const dataAlerta = parseDataSegura(dataOriginal);
       if (isAfter(dataAlerta, dataInicioFiltro) && isBefore(dataAlerta, dataFimFiltro)) {
