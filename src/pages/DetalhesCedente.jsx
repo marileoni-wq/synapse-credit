@@ -496,7 +496,7 @@ export default function DetalhesCedente() {
         </div>
 
         {/* SACADOS CRÍTICOS */}
-        <SacadosCriticosCedente sacados={sacados} titulos={titulos} />
+        <SacadosCriticosCedente sacados={sacados} titulos={titulos} parcelas={todasParcelas} />
 
         {/* SACADOS DO CEDENTE */}
         <SacadosCedente sacados={sacados} cedente={cedente} />
