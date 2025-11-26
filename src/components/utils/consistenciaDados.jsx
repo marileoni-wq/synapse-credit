@@ -187,7 +187,9 @@ export const recalcularMetricasSacado = async (sacadoId) => {
   console.log('  Total de títulos:', qtdTotal);
   console.log('═══════════════════════════════════════════════════');
 
-  // Atualizar sacado com health correto
+  // Atualizar sacado com health correto E DESBLOQUEIO SE SAUDÁVEL
+  const deveDesbloquear = healthFinal === 'Saudável' || healthFinal === 'Atenção';
+  
   try {
     await base44.entities.Sacado.update(sacadoId, {
       quantidade_titulos_total: qtdTotal,
@@ -209,8 +211,17 @@ export const recalcularMetricasSacado = async (sacadoId) => {
       flag_critico: healthFinal === 'Crítico',
       flag_atencao: healthFinal === 'Atenção',
       flag_saudavel: healthFinal === 'Saudável',
+      // FORÇAR DESBLOQUEIO se health não é crítico
+      ...(deveDesbloquear ? {
+        bloqueado: false,
+        data_bloqueio: null,
+        motivo_bloqueio: null,
+      } : {}),
     });
     console.log('✅ Sacado atualizado com health correto:', sacado.nome);
+    if (deveDesbloquear) {
+      console.log('🔓 Sacado desbloqueado automaticamente (health:', healthFinal, ')');
+    }
   } catch (error) {
     console.error('❌ ERRO ao atualizar sacado:', error);
     throw error;
