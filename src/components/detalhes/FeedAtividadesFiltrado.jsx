@@ -147,27 +147,36 @@ export default function FeedAtividadesFiltrado({ entidadeId, tipoEntidade }) {
       }
     });
 
-    // Interações
+    // Interações - para Cedente, mostrar TODAS as interações (mesmo as de sacados deste cedente)
     const interacoesFiltradas = tipoEntidade === 'Cedente'
       ? interacoes.filter(i => i.cedente_id === entidadeId)
       : interacoes.filter(i => i.sacado_id === entidadeId);
 
-    interacoesFiltradas.slice(0, 15).forEach(interacao => {
+    interacoesFiltradas.forEach(interacao => {
       const dataOriginal = interacao.created_date;
       const dataInteracao = parseDataSegura(dataOriginal);
       if (isAfter(dataInteracao, dataInicioFiltro) && isBefore(dataInteracao, dataFimFiltro)) {
+        // Montar descrição mais completa
+        let descricao = `${interacao.area_responsavel} - ${interacao.clima}`;
+        if (interacao.sacado_nome && tipoEntidade === 'Cedente') {
+          descricao = `Sacado: ${interacao.sacado_nome} | ${descricao}`;
+        }
+        if (interacao.observacao) {
+          descricao += ` | ${interacao.observacao.substring(0, 60)}...`;
+        }
+        
         atividades.push({
           tipo: 'interacao',
           icone: MessageSquare,
-          cor: interacao.e_critica ? 'text-red-600' : 'text-purple-600',
-          corBg: interacao.e_critica ? 'bg-red-100' : 'bg-purple-100',
-          titulo: `Interação registrada`,
-          descricao: `${interacao.area_responsavel} - ${interacao.clima}`,
+          cor: interacao.e_positiva ? 'text-green-600' : (interacao.e_critica ? 'text-red-600' : 'text-purple-600'),
+          corBg: interacao.e_positiva ? 'bg-green-100' : (interacao.e_critica ? 'bg-red-100' : 'bg-purple-100'),
+          titulo: interacao.e_positiva ? `✅ ${interacao.tipos_interacao?.[0] || 'Interação positiva'}` : `Interação registrada`,
+          descricao: descricao,
           data: dataInteracao,
           dataOriginal: dataOriginal,
           badge: { 
-            text: interacao.e_critica ? 'Crítica' : 'Interação', 
-            color: interacao.e_critica ? 'bg-red-100 text-red-800' : 'bg-purple-100 text-purple-800'
+            text: interacao.e_positiva ? 'Positiva' : (interacao.e_critica ? 'Crítica' : 'Interação'), 
+            color: interacao.e_positiva ? 'bg-green-100 text-green-800' : (interacao.e_critica ? 'bg-red-100 text-red-800' : 'bg-purple-100 text-purple-800')
           }
         });
       }
