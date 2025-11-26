@@ -178,80 +178,49 @@ export default function UploadNFeIA({ onCancel }) {
     const file_url = uploadResult.file_url;
     console.log('✅ Arquivo enviado, URL:', file_url);
 
-    const prompt = `Você está analisando uma NOTA FISCAL ELETRÔNICA (NF-e) em formato PDF.
-EXTRAIA COM MÁXIMA PRECISÃO todos os dados visíveis no documento.
-
-IMPORTANTE: Leia TODAS as informações do documento cuidadosamente.
-
-**DADOS DA NOTA FISCAL:**
-- Número da NF (campo "Número" ou "NF-e Nº")
-- Série da NF
-- Data de emissão (formato YYYY-MM-DD)
-- Valor total da nota (campo "Valor Total da Nota" ou "VALOR TOTAL")
-
-**EMITENTE (quem emitiu a nota / CEDENTE):**
-- CNPJ do emitente (apenas números, sem pontos/traços)
-- Razão Social ou Nome do emitente
-- Endereço: logradouro, número, complemento, bairro, município/cidade, UF, CEP
-- Telefone do emitente (se disponível)
-- Email do emitente (se disponível)
-
-**DESTINATÁRIO (quem recebe a mercadoria / SACADO):**
-- CNPJ ou CPF do destinatário (apenas números, sem pontos/traços)
-- Razão Social ou Nome do destinatário
-- Endereço: logradouro, número, complemento, bairro, município/cidade, UF, CEP
-- Telefone do destinatário (se disponível)
-- Email do destinatário (se disponível)
-
-**DUPLICATAS/PARCELAS DE PAGAMENTO:**
-Se houver duplicatas ou parcelas na nota, extraia cada uma com:
-- Número da parcela/duplicata
-- Valor
-- Data de vencimento (formato YYYY-MM-DD)
-
-Retorne os dados no formato JSON especificado. Se algum campo não existir no documento, deixe como string vazia ou 0 para números.`;
-
-    console.log('🤖 Chamando IA para extrair dados...');
-    const response = await base44.integrations.Core.InvokeLLM({
-      prompt,
-      file_urls: file_url,
-      response_json_schema: {
+    console.log('🤖 Extraindo dados do PDF com IA...');
+    
+    // Usar ExtractDataFromUploadedFile que suporta PDF
+    const extractResult = await base44.integrations.Core.ExtractDataFromUploadedFile({
+      file_url: file_url,
+      json_schema: {
         type: "object",
         properties: {
-          numero_nf: { type: "string" },
-          serie_nf: { type: "string" },
-          data_emissao: { type: "string" },
-          valor_total: { type: "number" },
-          cedente_cnpj: { type: "string" },
-          cedente_nome: { type: "string" },
-          cedente_logradouro: { type: "string" },
-          cedente_numero: { type: "string" },
-          cedente_complemento: { type: "string" },
-          cedente_bairro: { type: "string" },
-          cedente_cidade: { type: "string" },
-          cedente_uf: { type: "string" },
-          cedente_cep: { type: "string" },
-          cedente_telefone: { type: "string" },
-          cedente_email: { type: "string" },
-          sacado_cnpj: { type: "string" },
-          sacado_nome: { type: "string" },
-          sacado_logradouro: { type: "string" },
-          sacado_numero: { type: "string" },
-          sacado_complemento: { type: "string" },
-          sacado_bairro: { type: "string" },
-          sacado_cidade: { type: "string" },
-          sacado_uf: { type: "string" },
-          sacado_cep: { type: "string" },
-          sacado_telefone: { type: "string" },
-          sacado_email: { type: "string" },
+          numero_nf: { type: "string", description: "Número da nota fiscal" },
+          serie_nf: { type: "string", description: "Série da nota fiscal" },
+          data_emissao: { type: "string", description: "Data de emissão no formato YYYY-MM-DD" },
+          valor_total: { type: "number", description: "Valor total da nota fiscal" },
+          cedente_cnpj: { type: "string", description: "CNPJ do emitente (apenas números)" },
+          cedente_nome: { type: "string", description: "Razão social ou nome do emitente" },
+          cedente_logradouro: { type: "string", description: "Logradouro do emitente" },
+          cedente_numero: { type: "string", description: "Número do endereço do emitente" },
+          cedente_complemento: { type: "string", description: "Complemento do endereço do emitente" },
+          cedente_bairro: { type: "string", description: "Bairro do emitente" },
+          cedente_cidade: { type: "string", description: "Cidade do emitente" },
+          cedente_uf: { type: "string", description: "UF do emitente" },
+          cedente_cep: { type: "string", description: "CEP do emitente" },
+          cedente_telefone: { type: "string", description: "Telefone do emitente" },
+          cedente_email: { type: "string", description: "Email do emitente" },
+          sacado_cnpj: { type: "string", description: "CNPJ ou CPF do destinatário (apenas números)" },
+          sacado_nome: { type: "string", description: "Razão social ou nome do destinatário" },
+          sacado_logradouro: { type: "string", description: "Logradouro do destinatário" },
+          sacado_numero: { type: "string", description: "Número do endereço do destinatário" },
+          sacado_complemento: { type: "string", description: "Complemento do endereço do destinatário" },
+          sacado_bairro: { type: "string", description: "Bairro do destinatário" },
+          sacado_cidade: { type: "string", description: "Cidade do destinatário" },
+          sacado_uf: { type: "string", description: "UF do destinatário" },
+          sacado_cep: { type: "string", description: "CEP do destinatário" },
+          sacado_telefone: { type: "string", description: "Telefone do destinatário" },
+          sacado_email: { type: "string", description: "Email do destinatário" },
           parcelas: {
             type: "array",
+            description: "Lista de duplicatas/parcelas de pagamento",
             items: {
               type: "object",
               properties: {
-                numero_parcela: { type: "string" },
-                valor: { type: "number" },
-                data_vencimento: { type: "string" }
+                numero_parcela: { type: "string", description: "Número da parcela" },
+                valor: { type: "number", description: "Valor da parcela" },
+                data_vencimento: { type: "string", description: "Data de vencimento no formato YYYY-MM-DD" }
               }
             }
           }
@@ -259,7 +228,14 @@ Retorne os dados no formato JSON especificado. Se algum campo não existir no do
       }
     });
 
-    console.log('✅ Resposta da IA recebida:', response);
+    console.log('✅ Resultado da extração:', extractResult);
+    
+    if (extractResult.status === 'error') {
+      throw new Error(extractResult.details || 'Erro ao extrair dados do PDF');
+    }
+
+    const response = extractResult.output || {};
+    console.log('✅ Dados extraídos:', response);
 
     // Criar cedente e sacado com TODOS os dados extraídos
     const cedente = await criarCedenteSePreciso({
