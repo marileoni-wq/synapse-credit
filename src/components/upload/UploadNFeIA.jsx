@@ -259,6 +259,8 @@ Retorne os dados no formato JSON especificado. Se algum campo não existir no do
       }
     });
 
+    console.log('✅ Resposta da IA recebida:', response);
+
     // Criar cedente e sacado com TODOS os dados extraídos
     const cedente = await criarCedenteSePreciso({
       cnpj: response.cedente_cnpj,
