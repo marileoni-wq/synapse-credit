@@ -39,7 +39,29 @@ export const recalcularMetricasSacado = async (sacadoId) => {
   hoje.setHours(0, 0, 0, 0);
   
   for (const titulo of titulos) {
-    if (!titulo.data_vencimento || titulo.status === 'Pago' || titulo.status === 'Cancelado') {
+    if (titulo.status === 'Cancelado') {
+      continue;
+    }
+    
+    // NOVO: Verificar se TODAS as parcelas do título estão pagas
+    const parcelasTitulo = parcelas.filter(p => p.titulo_id === titulo.id);
+    if (parcelasTitulo.length > 0) {
+      const todasPagas = parcelasTitulo.every(p => p.status === 'Paga');
+      if (todasPagas && titulo.status !== 'Pago') {
+        console.log(`🎉 Todas parcelas pagas! Atualizando título ${titulo.numero_titulo} para PAGO`);
+        const dataHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+        await base44.entities.Titulo.update(titulo.id, { status: 'Pago', data_pagamento: dataHoje });
+        titulo.status = 'Pago';
+        continue;
+      }
+    }
+    
+    // Se já está pago, não recalcular
+    if (titulo.status === 'Pago') {
+      continue;
+    }
+    
+    if (!titulo.data_vencimento) {
       continue;
     }
     
