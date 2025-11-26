@@ -19,15 +19,28 @@ export default function SacadosCriticosCedente({ sacados, titulos, parcelas = []
     const titulosSacado = titulos.filter(t => t.sacado_id === s.id);
     const tituloIds = titulosSacado.map(t => t.id);
     
-    // Verificar parcelas EM ATRASO (não pagas)
+    // Verificar parcelas do sacado
     const parcelasSacado = parcelas.filter(p => tituloIds.includes(p.titulo_id));
     const parcelasEmAtraso = parcelasSacado.filter(p => p.status === 'Em Atraso');
     
-    // Verificar títulos EM ATRASO (não pagos)
-    const titulosEmAtraso = titulosSacado.filter(t => t.status === 'Em Atraso');
+    // Para cada título "Em Atraso", verificar se TODAS as parcelas estão pagas
+    // Se todas as parcelas estão pagas, o título não deve ser considerado em atraso
+    const titulosRealmenteEmAtraso = titulosSacado.filter(t => {
+      if (t.status !== 'Em Atraso') return false;
+      
+      // Verificar parcelas deste título específico
+      const parcelasTitulo = parcelasSacado.filter(p => p.titulo_id === t.id);
+      
+      // Se não tem parcelas cadastradas, usar status do título
+      if (parcelasTitulo.length === 0) return true;
+      
+      // Se tem parcelas, verificar se alguma está em atraso ou aberta
+      const parcelasNaoPagas = parcelasTitulo.filter(p => p.status !== 'Paga');
+      return parcelasNaoPagas.length > 0;
+    });
     
-    // SÓ é crítico se tiver parcelas ou títulos EM ATRASO AGORA
-    const temAtrasoReal = parcelasEmAtraso.length > 0 || titulosEmAtraso.length > 0;
+    // SÓ é crítico se tiver parcelas EM ATRASO ou títulos REALMENTE em atraso
+    const temAtrasoReal = parcelasEmAtraso.length > 0 || titulosRealmenteEmAtraso.length > 0;
     
     // Ou se estiver bloqueado COM atraso real
     const bloqueadoComAtraso = s.bloqueado === true && temAtrasoReal;
