@@ -180,14 +180,22 @@ export default function Titulos() {
       const dataVenc = new Date(t.data_vencimento + 'T00:00:00');
       const diasParaVencer = Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24));
 
-      // Se o título tem parcelas atrasadas, mudar o status para "Em Atraso"
+      // Verificar parcelas do título
+      const parcelasTitulo = parcelas.filter(p => p.titulo_id === t.id);
+      const todasParcelasPagas = parcelasTitulo.length > 0 && parcelasTitulo.every(p => p.status === 'Paga');
+      
       let statusFinal = t.status;
-      if (titulosComParcelasAtrasadas.has(t.id) && t.status !== 'Pago' && t.status !== 'Cancelado') {
+      
+      // Se TODAS as parcelas estão pagas, o título é PAGO (independente do status atual)
+      if (todasParcelasPagas) {
+        statusFinal = 'Pago';
+      }
+      // Se o título tem parcelas atrasadas (não pagas), mudar o status para "Em Atraso"
+      else if (titulosComParcelasAtrasadas.has(t.id) && t.status !== 'Pago' && t.status !== 'Cancelado') {
         statusFinal = 'Em Atraso';
       }
-      
       // Se vence hoje, status especial
-      if (diasParaVencer === 0 && statusFinal === 'Aberto') {
+      else if (diasParaVencer === 0 && statusFinal === 'Aberto') {
         statusFinal = 'Atenção';
       }
 
@@ -200,7 +208,7 @@ export default function Titulos() {
         atraso_dias: diasParaVencer < 0 ? Math.abs(diasParaVencer) : 0,
       };
     });
-  }, [titulos, cedentes, sacados, titulosComParcelasAtrasadas]);
+  }, [titulos, cedentes, sacados, parcelas, titulosComParcelasAtrasadas]);
 
   const titulosFiltrados = useMemo(() => {
     const filtrados = titulosEnriquecidos.filter(t => {
