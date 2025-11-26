@@ -58,9 +58,24 @@ export function calcularHealthSacado(sacado, interacoes = [], titulosSacado = []
   
   // ============================================================
   // REGRA ABSOLUTA #2: Título em atraso (sem parcelas) = SACADO CRÍTICO
+  // IMPORTANTE: Ignorar títulos onde TODAS as parcelas estão pagas
   // ============================================================
   console.log('🔍 VERIFICANDO REGRA ABSOLUTA #2: Títulos em atraso');
-  const titulosEmAtraso = titulosSacado.filter(t => t.status === 'Em Atraso');
+  const titulosEmAtraso = titulosSacado.filter(t => {
+    if (t.status !== 'Em Atraso') return false;
+    
+    // Verificar se TODAS as parcelas deste título estão pagas
+    const parcelasTitulo = parcelas.filter(p => p.titulo_id === t.id);
+    if (parcelasTitulo.length > 0) {
+      const todasPagas = parcelasTitulo.every(p => p.status === 'Paga');
+      if (todasPagas) {
+        console.log(`  Título ${t.numero_titulo} ignorado - todas parcelas pagas`);
+        return false;
+      }
+    }
+    
+    return true;
+  });
   const temTituloAtrasado = titulosEmAtraso.length > 0;
   
   console.log('  Títulos em atraso encontrados:', titulosEmAtraso.length);
