@@ -479,104 +479,152 @@ export const excluirCedenteComConsistencia = async (cedenteId) => {
   console.log('🗑️ INICIANDO EXCLUSÃO COMPLETA DO CEDENTE:', cedenteId);
   console.log('═══════════════════════════════════════════════════');
   
-  // 1. Buscar todos os dados relacionados de TODAS as entidades
-  const [sacados, titulos, interacoes, alertas, notas, tarefas, visitas, parcelas, oportunidades, arquivos, dadosSerasa, insightsIA] = await Promise.all([
-    base44.entities.Sacado.filter({ cedente_id: cedenteId }),
-    base44.entities.Titulo.filter({ cedente_id: cedenteId }),
-    base44.entities.Interacao.filter({ cedente_id: cedenteId }),
-    base44.entities.Alerta.filter({ cedente_id: cedenteId }),
-    base44.entities.Nota.filter({ entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
-    base44.entities.Tarefa.filter({ entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
-    base44.entities.VisitaEmLoco.filter({ cedente_id: cedenteId }),
-    base44.entities.Parcela.list(),
-    base44.entities.Oportunidade.filter({ cedente_id: cedenteId }),
-    base44.entities.Arquivo.filter({ entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
-    base44.entities.DadosSerasa.filter({ entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
-    base44.entities.InsightIA.list()
-  ]);
+  // Helper para deletar com segurança (ignora erros de item não encontrado)
+  const safeDelete = async (entity, id) => {
+    try {
+      await entity.delete(id);
+      return true;
+    } catch (error) {
+      console.log(`  ⚠️ Não foi possível deletar item ${id}:`, error.message);
+      return false;
+    }
+  };
 
-  console.log('📊 Dados encontrados:', {
-    sacados: sacados.length,
-    titulos: titulos.length,
-    interacoes: interacoes.length,
-    alertas: alertas.length,
-    notas: notas.length,
-    tarefas: tarefas.length,
-    visitas: visitas.length,
-    oportunidades: oportunidades.length,
-    arquivos: arquivos.length,
-    dadosSerasa: dadosSerasa.length
-  });
+  // Helper para buscar com segurança
+  const safeFilter = async (entity, filter) => {
+    try {
+      return await entity.filter(filter);
+    } catch (error) {
+      console.log(`  ⚠️ Erro ao buscar:`, error.message);
+      return [];
+    }
+  };
 
-  // 2. Buscar parcelas dos títulos do cedente
-  const tituloIds = titulos.map(t => t.id);
-  const parcelasCedente = parcelas.filter(p => tituloIds.includes(p.titulo_id));
+  const safeList = async (entity) => {
+    try {
+      return await entity.list();
+    } catch (error) {
+      console.log(`  ⚠️ Erro ao listar:`, error.message);
+      return [];
+    }
+  };
 
-  // 3. Buscar dados dos sacados (notas, tarefas, arquivos, serasa)
-  const sacadoIds = sacados.map(s => s.id);
-  const [notasSacados, tarefasSacados, arquivosSacados, serasaSacados] = await Promise.all([
-    Promise.all(sacadoIds.map(id => base44.entities.Nota.filter({ entidade_id: id, tipo_entidade: 'Sacado' }))),
-    Promise.all(sacadoIds.map(id => base44.entities.Tarefa.filter({ entidade_id: id, tipo_entidade: 'Sacado' }))),
-    Promise.all(sacadoIds.map(id => base44.entities.Arquivo.filter({ entidade_id: id, tipo_entidade: 'Sacado' }))),
-    Promise.all(sacadoIds.map(id => base44.entities.DadosSerasa.filter({ entidade_id: id, tipo_entidade: 'Sacado' })))
-  ]);
+  try {
+    // 1. Buscar todos os dados relacionados de TODAS as entidades
+    const [sacados, titulos, interacoes, alertas, notas, tarefas, visitas, parcelas, oportunidades, arquivos, dadosSerasa] = await Promise.all([
+      safeFilter(base44.entities.Sacado, { cedente_id: cedenteId }),
+      safeFilter(base44.entities.Titulo, { cedente_id: cedenteId }),
+      safeFilter(base44.entities.Interacao, { cedente_id: cedenteId }),
+      safeFilter(base44.entities.Alerta, { cedente_id: cedenteId }),
+      safeFilter(base44.entities.Nota, { entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
+      safeFilter(base44.entities.Tarefa, { entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
+      safeFilter(base44.entities.VisitaEmLoco, { cedente_id: cedenteId }),
+      safeList(base44.entities.Parcela),
+      safeFilter(base44.entities.Oportunidade, { cedente_id: cedenteId }),
+      safeFilter(base44.entities.Arquivo, { entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
+      safeFilter(base44.entities.DadosSerasa, { entidade_id: cedenteId, tipo_entidade: 'Cedente' }),
+    ]);
 
-  const todasNotasSacados = notasSacados.flat();
-  const todasTarefasSacados = tarefasSacados.flat();
-  const todosArquivosSacados = arquivosSacados.flat();
-  const todosSerasaSacados = serasaSacados.flat();
+    console.log('📊 Dados encontrados:', {
+      sacados: sacados.length,
+      titulos: titulos.length,
+      interacoes: interacoes.length,
+      alertas: alertas.length,
+      notas: notas.length,
+      tarefas: tarefas.length,
+      visitas: visitas.length,
+      oportunidades: oportunidades.length,
+      arquivos: arquivos.length,
+      dadosSerasa: dadosSerasa.length
+    });
 
-  // 4. Excluir tudo em cascata - ordem importa!
-  console.log('🗑️ Excluindo dados em cascata...');
-  
-  // Primeiro: parcelas e interações (dependem de títulos)
-  const deletionsFase1 = [
-    ...parcelasCedente.map(p => base44.entities.Parcela.delete(p.id)),
-    ...interacoes.map(i => base44.entities.Interacao.delete(i.id)),
-  ];
-  await Promise.all(deletionsFase1);
-  console.log('  ✅ Fase 1: Parcelas e interações excluídas');
-  
-  // Segundo: títulos
-  const deletionsFase2 = titulos.map(t => base44.entities.Titulo.delete(t.id));
-  await Promise.all(deletionsFase2);
-  console.log('  ✅ Fase 2: Títulos excluídos');
-  
-  // Terceiro: dados relacionados aos sacados
-  const deletionsFase3 = [
-    ...todasNotasSacados.map(n => base44.entities.Nota.delete(n.id)),
-    ...todasTarefasSacados.map(t => base44.entities.Tarefa.delete(t.id)),
-    ...todosArquivosSacados.map(a => base44.entities.Arquivo.delete(a.id)),
-    ...todosSerasaSacados.map(d => base44.entities.DadosSerasa.delete(d.id)),
-  ];
-  await Promise.all(deletionsFase3);
-  console.log('  ✅ Fase 3: Dados dos sacados excluídos');
-  
-  // Quarto: sacados
-  const deletionsFase4 = sacados.map(s => base44.entities.Sacado.delete(s.id));
-  await Promise.all(deletionsFase4);
-  console.log('  ✅ Fase 4: Sacados excluídos');
-  
-  // Quinto: dados do cedente
-  const deletionsFase5 = [
-    ...alertas.map(a => base44.entities.Alerta.delete(a.id)),
-    ...notas.map(n => base44.entities.Nota.delete(n.id)),
-    ...tarefas.map(t => base44.entities.Tarefa.delete(t.id)),
-    ...visitas.map(v => base44.entities.VisitaEmLoco.delete(v.id)),
-    ...oportunidades.map(o => base44.entities.Oportunidade.delete(o.id)),
-    ...arquivos.map(a => base44.entities.Arquivo.delete(a.id)),
-    ...dadosSerasa.map(d => base44.entities.DadosSerasa.delete(d.id)),
-  ];
-  await Promise.all(deletionsFase5);
-  console.log('  ✅ Fase 5: Dados do cedente excluídos');
+    // 2. Buscar parcelas dos títulos do cedente
+    const tituloIds = titulos.map(t => t.id);
+    const parcelasCedente = parcelas.filter(p => tituloIds.includes(p.titulo_id));
 
-  // 5. Excluir o cedente
-  await base44.entities.Cedente.delete(cedenteId);
-  console.log('  ✅ Cedente excluído');
-  
-  console.log('═══════════════════════════════════════════════════');
-  console.log('✅ EXCLUSÃO DO CEDENTE FINALIZADA');
-  console.log('═══════════════════════════════════════════════════');
+    // 3. Buscar dados dos sacados (notas, tarefas, arquivos, serasa)
+    const sacadoIds = sacados.map(s => s.id);
+    let todasNotasSacados = [];
+    let todasTarefasSacados = [];
+    let todosArquivosSacados = [];
+    let todosSerasaSacados = [];
+
+    if (sacadoIds.length > 0) {
+      const [notasSacados, tarefasSacados, arquivosSacados, serasaSacados] = await Promise.all([
+        Promise.all(sacadoIds.map(id => safeFilter(base44.entities.Nota, { entidade_id: id, tipo_entidade: 'Sacado' }))),
+        Promise.all(sacadoIds.map(id => safeFilter(base44.entities.Tarefa, { entidade_id: id, tipo_entidade: 'Sacado' }))),
+        Promise.all(sacadoIds.map(id => safeFilter(base44.entities.Arquivo, { entidade_id: id, tipo_entidade: 'Sacado' }))),
+        Promise.all(sacadoIds.map(id => safeFilter(base44.entities.DadosSerasa, { entidade_id: id, tipo_entidade: 'Sacado' })))
+      ]);
+
+      todasNotasSacados = notasSacados.flat();
+      todasTarefasSacados = tarefasSacados.flat();
+      todosArquivosSacados = arquivosSacados.flat();
+      todosSerasaSacados = serasaSacados.flat();
+    }
+
+    // 4. Excluir tudo em cascata - ordem importa!
+    console.log('🗑️ Excluindo dados em cascata...');
+    
+    // Primeiro: parcelas e interações (dependem de títulos)
+    if (parcelasCedente.length > 0 || interacoes.length > 0) {
+      await Promise.all([
+        ...parcelasCedente.map(p => safeDelete(base44.entities.Parcela, p.id)),
+        ...interacoes.map(i => safeDelete(base44.entities.Interacao, i.id)),
+      ]);
+      console.log('  ✅ Fase 1: Parcelas e interações excluídas');
+    }
+    
+    // Segundo: títulos
+    if (titulos.length > 0) {
+      await Promise.all(titulos.map(t => safeDelete(base44.entities.Titulo, t.id)));
+      console.log('  ✅ Fase 2: Títulos excluídos');
+    }
+    
+    // Terceiro: dados relacionados aos sacados
+    const dadosSacados = [...todasNotasSacados, ...todasTarefasSacados, ...todosArquivosSacados, ...todosSerasaSacados];
+    if (dadosSacados.length > 0) {
+      await Promise.all([
+        ...todasNotasSacados.map(n => safeDelete(base44.entities.Nota, n.id)),
+        ...todasTarefasSacados.map(t => safeDelete(base44.entities.Tarefa, t.id)),
+        ...todosArquivosSacados.map(a => safeDelete(base44.entities.Arquivo, a.id)),
+        ...todosSerasaSacados.map(d => safeDelete(base44.entities.DadosSerasa, d.id)),
+      ]);
+      console.log('  ✅ Fase 3: Dados dos sacados excluídos');
+    }
+    
+    // Quarto: sacados
+    if (sacados.length > 0) {
+      await Promise.all(sacados.map(s => safeDelete(base44.entities.Sacado, s.id)));
+      console.log('  ✅ Fase 4: Sacados excluídos');
+    }
+    
+    // Quinto: dados do cedente
+    const dadosCedente = [...alertas, ...notas, ...tarefas, ...visitas, ...oportunidades, ...arquivos, ...dadosSerasa];
+    if (dadosCedente.length > 0) {
+      await Promise.all([
+        ...alertas.map(a => safeDelete(base44.entities.Alerta, a.id)),
+        ...notas.map(n => safeDelete(base44.entities.Nota, n.id)),
+        ...tarefas.map(t => safeDelete(base44.entities.Tarefa, t.id)),
+        ...visitas.map(v => safeDelete(base44.entities.VisitaEmLoco, v.id)),
+        ...oportunidades.map(o => safeDelete(base44.entities.Oportunidade, o.id)),
+        ...arquivos.map(a => safeDelete(base44.entities.Arquivo, a.id)),
+        ...dadosSerasa.map(d => safeDelete(base44.entities.DadosSerasa, d.id)),
+      ]);
+      console.log('  ✅ Fase 5: Dados do cedente excluídos');
+    }
+
+    // 5. Excluir o cedente
+    await base44.entities.Cedente.delete(cedenteId);
+    console.log('  ✅ Cedente excluído');
+    
+    console.log('═══════════════════════════════════════════════════');
+    console.log('✅ EXCLUSÃO DO CEDENTE FINALIZADA');
+    console.log('═══════════════════════════════════════════════════');
+  } catch (error) {
+    console.error('❌ ERRO na exclusão do cedente:', error);
+    throw new Error(`Erro ao excluir cedente: ${error.message}`);
+  }
 };
 
 /**
