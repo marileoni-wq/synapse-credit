@@ -380,11 +380,33 @@ Seja PRECISO nas datas e valores.
 
     setDocumentoSelecionado(docId);
     setNumeroTitulo(doc.numero_nf || doc.numero_titulo || '');
-    setCedenteId(doc.cedente_id || '');
-    setSacadoId(doc.sacado_id || '');
     setValorNominal(valorTotal);
     setDataEmissao(doc.data_emissao || '');
     setDataVencimento(ultimaData || doc.data_emissao || '');
+    
+    // Buscar cedente e sacado pelo ID do documento OU pelo CNPJ extraído
+    let cedenteEncontrado = doc.cedente_id || '';
+    let sacadoEncontrado = doc.sacado_id || '';
+    
+    // Se não tiver ID, tentar encontrar pelo CNPJ
+    if (!cedenteEncontrado && doc.cedente_cnpj) {
+      const cnpjLimpo = doc.cedente_cnpj.replace(/\D/g, '');
+      const cedentePorCnpj = cedentes.find(c => c.documento?.replace(/\D/g, '') === cnpjLimpo);
+      if (cedentePorCnpj) {
+        cedenteEncontrado = cedentePorCnpj.id;
+      }
+    }
+    
+    if (!sacadoEncontrado && doc.sacado_cnpj) {
+      const cnpjLimpo = doc.sacado_cnpj.replace(/\D/g, '');
+      const sacadoPorCnpj = sacados.find(s => s.documento?.replace(/\D/g, '') === cnpjLimpo);
+      if (sacadoPorCnpj) {
+        sacadoEncontrado = sacadoPorCnpj.id;
+      }
+    }
+    
+    setCedenteId(cedenteEncontrado);
+    setSacadoId(sacadoEncontrado);
   };
 
 
