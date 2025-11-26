@@ -11,48 +11,54 @@ import { ptBR } from "date-fns/locale";
 /**
  * Componente que exibe os Sacados Críticos de um Cedente
  * Mostra quais sacados estão causando impacto no health do cedente
+ * APENAS mostra sacados com títulos/parcelas REALMENTE em atraso (não pagos)
  */
 export default function SacadosCriticosCedente({ sacados, titulos, parcelas = [] }) {
-  // Filtrar sacados críticos, bloqueados OU com parcelas em atraso
+  // Filtrar sacados com títulos/parcelas EM ATRASO (status atual, não histórico)
   const sacadosCriticos = sacados.filter(s => {
-    // Critério 1: Bloqueado ou health crítico
-    if (s.bloqueado === true || s.health_sacado === 'Crítico') {
-      return true;
-    }
-    
-    // Critério 2: Tem parcelas em atraso (verificar títulos e parcelas)
     const titulosSacado = titulos.filter(t => t.sacado_id === s.id);
     const tituloIds = titulosSacado.map(t => t.id);
+    
+    // Verificar parcelas EM ATRASO (não pagas)
     const parcelasSacado = parcelas.filter(p => tituloIds.includes(p.titulo_id));
     const parcelasEmAtraso = parcelasSacado.filter(p => p.status === 'Em Atraso');
     
-    if (parcelasEmAtraso.length > 0) {
-      return true;
-    }
-    
-    // Critério 3: Tem títulos em atraso
+    // Verificar títulos EM ATRASO (não pagos)
     const titulosEmAtraso = titulosSacado.filter(t => t.status === 'Em Atraso');
-    return titulosEmAtraso.length > 0;
+    
+    // SÓ é crítico se tiver parcelas ou títulos EM ATRASO AGORA
+    const temAtrasoReal = parcelasEmAtraso.length > 0 || titulosEmAtraso.length > 0;
+    
+    // Ou se estiver bloqueado COM atraso real
+    const bloqueadoComAtraso = s.bloqueado === true && temAtrasoReal;
+    
+    return temAtrasoReal || bloqueadoComAtraso;
   });
 
   if (sacadosCriticos.length === 0) {
     return null; // Não exibir se não houver sacados críticos
   }
 
-  // Calcular informações de cada sacado crítico
+  // Calcular informações de cada sacado crítico (APENAS valores reais em atraso)
   const sacadosComInfo = sacadosCriticos.map(sacado => {
     const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id);
     const titulosEmAtraso = titulosSacado.filter(t => t.status === 'Em Atraso');
     
-    // Verificar parcelas em atraso também
+    // Verificar parcelas em atraso (NÃO pagas)
     const tituloIds = titulosSacado.map(t => t.id);
     const parcelasSacado = parcelas.filter(p => tituloIds.includes(p.titulo_id));
     const parcelasEmAtraso = parcelasSacado.filter(p => p.status === 'Em Atraso');
     
-    // Valor em atraso: soma de títulos EM ATRASO + parcelas EM ATRASO
-    const valorAtrasoTitulos = titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
-    const valorAtrasoParcelas = parcelasEmAtraso.reduce((sum, p) => sum + (p.valor || 0), 0);
-    const valorAtraso = valorAtrasoTitulos + valorAtrasoParcelas;
+    // Evitar duplicação: usar APENAS parcelas se existirem, senão títulos
+    // Isso evita contar o mesmo valor duas vezes
+    let valorAtraso = 0;
+    if (parcelasEmAtraso.length > 0) {
+      // Se tem parcelas em atraso, usar valor das parcelas (mais preciso)
+      valorAtraso = parcelasEmAtraso.reduce((sum, p) => sum + (p.valor || 0), 0);
+    } else {
+      // Se não tem parcelas mas tem títulos em atraso
+      valorAtraso = titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    }
     
     // Encontrar data mais antiga (título ou parcela)
     const datasAtraso = [
