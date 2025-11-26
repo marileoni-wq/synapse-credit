@@ -182,6 +182,24 @@ export default function UploadNFeIA({ onCancel }) {
             : d
         ));
 
+        // Selecionar automaticamente o documento e preencher formulário
+        setTimeout(() => {
+          setDocumentoSelecionado(docId);
+          setNumeroTitulo(dadosNFe.numero_nf || '');
+          setCedenteId(cedente?.id || '');
+          setSacadoId(sacado?.id || '');
+          setValorNominal(dadosNFe.valor_total || 0);
+          setDataEmissao(dadosNFe.data_emissao || '');
+          const ultimaParcela = dadosNFe.parcelas?.sort((a, b) => 
+            new Date(b.data_vencimento) - new Date(a.data_vencimento)
+          )[0];
+          setDataVencimento(ultimaParcela?.data_vencimento || dadosNFe.data_emissao || '');
+          setParcelasPorDocumento(prev => ({ 
+            ...prev, 
+            [docId]: dadosNFe.parcelas?.map((_, i) => i) || [] 
+          }));
+        }, 100);
+
       } else {
         // Upload e processamento com IA para PDF/imagem
         const { file_url } = await base44.integrations.Core.UploadFile({ file });
