@@ -416,6 +416,19 @@ Seja EXTREMAMENTE PRECISO. Extraia TODOS os dados visíveis no documento.`;
           quantidade_titulos_total: (sacado.quantidade_titulos_total || 0) + 1
         });
       }
+
+      // CRÍTICO: Verificar bloqueio e recalcular métricas após criar título
+      const { recalcularMetricasSacado, recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
+      
+      // Recalcular sacado (verifica bloqueio por parcelas em atraso)
+      if (data.sacado_id) {
+        await recalcularMetricasSacado(data.sacado_id);
+      }
+      
+      // Recalcular cedente (verifica bloqueio por sacados críticos)
+      if (data.cedente_id) {
+        await recalcularMetricasCedente(data.cedente_id);
+      }
       
       return titulo;
     },
