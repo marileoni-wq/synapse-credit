@@ -173,39 +173,48 @@ export default function UploadNFeIA({ onCancel }) {
 
   // Processar arquivo PDF com IA
   const processarPDF = async (file) => {
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    console.log('📤 Iniciando upload do arquivo PDF...');
+    const uploadResult = await base44.integrations.Core.UploadFile({ file });
+    const file_url = uploadResult.file_url;
+    console.log('✅ Arquivo enviado, URL:', file_url);
 
-    const prompt = `Analise este documento de Nota Fiscal com MÁXIMA PRECISÃO e extraia TODOS os dados disponíveis:
+    const prompt = `Você está analisando uma NOTA FISCAL ELETRÔNICA (NF-e) em formato PDF.
+EXTRAIA COM MÁXIMA PRECISÃO todos os dados visíveis no documento.
+
+IMPORTANTE: Leia TODAS as informações do documento cuidadosamente.
 
 **DADOS DA NOTA FISCAL:**
-- Número da NF
-- Série da NF  
+- Número da NF (campo "Número" ou "NF-e Nº")
+- Série da NF
 - Data de emissão (formato YYYY-MM-DD)
-- Valor total da nota
+- Valor total da nota (campo "Valor Total da Nota" ou "VALOR TOTAL")
 
-**EMITENTE (CEDENTE) - EXTRAIA TUDO QUE ENCONTRAR:**
-- CNPJ (apenas números, sem pontuação)
-- Razão Social completa
-- Nome Fantasia (se houver)
-- Endereço completo: logradouro, número, complemento, bairro, cidade, UF, CEP
-- Telefone (se houver na nota)
-- Email (se houver na nota)
+**EMITENTE (quem emitiu a nota / CEDENTE):**
+- CNPJ do emitente (apenas números, sem pontos/traços)
+- Razão Social ou Nome do emitente
+- Endereço: logradouro, número, complemento, bairro, município/cidade, UF, CEP
+- Telefone do emitente (se disponível)
+- Email do emitente (se disponível)
 
-**DESTINATÁRIO (SACADO) - EXTRAIA TUDO QUE ENCONTRAR:**
-- CNPJ ou CPF (apenas números, sem pontuação)
-- Razão Social ou Nome completo
-- Endereço completo: logradouro, número, complemento, bairro, cidade, UF, CEP
-- Telefone (se houver na nota)
-- Email (se houver na nota)
+**DESTINATÁRIO (quem recebe a mercadoria / SACADO):**
+- CNPJ ou CPF do destinatário (apenas números, sem pontos/traços)
+- Razão Social ou Nome do destinatário
+- Endereço: logradouro, número, complemento, bairro, município/cidade, UF, CEP
+- Telefone do destinatário (se disponível)
+- Email do destinatário (se disponível)
 
-**DUPLICATAS/PARCELAS:**
-- Para cada duplicata: número, valor, data de vencimento (YYYY-MM-DD)
+**DUPLICATAS/PARCELAS DE PAGAMENTO:**
+Se houver duplicatas ou parcelas na nota, extraia cada uma com:
+- Número da parcela/duplicata
+- Valor
+- Data de vencimento (formato YYYY-MM-DD)
 
-Seja EXTREMAMENTE PRECISO. Extraia TODOS os dados visíveis no documento.`;
+Retorne os dados no formato JSON especificado. Se algum campo não existir no documento, deixe como string vazia ou 0 para números.`;
 
+    console.log('🤖 Chamando IA para extrair dados...');
     const response = await base44.integrations.Core.InvokeLLM({
       prompt,
-      file_urls: [file_url],
+      file_urls: file_url,
       response_json_schema: {
         type: "object",
         properties: {
