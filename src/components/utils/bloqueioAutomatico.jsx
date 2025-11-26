@@ -319,7 +319,18 @@ export async function desbloquearSacado(sacadoId, justificativa) {
       new Date(p.data_vencimento) < hoje
     );
 
-    const titulosEmAtraso = titulos.filter(t => t.status === 'Em Atraso');
+    // Verificar títulos REALMENTE em atraso (considerar parcelas pagas)
+    const titulosEmAtraso = titulos.filter(t => {
+      if (t.status !== 'Em Atraso') return false;
+      
+      const parcelasTitulo = parcelasSacado.filter(p => p.titulo_id === t.id);
+      if (parcelasTitulo.length > 0) {
+        const todasPagas = parcelasTitulo.every(p => p.status === 'Paga');
+        if (todasPagas) return false;
+      }
+      
+      return true;
+    });
 
     if (parcelasVencidas.length > 0 || titulosEmAtraso.length > 0) {
       throw new Error(`Sacado ainda possui ${parcelasVencidas.length} parcela(s) vencida(s) e ${titulosEmAtraso.length} título(s) em atraso`);
