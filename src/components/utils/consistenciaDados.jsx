@@ -557,17 +557,11 @@ export const excluirCedenteComConsistencia = async (cedenteId) => {
     let todosSerasaSacados = [];
 
     if (sacadoIds.length > 0) {
-      const [notasSacados, tarefasSacados, arquivosSacados, serasaSacados] = await Promise.all([
-        Promise.all(sacadoIds.map(id => safeFilter(base44.entities.Nota, { entidade_id: id, tipo_entidade: 'Sacado' }))),
-        Promise.all(sacadoIds.map(id => safeFilter(base44.entities.Tarefa, { entidade_id: id, tipo_entidade: 'Sacado' }))),
-        Promise.all(sacadoIds.map(id => safeFilter(base44.entities.Arquivo, { entidade_id: id, tipo_entidade: 'Sacado' }))),
-        Promise.all(sacadoIds.map(id => safeFilter(base44.entities.DadosSerasa, { entidade_id: id, tipo_entidade: 'Sacado' })))
-      ]);
-
-      todasNotasSacados = notasSacados.flat();
-      todasTarefasSacados = tarefasSacados.flat();
-      todosArquivosSacados = arquivosSacados.flat();
-      todosSerasaSacados = serasaSacados.flat();
+      // Filtrar dados dos sacados a partir das listas já carregadas
+      todasNotasSacados = todasNotas.filter(n => sacadoIds.includes(n.entidade_id) && n.tipo_entidade === 'Sacado');
+      todasTarefasSacados = todasTarefas.filter(t => sacadoIds.includes(t.entidade_id) && t.tipo_entidade === 'Sacado');
+      todosArquivosSacados = todosArquivos.filter(a => sacadoIds.includes(a.entidade_id) && a.tipo_entidade === 'Sacado');
+      todosSerasaSacados = todosDadosSerasa.filter(d => sacadoIds.includes(d.entidade_id) && d.tipo_entidade === 'Sacado');
     }
 
     // 4. Excluir tudo em cascata - ordem importa!
