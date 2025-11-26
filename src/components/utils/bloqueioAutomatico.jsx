@@ -38,7 +38,19 @@ export async function verificarBloqueioSacado(sacadoId) {
       new Date(p.data_vencimento) < hoje
     );
 
-    const titulosEmAtraso = titulos.filter(t => t.status === 'Em Atraso');
+    // Verificar títulos REALMENTE em atraso (considerar parcelas pagas)
+    const titulosEmAtraso = titulos.filter(t => {
+      if (t.status !== 'Em Atraso') return false;
+      
+      // Verificar se TODAS as parcelas deste título estão pagas
+      const parcelasTitulo = parcelasSacado.filter(p => p.titulo_id === t.id);
+      if (parcelasTitulo.length > 0) {
+        const todasPagas = parcelasTitulo.every(p => p.status === 'Paga');
+        if (todasPagas) return false; // Título não está realmente em atraso
+      }
+      
+      return true;
+    });
 
     // DESBLOQUEAR se não há mais atraso
     if (parcelasVencidas.length === 0 && titulosEmAtraso.length === 0) {
