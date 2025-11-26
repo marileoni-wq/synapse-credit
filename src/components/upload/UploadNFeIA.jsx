@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -6,29 +6,27 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Upload, FileText, Loader2, CheckCircle, AlertCircle, Sparkles, TrendingUp } from 'lucide-react';
+import { Upload, FileText, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { formatarValor, formatarDataBR } from '@/components/utils/formatters';
+import { formatarValor } from '@/components/utils/formatters';
 import InputValor from '@/components/ui/InputValor';
-import CardDocumentoImportado from '../titulos/CardDocumentoImportado';
 import { parseXMLNFe } from '../titulos/parseXMLNFe';
 
 export default function UploadNFeIA({ onCancel }) {
   const queryClient = useQueryClient();
   const [uploading, setUploading] = useState(false);
-  const [documentos, setDocumentos] = useState([]);
-  const [documentoSelecionado, setDocumentoSelecionado] = useState(null);
-  const [parcelasPorDocumento, setParcelasPorDocumento] = useState({});
-  const [processandoCNPJ, setProcessandoCNPJ] = useState(false);
+  const [documentoProcessado, setDocumentoProcessado] = useState(null);
+  const [erro, setErro] = useState(null);
 
-  
+  // Campos do formulário
   const [numeroTitulo, setNumeroTitulo] = useState('');
   const [cedenteId, setCedenteId] = useState('');
   const [sacadoId, setSacadoId] = useState('');
   const [valorNominal, setValorNominal] = useState(0);
   const [dataEmissao, setDataEmissao] = useState('');
   const [dataVencimento, setDataVencimento] = useState('');
+  const [parcelasSelecionadas, setParcelasSelecionadas] = useState([]);
 
   const { data: cedentes = [], refetch: refetchCedentes } = useQuery({
     queryKey: ['cedentes'],
@@ -40,470 +38,318 @@ export default function UploadNFeIA({ onCancel }) {
     queryFn: () => base44.entities.Sacado.list(),
   });
 
-  const { data: titulos = [] } = useQuery({
-    queryKey: ['titulos'],
-    queryFn: () => base44.entities.Titulo.list(),
-  });
+  // Buscar cedente por CNPJ na lista atualizada
+  const buscarCedentePorCNPJ = (cnpj, listaCedentes) => {
+    if (!cnpj) return null;
+    const cnpjLimpo = cnpj.replace(/\D/g, '');
+    return listaCedentes.find(c => {
+      const cDoc = c.documento?.replace(/\D/g, '') || '';
+      return cDoc === cnpjLimpo;
+    });
+  };
 
-  const buscarOuCriarCedente = async (dados) => {
-    // Limpar CNPJ para busca
+  // Buscar sacado por CNPJ na lista atualizada
+  const buscarSacadoPorCNPJ = (cnpj, listaSacados) => {
+    if (!cnpj) return null;
+    const cnpjLimpo = cnpj.replace(/\D/g, '');
+    return listaSacados.find(s => {
+      const sDoc = s.documento?.replace(/\D/g, '') || '';
+      return sDoc === cnpjLimpo;
+    });
+  };
+
+  // Criar cedente se não existir
+  const criarCedenteSePreciso = async (dados) => {
     const cnpjLimpo = dados.cnpj?.replace(/\D/g, '') || '';
     
-    let cedente = cedentes.find(c => {
-      const cDoc = c.documento?.replace(/\D/g, '') || '';
-      return cDoc === cnpjLimpo || 
-        c.nome?.toLowerCase() === dados.nome?.toLowerCase();
-    });
+    // Buscar na lista atual
+    let cedente = buscarCedentePorCNPJ(cnpjLimpo, cedentes);
+    if (cedente) return cedente;
 
-    if (!cedente && (cnpjLimpo || dados.nome)) {
-      setProcessandoCNPJ(true);
-      try {
-        // Tentar buscar dados adicionais via API de CNPJ
-        let dadosAPI = {};
-        if (cnpjLimpo && cnpjLimpo.length >= 11) {
-          try {
-            const apiResponse = await base44.functions.invoke('buscarDadosCNPJ', { cnpj: cnpjLimpo });
-            dadosAPI = apiResponse.data || {};
-          } catch (e) {
-            console.log('API CNPJ não retornou dados, usando dados da NF-e');
-          }
-        }
-
-        // Priorizar dados da NF-e, complementar com API
-        cedente = await base44.entities.Cedente.create({
-          nome: dados.nome || dadosAPI.nome || 'Cedente NF-e',
-          razao_social: dados.razao_social || dadosAPI.razao_social || dados.nome,
-          documento: cnpjLimpo,
-          segmento_cedente: 'Distribuidor',
-          cnae_principal: dadosAPI.cnae_principal || '',
-          cnae_descricao: dadosAPI.cnae_descricao || '',
-          atividade_principal: dadosAPI.atividade_principal || '',
-          endereco_logradouro: dados.logradouro || dadosAPI.endereco?.logradouro || '',
-          endereco_numero: dados.numero || dadosAPI.endereco?.numero || '',
-          endereco_complemento: dados.complemento || dadosAPI.endereco?.complemento || '',
-          endereco_bairro: dados.bairro || dadosAPI.endereco?.bairro || '',
-          endereco_cidade: dados.cidade || dadosAPI.endereco?.cidade || '',
-          endereco_uf: dados.uf || dadosAPI.endereco?.uf || '',
-          endereco_cep: dados.cep || dadosAPI.endereco?.cep || '',
-          endereco_completo: dadosAPI.endereco_completo || `${dados.logradouro || ''}, ${dados.numero || ''} - ${dados.cidade || ''}/${dados.uf || ''}`,
-          email_contato: dadosAPI.email || '',
-          telefone_contato: dadosAPI.telefone1 || '',
-          limite_credito: 0,
-          arquetipo_sugerido: 'Conservador Consistente',
-          status_atividade: 'Ativo',
-          health_cedente: 'Atenção',
-          quantidade_sacados: 0,
-          valor_em_aberto: 0,
-          percentual_limite_utilizado: 0,
-        });
-
-        await refetchCedentes();
-        toast.success(`Cedente "${cedente.nome}" criado automaticamente da NF-e!`);
-      } catch (error) {
-        console.error('Erro ao criar cedente:', error);
-        toast.error('Erro ao criar cedente');
-      } finally {
-        setProcessandoCNPJ(false);
-      }
-    }
-
-    return cedente;
-  };
-
-  const buscarOuCriarSacado = async (dados, cedenteVinculado) => {
-    if (!cedenteVinculado) return null;
-    
-    // Limpar CNPJ/CPF para busca
-    const docLimpo = dados.cnpj?.replace(/\D/g, '') || '';
-    
-    let sacado = sacados.find(s => {
-      const sDoc = s.documento?.replace(/\D/g, '') || '';
-      return sDoc === docLimpo || 
-        (s.nome?.toLowerCase() === dados.nome?.toLowerCase() && s.cedente_id === cedenteVinculado.id);
-    });
-
-    if (!sacado && (docLimpo || dados.nome)) {
-      setProcessandoCNPJ(true);
-      try {
-        // Tentar buscar dados adicionais via API de CNPJ (se for CNPJ)
-        let dadosAPI = {};
-        if (docLimpo && docLimpo.length >= 11) {
-          try {
-            const apiResponse = await base44.functions.invoke('buscarDadosCNPJ', { cnpj: docLimpo });
-            dadosAPI = apiResponse.data || {};
-          } catch (e) {
-            console.log('API CNPJ não retornou dados, usando dados da NF-e');
-          }
-        }
-
-        // Priorizar dados da NF-e, complementar com API
-        sacado = await base44.entities.Sacado.create({
-          nome: dados.nome || dadosAPI.nome || 'Sacado NF-e',
-          razao_social: dados.razao_social || dadosAPI.razao_social || dados.nome,
-          documento: docLimpo,
-          cedente_id: cedenteVinculado.id,
-          cedente_nome: cedenteVinculado.nome,
-          cnae_principal: dadosAPI.cnae_principal || '',
-          atividade_principal: dadosAPI.atividade_principal || '',
-          endereco_logradouro: dados.logradouro || dadosAPI.endereco?.logradouro || '',
-          endereco_numero: dados.numero || dadosAPI.endereco?.numero || '',
-          endereco_complemento: dados.complemento || dadosAPI.endereco?.complemento || '',
-          endereco_bairro: dados.bairro || dadosAPI.endereco?.bairro || '',
-          endereco_cidade: dados.cidade || dadosAPI.endereco?.cidade || '',
-          endereco_uf: dados.uf || dadosAPI.endereco?.uf || '',
-          endereco_cep: dados.cep || dadosAPI.endereco?.cep || '',
-          endereco_completo: dadosAPI.endereco_completo || `${dados.logradouro || ''}, ${dados.numero || ''} - ${dados.cidade || ''}/${dados.uf || ''}`,
-          email_contato: dadosAPI.email || '',
-          telefone_contato: dadosAPI.telefone1 || '',
-          quantidade_titulos_total: 0,
-          valor_em_aberto: 0,
-          health_cedente: cedenteVinculado.health_cedente,
-          health_sacado: 'Atenção',
-        });
-
-        await refetchSacados();
-        toast.success(`Sacado "${sacado.nome}" criado automaticamente da NF-e!`);
-      } catch (error) {
-        console.error('Erro ao criar sacado:', error);
-        toast.error('Erro ao criar sacado');
-      } finally {
-        setProcessandoCNPJ(false);
-      }
-    }
-
-    return sacado;
-  };
-
-  const processarArquivo = async (file) => {
-    const tipoArquivo = file.name.endsWith('.xml') ? 'XML' : 'PDF';
-    const docId = `doc-${Date.now()}-${Math.random()}`;
-
-    // Adicionar documento com status "Processando"
-    setDocumentos(prev => [...prev, {
-      id: docId,
-      nome_arquivo: file.name,
-      tipo_arquivo: tipoArquivo,
-      status: 'Processando',
-    }]);
+    // Não existe, criar
+    if (!cnpjLimpo && !dados.nome) return null;
 
     try {
-      if (tipoArquivo === 'XML') {
-        // Ler e parsear XML
-        const texto = await file.text();
-        const dadosNFe = await parseXMLNFe(texto);
-
-        if (dadosNFe.status === 'Erro') {
-          throw new Error(dadosNFe.erro);
-        }
-
-        // Buscar ou criar Cedente e Sacado com TODOS os dados da NF-e
-        const cedente = await buscarOuCriarCedente({
-          cnpj: dadosNFe.cedente_cnpj,
-          nome: dadosNFe.cedente_nome,
-          razao_social: dadosNFe.cedente_nome,
-          ...dadosNFe.cedente_dados, // inclui logradouro, numero, bairro, cidade, uf, cep
-        });
-
-        const sacado = await buscarOuCriarSacado({
-          cnpj: dadosNFe.sacado_cnpj,
-          nome: dadosNFe.sacado_nome,
-          razao_social: dadosNFe.sacado_nome,
-          ...dadosNFe.sacado_dados, // inclui logradouro, numero, bairro, cidade, uf, cep
-        }, cedente);
-
-        // Atualizar documento com dados completos
-        setDocumentos(prev => prev.map(d => 
-          d.id === docId 
-            ? {
-                ...d,
-                ...dadosNFe,
-                cedente_id: cedente?.id,
-                sacado_id: sacado?.id,
-                status: 'OK'
-              }
-            : d
-        ));
-
-      } else {
-        // Upload e processamento com IA para PDF/imagem
-        const { file_url } = await base44.integrations.Core.UploadFile({ file });
-
-        const prompt = `
-Analise este documento de Nota Fiscal COM EXTREMA PRECISÃO e extraia:
-
-**NOTA FISCAL:**
-- Número da NF
-- Série da NF
-- Data de emissão (formato YYYY-MM-DD)
-- Valor total
-
-**EMITENTE (Cedente):**
-- CNPJ (apenas números)
-- Razão Social
-- Nome Fantasia
-- Endereço: logradouro, número, bairro, cidade, UF, CEP
-
-**DESTINATÁRIO (Sacado):**
-- CNPJ ou CPF (apenas números)
-- Razão Social ou Nome
-- Endereço: logradouro, número, bairro, cidade, UF, CEP
-
-**DUPLICATAS/PARCELAS:**
-- Para cada duplicata: número, valor, data de vencimento (YYYY-MM-DD)
-
-**ITENS/PRODUTOS:**
-- Liste os 5 principais itens/produtos/serviços (descrição resumida)
-
-Seja PRECISO nas datas e valores.
-        `;
-
-        const response = await base44.integrations.Core.InvokeLLM({
-          prompt,
-          file_urls: [file_url],
-          response_json_schema: {
-            type: "object",
-            properties: {
-              numero_nf: { type: "string" },
-              serie_nf: { type: "string" },
-              data_emissao: { type: "string" },
-              valor_total: { type: "number" },
-              cedente_cnpj: { type: "string" },
-              cedente_nome: { type: "string" },
-              cedente_endereco: {
-                type: "object",
-                properties: {
-                  logradouro: { type: "string" },
-                  numero: { type: "string" },
-                  cidade: { type: "string" },
-                  uf: { type: "string" },
-                  cep: { type: "string" }
-                }
-              },
-              sacado_cnpj: { type: "string" },
-              sacado_nome: { type: "string" },
-              sacado_endereco: {
-                type: "object",
-                properties: {
-                  logradouro: { type: "string" },
-                  numero: { type: "string" },
-                  cidade: { type: "string" },
-                  uf: { type: "string" },
-                  cep: { type: "string" }
-                }
-              },
-              parcelas: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    numero_parcela: { type: "string" },
-                    valor: { type: "number" },
-                    data_vencimento: { type: "string" }
-                  }
-                }
-              },
-              itens_principais: {
-                type: "array",
-                items: { type: "string" }
-              }
-            }
-          }
-        });
-
-        // Buscar ou criar Cedente e Sacado
-        const cedente = await buscarOuCriarCedente({
-          cnpj: response.cedente_cnpj,
-          nome: response.cedente_nome,
-        });
-
-        const sacado = await buscarOuCriarSacado({
-          cnpj: response.sacado_cnpj,
-          nome: response.sacado_nome,
-        }, cedente);
-
-        setDocumentos(prev => prev.map(d => 
-          d.id === docId 
-            ? {
-                ...d,
-                ...response,
-                cedente_id: cedente?.id,
-                sacado_id: sacado?.id,
-                cedente_dados: response.cedente_endereco,
-                sacado_dados: response.sacado_endereco,
-                tipo_arquivo: tipoArquivo,
-                status: 'OK'
-              }
-            : d
-        ));
-      }
-
-      return docId;
+      cedente = await base44.entities.Cedente.create({
+        nome: dados.nome || dados.razao_social || 'Cedente NF-e',
+        razao_social: dados.razao_social || dados.nome || '',
+        documento: cnpjLimpo,
+        segmento_cedente: 'Distribuidor',
+        endereco_logradouro: dados.logradouro || '',
+        endereco_numero: dados.numero || '',
+        endereco_bairro: dados.bairro || '',
+        endereco_cidade: dados.cidade || '',
+        endereco_uf: dados.uf || '',
+        endereco_cep: dados.cep || '',
+        limite_credito: 0,
+        status_atividade: 'Ativo',
+        health_cedente: 'Atenção',
+        valor_em_aberto: 0,
+      });
+      
+      toast.success(`Cedente "${cedente.nome}" criado!`);
+      return cedente;
     } catch (error) {
-      console.error('Erro ao processar arquivo:', error);
-      setDocumentos(prev => prev.map(d => 
-        d.id === docId ? { ...d, status: 'Erro', erro: error.message } : d
-      ));
-      toast.error(`Erro ao processar ${file.name}`);
+      console.error('Erro ao criar cedente:', error);
       return null;
     }
   };
 
-  const handleUploadMultiplo = async (e) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
+  // Criar sacado se não existir
+  const criarSacadoSePreciso = async (dados, cedenteVinculado) => {
+    if (!cedenteVinculado) return null;
+    
+    const docLimpo = dados.cnpj?.replace(/\D/g, '') || '';
+    
+    // Buscar na lista atual
+    let sacado = buscarSacadoPorCNPJ(docLimpo, sacados);
+    if (sacado) return sacado;
+
+    // Não existe, criar
+    if (!docLimpo && !dados.nome) return null;
+
+    try {
+      sacado = await base44.entities.Sacado.create({
+        nome: dados.nome || dados.razao_social || 'Sacado NF-e',
+        razao_social: dados.razao_social || dados.nome || '',
+        documento: docLimpo,
+        cedente_id: cedenteVinculado.id,
+        cedente_nome: cedenteVinculado.nome,
+        endereco_logradouro: dados.logradouro || '',
+        endereco_numero: dados.numero || '',
+        endereco_bairro: dados.bairro || '',
+        endereco_cidade: dados.cidade || '',
+        endereco_uf: dados.uf || '',
+        endereco_cep: dados.cep || '',
+        valor_em_aberto: 0,
+        health_sacado: 'Atenção',
+      });
+      
+      toast.success(`Sacado "${sacado.nome}" criado!`);
+      return sacado;
+    } catch (error) {
+      console.error('Erro ao criar sacado:', error);
+      return null;
+    }
+  };
+
+  // Processar arquivo XML
+  const processarXML = async (file) => {
+    const texto = await file.text();
+    const dadosNFe = await parseXMLNFe(texto);
+
+    if (dadosNFe.status === 'Erro') {
+      throw new Error(dadosNFe.erro || 'Erro ao processar XML');
+    }
+
+    // Criar cedente e sacado
+    const cedente = await criarCedenteSePreciso({
+      cnpj: dadosNFe.cedente_cnpj,
+      nome: dadosNFe.cedente_nome,
+      ...dadosNFe.cedente_dados,
+    });
+
+    const sacado = await criarSacadoSePreciso({
+      cnpj: dadosNFe.sacado_cnpj,
+      nome: dadosNFe.sacado_nome,
+      ...dadosNFe.sacado_dados,
+    }, cedente);
+
+    // Refetch das listas
+    await Promise.all([refetchCedentes(), refetchSacados()]);
+
+    return {
+      ...dadosNFe,
+      cedente_id: cedente?.id,
+      sacado_id: sacado?.id,
+    };
+  };
+
+  // Processar arquivo PDF com IA
+  const processarPDF = async (file) => {
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+
+    const prompt = `Analise esta Nota Fiscal e extraia:
+- Número da NF, Série, Data de emissão (YYYY-MM-DD), Valor total
+- EMITENTE: CNPJ (só números), Nome/Razão Social
+- DESTINATÁRIO: CNPJ/CPF (só números), Nome/Razão Social  
+- DUPLICATAS: número, valor, data de vencimento (YYYY-MM-DD)
+Seja preciso nos valores e datas.`;
+
+    const response = await base44.integrations.Core.InvokeLLM({
+      prompt,
+      file_urls: [file_url],
+      response_json_schema: {
+        type: "object",
+        properties: {
+          numero_nf: { type: "string" },
+          serie_nf: { type: "string" },
+          data_emissao: { type: "string" },
+          valor_total: { type: "number" },
+          cedente_cnpj: { type: "string" },
+          cedente_nome: { type: "string" },
+          sacado_cnpj: { type: "string" },
+          sacado_nome: { type: "string" },
+          parcelas: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                numero_parcela: { type: "string" },
+                valor: { type: "number" },
+                data_vencimento: { type: "string" }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    // Criar cedente e sacado
+    const cedente = await criarCedenteSePreciso({
+      cnpj: response.cedente_cnpj,
+      nome: response.cedente_nome,
+    });
+
+    const sacado = await criarSacadoSePreciso({
+      cnpj: response.sacado_cnpj,
+      nome: response.sacado_nome,
+    }, cedente);
+
+    // Refetch das listas
+    await Promise.all([refetchCedentes(), refetchSacados()]);
+
+    return {
+      ...response,
+      cedente_id: cedente?.id,
+      sacado_id: sacado?.id,
+    };
+  };
+
+  // Handler de upload
+  const handleUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
     setUploading(true);
+    setErro(null);
+    setDocumentoProcessado(null);
 
-    for (const file of files) {
-      await processarArquivo(file);
+    try {
+      const isXML = file.name.toLowerCase().endsWith('.xml');
+      const dados = isXML ? await processarXML(file) : await processarPDF(file);
+
+      setDocumentoProcessado(dados);
+
+      // Preencher formulário automaticamente
+      setNumeroTitulo(dados.numero_nf || '');
+      setValorNominal(dados.valor_total || 0);
+      setDataEmissao(dados.data_emissao || '');
+      
+      // Data de vencimento: última parcela ou data de emissão
+      const ultimaParcela = dados.parcelas?.sort((a, b) => 
+        new Date(b.data_vencimento) - new Date(a.data_vencimento)
+      )[0];
+      setDataVencimento(ultimaParcela?.data_vencimento || dados.data_emissao || '');
+      
+      // Selecionar todas as parcelas por padrão
+      setParcelasSelecionadas(dados.parcelas?.map((_, i) => i) || []);
+
+      // IDs do cedente e sacado
+      setCedenteId(dados.cedente_id || '');
+      setSacadoId(dados.sacado_id || '');
+
+      toast.success('NF-e processada com sucesso!');
+    } catch (error) {
+      console.error('Erro ao processar:', error);
+      setErro(error.message || 'Erro ao processar arquivo');
+      toast.error('Erro ao processar arquivo');
+    } finally {
+      setUploading(false);
+      // Limpar input para permitir reupload do mesmo arquivo
+      e.target.value = '';
     }
-
-    setUploading(false);
-    toast.success(`${files.length} arquivo(s) processado(s)!`);
   };
 
-  const handleParcelasChange = (docId, parcelas) => {
-    setParcelasPorDocumento(prev => ({ ...prev, [docId]: parcelas }));
+  // Atualizar cedente/sacado quando as listas forem atualizadas
+  useEffect(() => {
+    if (!documentoProcessado) return;
 
-    // Atualizar dados do título baseado na seleção
-    const doc = documentos.find(d => d.id === docId);
-    if (!doc) return;
-
-    const parcelasSelecionadas = doc.parcelas?.filter((_, idx) => parcelas.includes(idx)) || [];
-    const valorTotal = parcelasSelecionadas.length > 0
-      ? parcelasSelecionadas.reduce((sum, p) => sum + (p.valor || 0), 0)
-      : doc.valor_total || 0;
-    
-    const ultimaData = parcelasSelecionadas.length > 0
-      ? parcelasSelecionadas.sort((a, b) => new Date(b.data_vencimento) - new Date(a.data_vencimento))[0]?.data_vencimento
-      : doc.data_emissao;
-
-    setDocumentoSelecionado(docId);
-    setNumeroTitulo(doc.numero_nf || doc.numero_titulo || '');
-    setValorNominal(valorTotal);
-    setDataEmissao(doc.data_emissao || '');
-    setDataVencimento(ultimaData || doc.data_emissao || '');
-    
-    // Buscar cedente e sacado pelo ID do documento OU pelo CNPJ extraído
-    let cedenteEncontrado = doc.cedente_id || '';
-    let sacadoEncontrado = doc.sacado_id || '';
-    
-    // Se não tiver ID, tentar encontrar pelo CNPJ
-    if (!cedenteEncontrado && doc.cedente_cnpj) {
-      const cnpjLimpo = doc.cedente_cnpj.replace(/\D/g, '');
-      const cedentePorCnpj = cedentes.find(c => c.documento?.replace(/\D/g, '') === cnpjLimpo);
-      if (cedentePorCnpj) {
-        cedenteEncontrado = cedentePorCnpj.id;
-      }
+    // Se não tiver cedenteId mas tiver CNPJ, buscar na lista atualizada
+    if (!cedenteId && documentoProcessado.cedente_cnpj) {
+      const cedente = buscarCedentePorCNPJ(documentoProcessado.cedente_cnpj, cedentes);
+      if (cedente) setCedenteId(cedente.id);
     }
-    
-    if (!sacadoEncontrado && doc.sacado_cnpj) {
-      const cnpjLimpo = doc.sacado_cnpj.replace(/\D/g, '');
-      const sacadoPorCnpj = sacados.find(s => s.documento?.replace(/\D/g, '') === cnpjLimpo);
-      if (sacadoPorCnpj) {
-        sacadoEncontrado = sacadoPorCnpj.id;
-      }
+
+    // Se não tiver sacadoId mas tiver CNPJ, buscar na lista atualizada
+    if (!sacadoId && documentoProcessado.sacado_cnpj) {
+      const sacado = buscarSacadoPorCNPJ(documentoProcessado.sacado_cnpj, sacados);
+      if (sacado) setSacadoId(sacado.id);
     }
-    
-    setCedenteId(cedenteEncontrado);
-    setSacadoId(sacadoEncontrado);
-  };
+  }, [cedentes, sacados, documentoProcessado, cedenteId, sacadoId]);
 
-
-
+  // Mutation para criar título
   const criarTituloMutation = useMutation({
     mutationFn: async (data) => {
-      const valorEmAberto = ['Aberto', 'Em Atraso'].includes(data.status) ? data.valor_nominal : 0;
+      const valorEmAberto = data.valor_nominal;
       
+      // Criar título
       const titulo = await base44.entities.Titulo.create({
-        ...data,
-        valor_em_aberto: valorEmAberto
+        numero_titulo: data.numero_titulo,
+        cedente_id: data.cedente_id,
+        sacado_id: data.sacado_id,
+        valor_nominal: data.valor_nominal,
+        valor_em_aberto: valorEmAberto,
+        data_emissao: data.data_emissao,
+        data_vencimento: data.data_vencimento,
+        status: 'Aberto',
+        status_oportunidade: 'Operação já realizada',
       });
       
       // Criar parcelas
+      const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0);
+      
       if (data.parcelas && data.parcelas.length > 0) {
-        const hoje = new Date();
-        hoje.setHours(0, 0, 0, 0);
-        
-        const parcelasParaCriar = data.parcelas.map(p => {
+        for (const p of data.parcelas) {
           const dataVenc = new Date(p.data_vencimento);
-          const diasAteVencimento = Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24));
-          const statusParcela = dataVenc < hoje ? 'Em Atraso' : 'Aberta';
-          
-          return {
+          await base44.entities.Parcela.create({
             titulo_id: titulo.id,
-            numero_parcela: p.numero_parcela,
+            numero_parcela: p.numero_parcela || 1,
             valor: p.valor,
             data_vencimento: p.data_vencimento,
-            status: statusParcela,
-            dias_ate_vencimento: diasAteVencimento
-          };
-        });
-        
-        await Promise.all(
-          parcelasParaCriar.map(parcela => base44.entities.Parcela.create(parcela))
-        );
-        
-        // Recalcular health do sacado se houver parcela vencida
-        const parcelasVencidas = parcelasParaCriar.filter(p => p.status === 'Em Atraso');
-        if (parcelasVencidas.length > 0) {
-          const { recalcularMetricasSacado } = await import('@/components/utils/consistenciaDados');
-          await recalcularMetricasSacado(data.sacado_id);
+            status: dataVenc < hoje ? 'Em Atraso' : 'Aberta',
+            dias_ate_vencimento: Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24))
+          });
         }
       } else {
-        // Se não houver parcelas, criar uma parcela única como fallback
-        const hoje = new Date();
-        hoje.setHours(0, 0, 0, 0);
+        // Parcela única
         const dataVenc = new Date(data.data_vencimento);
-        const diasAteVencimento = Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24));
-        const statusParcela = dataVenc < hoje ? 'Em Atraso' : 'Aberta';
-        
         await base44.entities.Parcela.create({
           titulo_id: titulo.id,
           numero_parcela: 1,
           valor: data.valor_nominal,
           data_vencimento: data.data_vencimento,
-          status: statusParcela,
-          dias_ate_vencimento: diasAteVencimento
+          status: dataVenc < hoje ? 'Em Atraso' : 'Aberta',
+          dias_ate_vencimento: Math.ceil((dataVenc - hoje) / (1000 * 60 * 60 * 24))
         });
-        
-        // Recalcular health se parcela vencida
-        if (statusParcela === 'Em Atraso') {
-          const { recalcularMetricasSacado } = await import('@/components/utils/consistenciaDados');
-          await recalcularMetricasSacado(data.sacado_id);
-        }
       }
-      
-      // Atualizar cedente
+
+      // Atualizar valor em aberto do cedente e sacado
       const cedente = cedentes.find(c => c.id === data.cedente_id);
       if (cedente) {
-        const novoValorAberto = (cedente.valor_em_aberto || 0) + valorEmAberto;
-        const novoPercUtilizado = cedente.limite_credito > 0 
-          ? (novoValorAberto / cedente.limite_credito) * 100 
-          : 0;
-        
         await base44.entities.Cedente.update(cedente.id, {
-          valor_em_aberto: novoValorAberto,
-          percentual_limite_utilizado: novoPercUtilizado,
+          valor_em_aberto: (cedente.valor_em_aberto || 0) + valorEmAberto,
           data_ultima_operacao: new Date().toISOString().split('T')[0]
         });
       }
 
-      // Atualizar sacado
       const sacado = sacados.find(s => s.id === data.sacado_id);
       if (sacado) {
-        const novoValorAbertoSacado = (sacado.valor_em_aberto || 0) + valorEmAberto;
         await base44.entities.Sacado.update(sacado.id, {
-          valor_em_aberto: novoValorAbertoSacado,
+          valor_em_aberto: (sacado.valor_em_aberto || 0) + valorEmAberto,
           quantidade_titulos_total: (sacado.quantidade_titulos_total || 0) + 1
         });
-      }
-
-      // Gerar oportunidades comerciais após criar título
-      try {
-        await base44.functions.invoke('gerarOportunidadesComerciais', {});
-      } catch (error) {
-        console.log('Oportunidades serão geradas em background');
       }
       
       return titulo;
@@ -515,21 +361,23 @@ Seja PRECISO nas datas e valores.
       queryClient.invalidateQueries({ queryKey: ['parcelas'] });
       toast.success('Título criado com sucesso!');
       
-      // Limpar seleção mas manter documentos
-      setDocumentoSelecionado(null);
+      // Limpar tudo
+      setDocumentoProcessado(null);
       setNumeroTitulo('');
       setCedenteId('');
       setSacadoId('');
       setValorNominal(0);
       setDataEmissao('');
       setDataVencimento('');
+      setParcelasSelecionadas([]);
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Erro ao criar título:', error);
       toast.error('Erro ao criar título');
     },
   });
 
-  const handleSalvar = async () => {
+  const handleSalvar = () => {
     if (!numeroTitulo || !valorNominal || !dataVencimento) {
       toast.error('Preencha número, valor e data de vencimento');
       return;
@@ -540,9 +388,7 @@ Seja PRECISO nas datas e valores.
       return;
     }
 
-    const doc = documentos.find(d => d.id === documentoSelecionado);
-    const parcelasSelecionadas = parcelasPorDocumento[documentoSelecionado] || [];
-    const parcelasData = doc?.parcelas
+    const parcelasData = documentoProcessado?.parcelas
       ?.filter((_, idx) => parcelasSelecionadas.includes(idx))
       .map(p => ({
         numero_parcela: p.numero_parcela,
@@ -557,17 +403,13 @@ Seja PRECISO nas datas e valores.
       valor_nominal: valorNominal,
       data_emissao: dataEmissao || new Date().toISOString().split('T')[0],
       data_vencimento: dataVencimento,
-      status: 'Aberto',
-      status_oportunidade: 'Operação já realizada',
       parcelas: parcelasData
     });
   };
 
-  const cedente = cedentes.find(c => c.id === cedenteId);
-  const sacado = sacados.find(s => s.id === sacadoId);
-
   return (
     <div className="space-y-6">
+      {/* Área de Upload */}
       <Card className="border-2 border-dashed border-blue-300 bg-gradient-to-br from-blue-50 to-white">
         <CardContent className="p-6">
           <div className="text-center space-y-4">
@@ -575,34 +417,30 @@ Seja PRECISO nas datas e valores.
               <FileText className="w-8 h-8 text-blue-600" />
             </div>
             <div>
-              <h3 className="font-semibold text-slate-900 text-lg">Upload de NF com IA</h3>
+              <h3 className="font-semibold text-slate-900 text-lg">Upload de NF-e</h3>
               <p className="text-sm text-slate-600 mt-1">
-                Aceita <strong>NF-e em PDF, XML</strong> (preferencial), imagens, Excel, Word e mais
-              </p>
-              <p className="text-xs text-blue-600 mt-2">
-                ✨ XML de NF-e é o formato ideal para extração precisa de dados
+                Aceita <strong>XML</strong> (ideal) ou <strong>PDF</strong>
               </p>
             </div>
 
             <input 
               type="file" 
-              id="upload-files" 
+              id="upload-nfe" 
               className="hidden" 
-              onChange={handleUploadMultiplo}
-              disabled={uploading || processandoCNPJ}
-              multiple
-              accept=".pdf,.xml,.png,.jpg,.jpeg,.xlsx,.xls,.doc,.docx"
+              onChange={handleUpload}
+              disabled={uploading}
+              accept=".pdf,.xml"
             />
             
-            <label htmlFor="upload-files">
+            <label htmlFor="upload-nfe">
               <Button 
                 type="button" 
                 className="bg-blue-600 hover:bg-blue-700 w-full md:w-auto px-8" 
-                disabled={uploading || processandoCNPJ}
+                disabled={uploading}
                 asChild
               >
                 <span>
-                  {uploading || processandoCNPJ ? (
+                  {uploading ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                       Processando...
@@ -610,7 +448,7 @@ Seja PRECISO nas datas e valores.
                   ) : (
                     <>
                       <Upload className="w-4 h-4 mr-2" />
-                      Selecionar Arquivos
+                      Selecionar Arquivo
                     </>
                   )}
                 </span>
@@ -620,64 +458,95 @@ Seja PRECISO nas datas e valores.
         </CardContent>
       </Card>
 
-      {documentos.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-lg text-slate-900">
-              Documentos Importados ({documentos.length})
-            </h3>
-            <Badge variant="outline" className="text-sm">
-              {documentos.filter(d => d.status === 'OK').length} processados
-            </Badge>
-          </div>
-
-          {documentos.map((doc) => (
-            <CardDocumentoImportado
-              key={doc.id}
-              documento={doc}
-              onParcelasChange={handleParcelasChange}
-            />
-          ))}
-        </div>
+      {/* Erro */}
+      {erro && (
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3 text-red-700">
+              <AlertCircle className="w-5 h-5" />
+              <span>{erro}</span>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
-      {documentoSelecionado && (
+      {/* Documento Processado */}
+      {documentoProcessado && (
+        <Card className="border-green-200 bg-green-50">
+          <CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              <CheckCircle className="w-5 h-5 text-green-600 mt-0.5" />
+              <div className="flex-1">
+                <p className="font-medium text-green-800">NF-e processada!</p>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2 text-sm text-green-700">
+                  <div>NF: <strong>{documentoProcessado.numero_nf}</strong></div>
+                  <div>Valor: <strong>{formatarValor(documentoProcessado.valor_total)}</strong></div>
+                  <div>Cedente: <strong>{documentoProcessado.cedente_nome?.substring(0, 20)}</strong></div>
+                  <div>Sacado: <strong>{documentoProcessado.sacado_nome?.substring(0, 20)}</strong></div>
+                </div>
+                {documentoProcessado.parcelas?.length > 0 && (
+                  <p className="text-xs text-green-600 mt-2">
+                    {documentoProcessado.parcelas.length} parcela(s) encontrada(s)
+                  </p>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Formulário de Edição */}
+      {documentoProcessado && (
         <>
           <Card className="bg-white border-slate-200">
             <CardHeader className="border-b border-slate-100">
               <CardTitle className="text-lg font-bold text-slate-900 flex items-center gap-2">
                 <CheckCircle className="w-5 h-5 text-green-600" />
-                Dados do Título
+                Confirmar Dados do Título
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-5 space-y-4">
               <div>
-                <Label>Número da NF</Label>
+                <Label>Número do Título/NF</Label>
                 <Input value={numeroTitulo} onChange={(e) => setNumeroTitulo(e.target.value)} />
               </div>
 
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <Label>Cedente</Label>
+                  <Label>Cedente {!cedenteId && <span className="text-red-500">*</span>}</Label>
                   <Select value={cedenteId} onValueChange={setCedenteId}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger className={!cedenteId ? 'border-red-300' : ''}>
+                      <SelectValue placeholder="Selecione o cedente" />
+                    </SelectTrigger>
                     <SelectContent>
                       {cedentes.map((c) => (
                         <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
+                  {documentoProcessado.cedente_cnpj && !cedenteId && (
+                    <p className="text-xs text-amber-600 mt-1">
+                      CNPJ: {documentoProcessado.cedente_cnpj} - selecione ou aguarde criação
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <Label>Sacado</Label>
+                  <Label>Sacado {!sacadoId && <span className="text-red-500">*</span>}</Label>
                   <Select value={sacadoId} onValueChange={setSacadoId}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger className={!sacadoId ? 'border-red-300' : ''}>
+                      <SelectValue placeholder="Selecione o sacado" />
+                    </SelectTrigger>
                     <SelectContent>
                       {sacados.map((s) => (
                         <SelectItem key={s.id} value={s.id}>{s.nome}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
+                  {documentoProcessado.sacado_cnpj && !sacadoId && (
+                    <p className="text-xs text-amber-600 mt-1">
+                      CNPJ: {documentoProcessado.sacado_cnpj} - selecione ou aguarde criação
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -696,6 +565,34 @@ Seja PRECISO nas datas e valores.
                   <Input type="date" value={dataVencimento} onChange={(e) => setDataVencimento(e.target.value)} />
                 </div>
               </div>
+
+              {/* Parcelas */}
+              {documentoProcessado.parcelas?.length > 1 && (
+                <div>
+                  <Label className="mb-2 block">Parcelas ({documentoProcessado.parcelas.length})</Label>
+                  <div className="space-y-2 max-h-40 overflow-y-auto">
+                    {documentoProcessado.parcelas.map((p, idx) => (
+                      <label key={idx} className="flex items-center gap-3 p-2 bg-slate-50 rounded cursor-pointer hover:bg-slate-100">
+                        <input 
+                          type="checkbox" 
+                          checked={parcelasSelecionadas.includes(idx)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setParcelasSelecionadas(prev => [...prev, idx]);
+                            } else {
+                              setParcelasSelecionadas(prev => prev.filter(i => i !== idx));
+                            }
+                          }}
+                          className="rounded"
+                        />
+                        <span className="text-sm">
+                          Parcela {p.numero_parcela} - {formatarValor(p.valor)} - Venc: {p.data_vencimento}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -705,7 +602,7 @@ Seja PRECISO nas datas e valores.
             </Button>
             <Button 
               onClick={handleSalvar} 
-              disabled={criarTituloMutation.isPending} 
+              disabled={criarTituloMutation.isPending || !cedenteId || !sacadoId} 
               className="flex-1 bg-green-600 hover:bg-green-700"
             >
               <CheckCircle className="w-4 h-4 mr-2" />
