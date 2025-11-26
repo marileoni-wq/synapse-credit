@@ -58,18 +58,6 @@ export default function UploadNFeIA({ onCancel }) {
     });
   };
 
-  // Buscar dados complementares via API de CNPJ
-  const buscarDadosCNPJAPI = async (cnpj) => {
-    if (!cnpj || cnpj.length < 11) return {};
-    try {
-      const response = await base44.functions.invoke('buscarDadosCNPJ', { cnpj });
-      return response.data || {};
-    } catch (e) {
-      console.log('API CNPJ indisponível, usando dados da NF-e');
-      return {};
-    }
-  };
-
   // Criar cedente se não existir
   const criarCedenteSePreciso = async (dados) => {
     const cnpjLimpo = dados.cnpj?.replace(/\D/g, '') || '';
@@ -82,28 +70,17 @@ export default function UploadNFeIA({ onCancel }) {
     if (!cnpjLimpo && !dados.nome) return null;
 
     try {
-      // Buscar dados complementares (telefone, email, etc)
-      const dadosAPI = await buscarDadosCNPJAPI(cnpjLimpo);
-
       cedente = await base44.entities.Cedente.create({
-        nome: dados.nome || dadosAPI.nome || dados.razao_social || 'Cedente NF-e',
-        razao_social: dados.razao_social || dadosAPI.razao_social || dados.nome || '',
+        nome: dados.nome || dados.razao_social || 'Cedente NF-e',
+        razao_social: dados.razao_social || dados.nome || '',
         documento: cnpjLimpo,
         segmento_cedente: 'Distribuidor',
-        cnae_principal: dadosAPI.cnae_principal || '',
-        cnae_descricao: dadosAPI.cnae_descricao || '',
-        atividade_principal: dadosAPI.atividade_principal || '',
-        endereco_logradouro: dados.logradouro || dadosAPI.endereco?.logradouro || '',
-        endereco_numero: dados.numero || dadosAPI.endereco?.numero || '',
-        endereco_complemento: dados.complemento || dadosAPI.endereco?.complemento || '',
-        endereco_bairro: dados.bairro || dadosAPI.endereco?.bairro || '',
-        endereco_cidade: dados.cidade || dadosAPI.endereco?.cidade || '',
-        endereco_uf: dados.uf || dadosAPI.endereco?.uf || '',
-        endereco_cep: dados.cep || dadosAPI.endereco?.cep || '',
-        endereco_completo: dadosAPI.endereco_completo || '',
-        email_contato: dadosAPI.email || '',
-        telefone_contato: dadosAPI.telefone1 || '',
-        telefone_contato_2: dadosAPI.telefone2 || '',
+        endereco_logradouro: dados.logradouro || '',
+        endereco_numero: dados.numero || '',
+        endereco_bairro: dados.bairro || '',
+        endereco_cidade: dados.cidade || '',
+        endereco_uf: dados.uf || '',
+        endereco_cep: dados.cep || '',
         limite_credito: 0,
         status_atividade: 'Ativo',
         health_cedente: 'Atenção',
@@ -132,31 +109,20 @@ export default function UploadNFeIA({ onCancel }) {
     if (!docLimpo && !dados.nome) return null;
 
     try {
-      // Buscar dados complementares (telefone, email, etc) - só para CNPJ (14 dígitos)
-      const dadosAPI = docLimpo.length === 14 ? await buscarDadosCNPJAPI(docLimpo) : {};
-
       sacado = await base44.entities.Sacado.create({
-        nome: dados.nome || dadosAPI.nome || dados.razao_social || 'Sacado NF-e',
-        razao_social: dados.razao_social || dadosAPI.razao_social || dados.nome || '',
+        nome: dados.nome || dados.razao_social || 'Sacado NF-e',
+        razao_social: dados.razao_social || dados.nome || '',
         documento: docLimpo,
         cedente_id: cedenteVinculado.id,
         cedente_nome: cedenteVinculado.nome,
-        cnae_principal: dadosAPI.cnae_principal || '',
-        atividade_principal: dadosAPI.atividade_principal || '',
-        endereco_logradouro: dados.logradouro || dadosAPI.endereco?.logradouro || '',
-        endereco_numero: dados.numero || dadosAPI.endereco?.numero || '',
-        endereco_complemento: dados.complemento || dadosAPI.endereco?.complemento || '',
-        endereco_bairro: dados.bairro || dadosAPI.endereco?.bairro || '',
-        endereco_cidade: dados.cidade || dadosAPI.endereco?.cidade || '',
-        endereco_uf: dados.uf || dadosAPI.endereco?.uf || '',
-        endereco_cep: dados.cep || dadosAPI.endereco?.cep || '',
-        endereco_completo: dadosAPI.endereco_completo || '',
-        email_contato: dadosAPI.email || '',
-        telefone_contato: dadosAPI.telefone1 || '',
-        telefone_contato_2: dadosAPI.telefone2 || '',
+        endereco_logradouro: dados.logradouro || '',
+        endereco_numero: dados.numero || '',
+        endereco_bairro: dados.bairro || '',
+        endereco_cidade: dados.cidade || '',
+        endereco_uf: dados.uf || '',
+        endereco_cep: dados.cep || '',
         valor_em_aberto: 0,
         health_sacado: 'Atenção',
-        health_cedente: cedenteVinculado.health_cedente,
       });
       
       toast.success(`Sacado "${sacado.nome}" criado!`);
