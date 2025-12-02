@@ -27,6 +27,7 @@ import LandingPage from './pages/LandingPage';
 import DetalhesCedenteNovo from './pages/DetalhesCedenteNovo';
 import AguardandoAprovacao from './pages/AguardandoAprovacao';
 import TrialExpired from './pages/TrialExpired';
+import FolderSynapse from './pages/FolderSynapse';
 import __Layout from './Layout.jsx';
 
 
@@ -60,6 +61,7 @@ export const PAGES = {
     "DetalhesCedenteNovo": DetalhesCedenteNovo,
     "AguardandoAprovacao": AguardandoAprovacao,
     "TrialExpired": TrialExpired,
+    "FolderSynapse": FolderSynapse,
 }
 
 export const pagesConfig = {
