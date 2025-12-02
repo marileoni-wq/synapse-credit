@@ -599,28 +599,120 @@ Seja IMPLACÁVEL com a verdade. O usuário prefere ouvir uma verdade dura do que
           <p className="text-xs text-green-700 tracking-wider">SISTEMA DE ANÁLISE DE CRÉDITO v1.0</p>
         </div>
 
-        {/* Input único */}
+        {/* Input área */}
         {!resultado && (
           <div className="flex flex-col items-center justify-center" style={{ minHeight: '50vh' }}>
-            <div className="w-full max-w-md">
-              <label className="block text-xs text-green-700 mb-2 tracking-wider">
-                {">"} INSIRA O CNPJ
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={cnpj}
-                  onChange={(e) => setCnpj(formatarCNPJ(e.target.value))}
-                  onKeyPress={handleKeyPress}
-                  placeholder="00.000.000/0000-00"
-                  disabled={consultando}
-                  className="w-full bg-transparent border border-green-900 text-green-400 p-4 text-lg tracking-wider focus:outline-none focus:border-green-500 placeholder-green-900"
-                  maxLength={18}
-                />
-                {mostrarCursor && !cnpj && (
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-green-500 animate-pulse">_</span>
-                )}
+            <div className="w-full max-w-lg">
+              {/* Toggle de modo */}
+              <div className="flex gap-4 mb-6 justify-center">
+                <button
+                  onClick={() => { setModoSelecao('lista'); setEntidadeSelecionada(null); setCnpj(''); }}
+                  className={`text-xs tracking-wider px-4 py-2 border transition-all ${
+                    modoSelecao === 'lista' 
+                      ? 'border-green-500 text-green-400 bg-green-900/20' 
+                      : 'border-green-900 text-green-700 hover:border-green-700'
+                  }`}
+                >
+                  SELECIONAR DA BASE
+                </button>
+                <button
+                  onClick={() => { setModoSelecao('manual'); setEntidadeSelecionada(null); }}
+                  className={`text-xs tracking-wider px-4 py-2 border transition-all ${
+                    modoSelecao === 'manual' 
+                      ? 'border-green-500 text-green-400 bg-green-900/20' 
+                      : 'border-green-900 text-green-700 hover:border-green-700'
+                  }`}
+                >
+                  DIGITAR CNPJ
+                </button>
               </div>
+
+              {/* Modo Lista */}
+              {modoSelecao === 'lista' && (
+                <div className="relative">
+                  <label className="block text-xs text-green-700 mb-2 tracking-wider">
+                    {">"} SELECIONE CEDENTE OU SACADO
+                  </label>
+                  
+                  <button
+                    onClick={() => setMostrarLista(!mostrarLista)}
+                    disabled={consultando}
+                    className="w-full bg-transparent border border-green-900 text-left p-4 focus:outline-none focus:border-green-500 flex items-center justify-between"
+                  >
+                    <span className={entidadeSelecionada ? 'text-green-400' : 'text-green-900'}>
+                      {entidadeSelecionada ? entidadeSelecionada.label : 'Clique para selecionar...'}
+                    </span>
+                    <ChevronDown className={`w-5 h-5 text-green-700 transition-transform ${mostrarLista ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {mostrarLista && (
+                    <div className="absolute z-20 w-full mt-1 bg-black border border-green-900 max-h-80 overflow-hidden">
+                      <input
+                        type="text"
+                        value={filtroLista}
+                        onChange={(e) => setFiltroLista(e.target.value)}
+                        placeholder="Filtrar por nome ou CNPJ..."
+                        className="w-full bg-transparent border-b border-green-900 text-green-400 p-3 text-sm focus:outline-none placeholder-green-900"
+                        autoFocus
+                      />
+                      <div className="max-h-60 overflow-y-auto">
+                        {listaEntidades.length > 0 ? (
+                          listaEntidades.map((ent) => (
+                            <button
+                              key={`${ent.tipo}-${ent.id}`}
+                              onClick={() => {
+                                setEntidadeSelecionada(ent);
+                                setMostrarLista(false);
+                                setFiltroLista('');
+                              }}
+                              className="w-full text-left p-3 hover:bg-green-900/30 border-b border-green-900/30 transition-all"
+                            >
+                              <p className="text-green-400 text-sm">{ent.nome}</p>
+                              <p className="text-green-700 text-xs">
+                                {ent.tipo} • {formatarCNPJ(ent.documento) || 'Sem documento'} 
+                                {ent.tipo === 'Sacado' && ent.cedente_nome && ` • ${ent.cedente_nome}`}
+                              </p>
+                              <p className={`text-xs mt-1 ${
+                                (ent.health_sacado || ent.health_cedente) === 'Crítico' ? 'text-red-500' :
+                                (ent.health_sacado || ent.health_cedente) === 'Atenção' ? 'text-yellow-400' : 'text-green-600'
+                              }`}>
+                                Health: {ent.health_sacado || ent.health_cedente || 'Não calculado'}
+                                {ent.bloqueado && ' • ⚠ BLOQUEADO'}
+                              </p>
+                            </button>
+                          ))
+                        ) : (
+                          <p className="text-green-900 text-sm p-3">Nenhuma entidade encontrada</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Modo Manual */}
+              {modoSelecao === 'manual' && (
+                <>
+                  <label className="block text-xs text-green-700 mb-2 tracking-wider">
+                    {">"} INSIRA O CNPJ
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={cnpj}
+                      onChange={(e) => setCnpj(formatarCNPJ(e.target.value))}
+                      onKeyPress={handleKeyPress}
+                      placeholder="00.000.000/0000-00"
+                      disabled={consultando}
+                      className="w-full bg-transparent border border-green-900 text-green-400 p-4 text-lg tracking-wider focus:outline-none focus:border-green-500 placeholder-green-900"
+                      maxLength={18}
+                    />
+                    {mostrarCursor && !cnpj && (
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-green-500 animate-pulse">_</span>
+                    )}
+                  </div>
+                </>
+              )}
               
               {erro && (
                 <p className="text-red-500 text-xs mt-2">{erro}</p>
@@ -628,7 +720,7 @@ Seja IMPLACÁVEL com a verdade. O usuário prefere ouvir uma verdade dura do que
 
               <button
                 onClick={consultar}
-                disabled={consultando || cnpj.length < 14}
+                disabled={consultando || (modoSelecao === 'manual' && cnpj.length < 14) || (modoSelecao === 'lista' && !entidadeSelecionada)}
                 className="w-full mt-4 border border-green-900 text-green-600 p-3 text-sm tracking-wider hover:bg-green-900/20 hover:border-green-500 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 {consultando ? (
@@ -637,9 +729,14 @@ Seja IMPLACÁVEL com a verdade. O usuário prefere ouvir uma verdade dura do que
                     PROCESSANDO
                   </span>
                 ) : (
-                  "CONSULTAR"
+                  "CONSULTAR ORÁCULO"
                 )}
               </button>
+
+              {/* Info */}
+              <p className="text-green-900 text-xs mt-4 text-center">
+                {listaEntidades.length} entidades na base • Cedentes e Sacados
+              </p>
             </div>
 
             {/* Status da consulta */}
