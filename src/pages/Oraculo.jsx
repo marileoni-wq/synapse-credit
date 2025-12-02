@@ -868,6 +868,29 @@ Seja IMPLACÁVEL com a verdade. O usuário prefere ouvir uma verdade dura do que
               </div>
             )}
 
+            {/* Histórico Relevante */}
+            {resultado.analise.historico_relevante?.length > 0 && (
+              <div className="border border-yellow-900 p-4">
+                <p className="text-xs text-yellow-600 mb-3">HISTÓRICO RELEVANTE</p>
+                <div className="space-y-2">
+                  {resultado.analise.historico_relevante.map((evento, i) => (
+                    <p key={i} className="text-yellow-400 text-sm flex items-start gap-2">
+                      <span className="text-yellow-700">•</span>
+                      {evento}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Opinião do Analista */}
+            {resultado.analise.opiniao_analista && (
+              <div className="border border-cyan-900 p-4 bg-cyan-900/10">
+                <p className="text-xs text-cyan-600 mb-2">OPINIÃO DO ANALISTA</p>
+                <p className="text-cyan-300 leading-relaxed italic">"{resultado.analise.opiniao_analista}"</p>
+              </div>
+            )}
+
             {/* Recomendação */}
             <div className="border border-green-500 p-4 bg-green-900/10">
               <p className="text-xs text-green-500 mb-2">RECOMENDAÇÃO</p>
