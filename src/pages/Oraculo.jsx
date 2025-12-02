@@ -393,9 +393,9 @@ Seja IMPLACÁVEL com a verdade. O usuário prefere ouvir uma verdade dura do que
   };
 
   const consultar = async () => {
-    const docLimpo = limparCNPJ(cnpj);
-    if (docLimpo.length < 11) {
-      setErro("CNPJ/CPF inválido");
+    // Verificar se tem entidade selecionada ou CNPJ digitado
+    if (!entidadeSelecionada && limparCNPJ(cnpj).length < 11) {
+      setErro("Selecione uma entidade ou digite um CNPJ válido");
       return;
     }
 
@@ -409,7 +409,9 @@ Seja IMPLACÁVEL com a verdade. O usuário prefere ouvir uma verdade dura do que
     try {
       // Buscar dados internos
       await animarTexto("[ ACESSANDO BASE DE DADOS INTERNA... ]");
-      const dadosInternos = buscarDadosInternos(docLimpo);
+      const dadosInternos = entidadeSelecionada 
+        ? buscarDadosInternos(null, entidadeSelecionada)
+        : buscarDadosInternos(limparCNPJ(cnpj));
 
       // Buscar dados externos via LLM com internet
       await animarTexto("[ CONSULTANDO FONTES EXTERNAS... ]");
