@@ -28,6 +28,7 @@ import DetalhesCedenteNovo from './pages/DetalhesCedenteNovo';
 import AguardandoAprovacao from './pages/AguardandoAprovacao';
 import TrialExpired from './pages/TrialExpired';
 import FolderSynapse from './pages/FolderSynapse';
+import BibliotecaMarketing from './pages/BibliotecaMarketing';
 import __Layout from './Layout.jsx';
 
 
@@ -62,6 +63,7 @@ export const PAGES = {
     "AguardandoAprovacao": AguardandoAprovacao,
     "TrialExpired": TrialExpired,
     "FolderSynapse": FolderSynapse,
+    "BibliotecaMarketing": BibliotecaMarketing,
 }
 
 export const pagesConfig = {
