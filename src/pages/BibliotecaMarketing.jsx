@@ -7,8 +7,19 @@ import FolderInstitucional from "@/components/marketing/FolderInstitucional";
 import FolderBeneficios from "@/components/marketing/FolderBeneficios";
 import FolderFuncionalidades from "@/components/marketing/FolderFuncionalidades";
 import FolderCases from "@/components/marketing/FolderCases";
+import FolderManifesto from "@/components/marketing/FolderManifesto";
 
 const materiais = [
+  {
+    id: "manifesto",
+    titulo: "Manifesto: A Crise Silenciosa",
+    descricao: "Folder provocativo sobre os problemas reais das securitizadoras - ideal para LinkedIn e WhatsApp",
+    tipo: "Folder A4 (4 páginas)",
+    icon: Megaphone,
+    cor: "slate",
+    component: FolderManifesto,
+    destaque: true,
+  },
   {
     id: "institucional",
     titulo: "Folder Institucional",
@@ -52,6 +63,7 @@ const corStyles = {
   emerald: "from-emerald-500 to-emerald-700",
   purple: "from-purple-500 to-purple-700",
   amber: "from-amber-500 to-amber-700",
+  slate: "from-slate-700 to-slate-900",
 };
 
 export default function BibliotecaMarketing() {
