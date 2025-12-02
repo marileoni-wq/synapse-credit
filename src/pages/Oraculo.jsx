@@ -6,6 +6,10 @@ import { formatarValor, formatarCNPJ, formatarDataBR, limparCNPJ } from "@/compo
 
 export default function Oraculo() {
   const [cnpj, setCnpj] = useState("");
+  const [modoSelecao, setModoSelecao] = useState("manual"); // manual ou lista
+  const [entidadeSelecionada, setEntidadeSelecionada] = useState(null);
+  const [mostrarLista, setMostrarLista] = useState(false);
+  const [filtroLista, setFiltroLista] = useState("");
   const [consultando, setConsultando] = useState(false);
   const [resultado, setResultado] = useState(null);
   const [erro, setErro] = useState(null);
