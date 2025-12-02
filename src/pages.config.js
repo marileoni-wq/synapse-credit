@@ -28,6 +28,7 @@ import DetalhesCedenteNovo from './pages/DetalhesCedenteNovo';
 import AguardandoAprovacao from './pages/AguardandoAprovacao';
 import TrialExpired from './pages/TrialExpired';
 import BibliotecaMarketing from './pages/BibliotecaMarketing';
+import Oraculo from './pages/Oraculo';
 import __Layout from './Layout.jsx';
 
 
@@ -62,6 +63,7 @@ export const PAGES = {
     "AguardandoAprovacao": AguardandoAprovacao,
     "TrialExpired": TrialExpired,
     "BibliotecaMarketing": BibliotecaMarketing,
+    "Oraculo": Oraculo,
 }
 
 export const pagesConfig = {

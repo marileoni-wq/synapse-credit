@@ -153,6 +153,12 @@ const navigationItems = [
     icon: FileText,
     key: "BibliotecaMarketing",
   },
+  {
+    title: "Oráculo",
+    url: createPageUrl("Oraculo"),
+    icon: Shield,
+    key: "Oraculo",
+  },
 ];
 
 const acoesRapidas = [
