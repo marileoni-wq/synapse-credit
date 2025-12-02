@@ -147,6 +147,12 @@ const navigationItems = [
     icon: BookOpen,
     key: "GuiaMetricas",
   },
+  {
+    title: "Folder Marketing",
+    url: createPageUrl("FolderSynapse"),
+    icon: FileText,
+    key: "FolderSynapse",
+  },
 ];
 
 const acoesRapidas = [
