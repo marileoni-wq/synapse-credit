@@ -311,29 +311,66 @@ export default function Oraculo() {
   };
 
   const gerarAnalise = async (dadosInternos, dadosExternos) => {
-    const prompt = `Você é o ORÁCULO - um sistema de análise de crédito cirúrgico e direto.
-Analise os dados abaixo e responda de forma OBJETIVA se devo ou não operar com esta entidade.
+    const prompt = `Você é o ORÁCULO - um sistema de análise de crédito IMPLACÁVEL e VERDADEIRO.
+Sua função é dar uma opinião REAL e CIRÚRGICA sobre operar ou não com esta entidade.
+NÃO SEJA GENÉRICO. Use os dados concretos fornecidos para embasar cada afirmação.
 
-DADOS INTERNOS DO SISTEMA:
+CONTEXTO: Somos uma securitizadora/FIDC que precisa decidir se opera com este ${dadosInternos.tipo}.
+
+═══════════════════════════════════════════
+DADOS INTERNOS DO SYNAPSE (HISTÓRICO REAL):
+═══════════════════════════════════════════
 ${JSON.stringify(dadosInternos, null, 2)}
 
-DADOS EXTERNOS (CNPJ):
+═══════════════════════════════════════════
+DADOS EXTERNOS (CONSULTA PÚBLICA):
+═══════════════════════════════════════════
 ${JSON.stringify(dadosExternos, null, 2)}
 
-Responda no seguinte formato EXATO (sem markdown, texto puro):
+═══════════════════════════════════════════
+INSTRUÇÕES PARA ANÁLISE:
+═══════════════════════════════════════════
 
-VEREDITO: [OPERAR / NÃO OPERAR / OPERAR COM CAUTELA]
+1. HISTÓRICO DE RELACIONAMENTO É CRÍTICO:
+   - Analise CADA interação problemática listada (datas, tipos, clima, observações)
+   - Se houve conflito, reclamação ou tensão, CITE A DATA E O CONTEXTO
+   - Exemplo: "Em 15/03/2024 houve conflito grave sobre cobrança que gerou ameaça de encerramento"
 
-SCORE DE RISCO: [0-100] (0 = sem risco, 100 = risco máximo)
+2. PADRÃO DE PAGAMENTO:
+   - Taxa de pontualidade, títulos pagos com atraso, valor em atraso
+   - Se tem padrão de atraso, especifique quantos e valores
 
-SÍNTESE: [máximo 2 linhas explicando a decisão]
+3. ALERTAS E NOTAS:
+   - Use as notas importantes e alertas ativos como evidências
+   - Se há observação importante registrada, CITE-A
 
-PONTOS CRÍTICOS:
-- [liste apenas os pontos que realmente importam, máximo 5]
+4. SACADOS (se for Cedente):
+   - Quantos sacados críticos/bloqueados tem?
+   - Isso indica qualidade da carteira do cedente
 
-RECOMENDAÇÃO: [ação específica e direta]
+5. OPINIÃO REAL:
+   - Dê sua OPINIÃO como se fosse um analista sênior falando a verdade
+   - Não seja político ou evasivo
+   - Se for arriscado, diga CLARAMENTE o porquê
 
-Seja cirúrgico. Sem floreios. Apenas verdade.`;
+6. SINAIS DE ALERTA que devem pesar MUITO:
+   - Clima "Tenso" ou "Crítico" em interações
+   - Ameaças de encerrar relacionamento
+   - Bloqueios ativos
+   - Índice de atrito alto (>50)
+   - Múltiplos títulos em atraso
+   - Interações escaladas internamente
+
+Responda com:
+- veredito: "OPERAR" (risco baixo, histórico limpo), "NÃO OPERAR" (risco alto, histórico ruim), ou "OPERAR COM CAUTELA" (sinais de alerta mas não impeditivos)
+- score_risco: 0-100 (seja preciso, não arredonde para números bonitos)
+- sintese: 2-3 frases DIRETAS explicando a decisão com FATOS CONCRETOS
+- pontos_criticos: lista de pontos que REALMENTE importam, com DATAS e VALORES quando disponíveis
+- historico_relevante: eventos específicos do histórico que influenciaram a decisão (com datas)
+- opiniao_analista: sua opinião pessoal como analista experiente, sem filtros
+- recomendacao: ação específica e imediata
+
+Seja IMPLACÁVEL com a verdade. O usuário prefere ouvir uma verdade dura do que uma mentira confortável.`;
 
     const response = await base44.integrations.Core.InvokeLLM({
       prompt,
@@ -344,6 +381,8 @@ Seja cirúrgico. Sem floreios. Apenas verdade.`;
           score_risco: { type: "number" },
           sintese: { type: "string" },
           pontos_criticos: { type: "array", items: { type: "string" } },
+          historico_relevante: { type: "array", items: { type: "string" } },
+          opiniao_analista: { type: "string" },
           recomendacao: { type: "string" }
         },
         required: ["veredito", "score_risco", "sintese", "pontos_criticos", "recomendacao"]
