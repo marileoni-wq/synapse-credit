@@ -99,75 +99,215 @@ export default function Oraculo() {
     }
   };
 
-  const buscarDadosInternos = (documento) => {
+  const buscarDadosInternos = (documento, entidadePreSelecionada = null) => {
+    // Se já temos a entidade pré-selecionada, usar diretamente
+    if (entidadePreSelecionada) {
+      if (entidadePreSelecionada.tipo === 'Cedente') {
+        return buscarDadosCedente(entidadePreSelecionada);
+      } else {
+        return buscarDadosSacado(entidadePreSelecionada);
+      }
+    }
+    
     const docLimpo = limparCNPJ(documento);
     
     // Buscar como cedente
     const cedente = cedentes.find(c => limparCNPJ(c.documento) === docLimpo);
     if (cedente) {
-      const titulosCedente = titulos.filter(t => t.cedente_id === cedente.id);
-      const sacadosCedente = sacados.filter(s => s.cedente_id === cedente.id);
-      const interacoesCedente = interacoes.filter(i => i.cedente_id === cedente.id);
-      const serasaCedente = dadosSerasa.find(d => d.entidade_id === cedente.id && d.tipo_entidade === 'Cedente');
-      
-      const titulosEmAtraso = titulosCedente.filter(t => t.status === 'Em Atraso');
-      const titulosPagos = titulosCedente.filter(t => t.status === 'Pago');
-      const valorEmAtraso = titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
-      const valorTotal = titulosCedente.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
-      
-      const interacoesConflito = interacoesCedente.filter(i => 
-        i.tipos_interacao?.some(t => t.includes('Conflito') || t.includes('Reclamação'))
-      );
-
-      return {
-        tipo: 'Cedente',
-        entidade: cedente,
-        titulos: titulosCedente,
-        titulosEmAtraso,
-        titulosPagos,
-        valorEmAtraso,
-        valorTotal,
-        sacados: sacadosCedente,
-        sacadosCriticos: sacadosCedente.filter(s => s.health_sacado === 'Crítico'),
-        interacoes: interacoesCedente,
-        interacoesConflito,
-        serasa: serasaCedente,
-      };
+      return buscarDadosCedente(cedente);
     }
 
     // Buscar como sacado
     const sacado = sacados.find(s => limparCNPJ(s.documento) === docLimpo);
     if (sacado) {
-      const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id);
-      const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
-      const serasaSacado = dadosSerasa.find(d => d.entidade_id === sacado.id && d.tipo_entidade === 'Sacado');
-      const cedenteVinculado = cedentes.find(c => c.id === sacado.cedente_id);
-      
-      const titulosEmAtraso = titulosSacado.filter(t => t.status === 'Em Atraso');
-      const titulosPagos = titulosSacado.filter(t => t.status === 'Pago');
-      const valorEmAtraso = titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
-      
-      const parcelasSacado = parcelas.filter(p => 
-        titulosSacado.some(t => t.id === p.titulo_id)
-      );
-      const parcelasAtrasadas = parcelasSacado.filter(p => p.status === 'Em Atraso');
-
-      return {
-        tipo: 'Sacado',
-        entidade: sacado,
-        cedente: cedenteVinculado,
-        titulos: titulosSacado,
-        titulosEmAtraso,
-        titulosPagos,
-        valorEmAtraso,
-        parcelas: parcelasSacado,
-        parcelasAtrasadas,
-        interacoes: interacoesSacado,
-        serasa: serasaSacado,
-      };
+      return buscarDadosSacado(sacado);
     }
 
     return null;
+  };
+
+  const buscarDadosCedente = (cedente) => {
+    const titulosCedente = titulos.filter(t => t.cedente_id === cedente.id);
+    const sacadosCedente = sacados.filter(s => s.cedente_id === cedente.id);
+    const interacoesCedente = interacoes.filter(i => i.cedente_id === cedente.id);
+    const serasaCedente = dadosSerasa.find(d => d.entidade_id === cedente.id && d.tipo_entidade === 'Cedente');
+    const notasCedente = notas.filter(n => n.entidade_id === cedente.id && n.tipo_entidade === 'Cedente');
+    const alertasCedente = alertas.filter(a => a.cedente_id === cedente.id);
+    
+    const titulosEmAtraso = titulosCedente.filter(t => t.status === 'Em Atraso');
+    const titulosPagos = titulosCedente.filter(t => t.status === 'Pago');
+    const titulosPagosComAtraso = titulosCedente.filter(t => t.flag_pago_com_atraso);
+    const valorEmAtraso = titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    const valorTotal = titulosCedente.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    
+    // Interações problemáticas detalhadas
+    const interacoesProblematicas = interacoesCedente.filter(i => 
+      i.clima === 'Tenso' || 
+      i.clima === 'Crítico' ||
+      i.tipos_interacao?.some(t => 
+        t.includes('Conflito') || 
+        t.includes('Reclamação') || 
+        t.includes('ameaçou encerrar') ||
+        t.includes('Insatisfação')
+      ) ||
+      i.resultados?.some(r => 
+        r.includes('ameaçou encerrar') || 
+        r.includes('encerrou relação') ||
+        r.includes('Escalado')
+      )
+    );
+
+    // Interações positivas
+    const interacoesPositivas = interacoesCedente.filter(i => 
+      i.e_positiva || 
+      i.clima === 'Suave' ||
+      i.tipos_interacao?.some(t => t.includes('Elogio') || t.includes('Feedback positivo'))
+    );
+
+    // Histórico de relacionamento (últimas interações com contexto)
+    const historicoRelacionamento = interacoesCedente
+      .sort((a, b) => new Date(b.created_date) - new Date(a.created_date))
+      .slice(0, 10)
+      .map(i => ({
+        data: i.created_date,
+        tipos: i.tipos_interacao,
+        clima: i.clima,
+        area: i.area_responsavel,
+        resultados: i.resultados,
+        impactos: i.impactos,
+        observacao: i.observacao,
+        peso_atrito: i.peso_atrito,
+        e_critica: i.e_critica,
+        e_positiva: i.e_positiva,
+      }));
+
+    // Alertas ativos
+    const alertasAtivos = alertasCedente.filter(a => a.status === 'Novo' || a.status === 'Em Andamento');
+
+    // Análise de sacados
+    const sacadosCriticos = sacadosCedente.filter(s => s.health_sacado === 'Crítico' || s.bloqueado);
+    const sacadosBloqueados = sacadosCedente.filter(s => s.bloqueado);
+    const sacadosComProblemas = sacadosCedente.filter(s => 
+      s.indice_atrito > 50 || 
+      s.percentual_problematicos > 30 ||
+      s.titulos_aberto_atrasados > 0
+    );
+
+    // Notas importantes
+    const notasImportantes = notasCedente.filter(n => 
+      n.tipo_nota === 'Observação Importante' || 
+      n.tipo_nota === 'Alerta' ||
+      n.tipo_nota === 'Acordo'
+    );
+
+    return {
+      tipo: 'Cedente',
+      entidade: cedente,
+      titulos: titulosCedente,
+      titulosEmAtraso,
+      titulosPagos,
+      titulosPagosComAtraso,
+      valorEmAtraso,
+      valorTotal,
+      sacados: sacadosCedente,
+      sacadosCriticos,
+      sacadosBloqueados,
+      sacadosComProblemas,
+      interacoes: interacoesCedente,
+      interacoesProblematicas,
+      interacoesPositivas,
+      historicoRelacionamento,
+      alertasAtivos,
+      notas: notasCedente,
+      notasImportantes,
+      serasa: serasaCedente,
+    };
+  };
+
+  const buscarDadosSacado = (sacado) => {
+    const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id);
+    const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
+    const serasaSacado = dadosSerasa.find(d => d.entidade_id === sacado.id && d.tipo_entidade === 'Sacado');
+    const cedenteVinculado = cedentes.find(c => c.id === sacado.cedente_id);
+    const notasSacado = notas.filter(n => n.entidade_id === sacado.id && n.tipo_entidade === 'Sacado');
+    const alertasSacado = alertas.filter(a => a.sacado_id === sacado.id);
+    
+    const titulosEmAtraso = titulosSacado.filter(t => t.status === 'Em Atraso');
+    const titulosPagos = titulosSacado.filter(t => t.status === 'Pago');
+    const titulosPagosComAtraso = titulosSacado.filter(t => t.flag_pago_com_atraso);
+    const valorEmAtraso = titulosEmAtraso.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    const valorTotal = titulosSacado.reduce((sum, t) => sum + (t.valor_nominal || 0), 0);
+    
+    const parcelasSacado = parcelas.filter(p => 
+      titulosSacado.some(t => t.id === p.titulo_id)
+    );
+    const parcelasAtrasadas = parcelasSacado.filter(p => p.status === 'Em Atraso');
+
+    // Interações problemáticas detalhadas
+    const interacoesProblematicas = interacoesSacado.filter(i => 
+      i.clima === 'Tenso' || 
+      i.clima === 'Crítico' ||
+      i.tipos_interacao?.some(t => 
+        t.includes('Conflito') || 
+        t.includes('Reclamação') || 
+        t.includes('ameaçou encerrar') ||
+        t.includes('Insatisfação')
+      )
+    );
+
+    // Histórico de relacionamento
+    const historicoRelacionamento = interacoesSacado
+      .sort((a, b) => new Date(b.created_date) - new Date(a.created_date))
+      .slice(0, 10)
+      .map(i => ({
+        data: i.created_date,
+        tipos: i.tipos_interacao,
+        clima: i.clima,
+        area: i.area_responsavel,
+        resultados: i.resultados,
+        impactos: i.impactos,
+        observacao: i.observacao,
+        peso_atrito: i.peso_atrito,
+        e_critica: i.e_critica,
+        e_positiva: i.e_positiva,
+      }));
+
+    // Alertas ativos
+    const alertasAtivos = alertasSacado.filter(a => a.status === 'Novo' || a.status === 'Em Andamento');
+
+    // Notas importantes
+    const notasImportantes = notasSacado.filter(n => 
+      n.tipo_nota === 'Observação Importante' || 
+      n.tipo_nota === 'Alerta' ||
+      n.tipo_nota === 'Acordo'
+    );
+
+    // Análise de padrão de pagamento
+    const taxaPontualidade = titulosSacado.length > 0 
+      ? ((titulosPagos.length - titulosPagosComAtraso.length) / titulosSacado.length * 100)
+      : 0;
+
+    return {
+      tipo: 'Sacado',
+      entidade: sacado,
+      cedente: cedenteVinculado,
+      titulos: titulosSacado,
+      titulosEmAtraso,
+      titulosPagos,
+      titulosPagosComAtraso,
+      valorEmAtraso,
+      valorTotal,
+      taxaPontualidade,
+      parcelas: parcelasSacado,
+      parcelasAtrasadas,
+      interacoes: interacoesSacado,
+      interacoesProblematicas,
+      historicoRelacionamento,
+      alertasAtivos,
+      notas: notasSacado,
+      notasImportantes,
+      serasa: serasaSacado,
+    };
   };
 
   const gerarAnalise = async (dadosInternos, dadosExternos) => {
