@@ -415,12 +415,14 @@ Seja IMPLACÁVEL com a verdade. O usuário prefere ouvir uma verdade dura do que
 
       // Buscar dados externos via LLM com internet
       await animarTexto("[ CONSULTANDO FONTES EXTERNAS... ]");
+      const docParaConsulta = entidadeSelecionada?.documento || cnpj;
       let dadosExternos = {};
       try {
         dadosExternos = await base44.integrations.Core.InvokeLLM({
-          prompt: `Busque informações sobre a empresa com CNPJ ${formatarCNPJ(docLimpo)}. 
+          prompt: `Busque informações sobre a empresa com CNPJ ${formatarCNPJ(docParaConsulta)}. 
           Retorne: situação cadastral, data de abertura, capital social, natureza jurídica, 
-          se há notícias negativas recentes, protestos conhecidos, processos judiciais relevantes.`,
+          se há notícias negativas recentes, protestos conhecidos, processos judiciais relevantes, 
+          recuperação judicial, falência, ou qualquer informação relevante para análise de crédito.`,
           add_context_from_internet: true,
           response_json_schema: {
             type: "object",
