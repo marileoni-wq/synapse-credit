@@ -47,6 +47,41 @@ export default function Oraculo() {
     queryFn: () => base44.entities.DadosSerasa.list(),
   });
 
+  const { data: notas = [] } = useQuery({
+    queryKey: ['notas'],
+    queryFn: () => base44.entities.Nota.list(),
+  });
+
+  const { data: alertas = [] } = useQuery({
+    queryKey: ['alertas'],
+    queryFn: () => base44.entities.Alerta.list(),
+  });
+
+  // Lista unificada de cedentes e sacados para seleção
+  const listaEntidades = useMemo(() => {
+    const lista = [
+      ...cedentes.map(c => ({ 
+        ...c, 
+        tipo: 'Cedente', 
+        label: `${c.nome} (Cedente)`,
+        doc: c.documento 
+      })),
+      ...sacados.map(s => ({ 
+        ...s, 
+        tipo: 'Sacado', 
+        label: `${s.nome} (Sacado - ${s.cedente_nome || 'Sem cedente'})`,
+        doc: s.documento 
+      }))
+    ];
+    
+    if (!filtroLista) return lista;
+    const filtroLower = filtroLista.toLowerCase();
+    return lista.filter(e => 
+      e.nome?.toLowerCase().includes(filtroLower) ||
+      e.documento?.includes(filtroLista)
+    );
+  }, [cedentes, sacados, filtroLista]);
+
   // Cursor piscando
   useEffect(() => {
     const interval = setInterval(() => {
