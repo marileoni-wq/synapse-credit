@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
-import { formatarValor, formatarCNPJ, limparCNPJ } from "@/components/utils/formatters";
+import { Loader2, ChevronDown } from "lucide-react";
+import { formatarValor, formatarCNPJ, formatarDataBR, limparCNPJ } from "@/components/utils/formatters";
 
 export default function Oraculo() {
   const [cnpj, setCnpj] = useState("");
