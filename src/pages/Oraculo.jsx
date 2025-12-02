@@ -902,6 +902,7 @@ Seja IMPLACÁVEL com a verdade. O usuário prefere ouvir uma verdade dura do que
               onClick={() => {
                 setResultado(null);
                 setCnpj("");
+                setEntidadeSelecionada(null);
                 setTextoAnimado("");
               }}
               className="w-full border border-green-900 text-green-600 p-3 text-sm tracking-wider hover:bg-green-900/20 hover:border-green-500 transition-all"
