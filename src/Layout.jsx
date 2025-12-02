@@ -148,10 +148,10 @@ const navigationItems = [
     key: "GuiaMetricas",
   },
   {
-    title: "Folder Marketing",
-    url: createPageUrl("FolderSynapse"),
+    title: "Biblioteca Marketing",
+    url: createPageUrl("BibliotecaMarketing"),
     icon: FileText,
-    key: "FolderSynapse",
+    key: "BibliotecaMarketing",
   },
 ];
 
