@@ -442,7 +442,7 @@ Seja IMPLACÁVEL com a verdade. O usuário prefere ouvir uma verdade dura do que
         dadosExternos = { erro: "Não foi possível consultar fontes externas" };
       }
 
-      // Preparar dados para análise
+      // Preparar dados para análise - MUITO MAIS COMPLETO
       await animarTexto("[ PROCESSANDO ANÁLISE... ]");
       
       const dadosParaAnalise = {
@@ -450,32 +450,93 @@ Seja IMPLACÁVEL com a verdade. O usuário prefere ouvir uma verdade dura do que
         ...(dadosInternos ? {
           tipo: dadosInternos.tipo,
           nome: dadosInternos.entidade?.nome,
+          documento: dadosInternos.entidade?.documento,
           health: dadosInternos.entidade?.health_sacado || dadosInternos.entidade?.health_cedente,
           bloqueado: dadosInternos.entidade?.bloqueado || dadosInternos.entidade?.limite_bloqueado,
+          motivo_bloqueio: dadosInternos.entidade?.motivo_bloqueio,
+          data_bloqueio: dadosInternos.entidade?.data_bloqueio,
+          
+          // Métricas financeiras
           total_titulos: dadosInternos.titulos?.length || 0,
           titulos_em_atraso: dadosInternos.titulosEmAtraso?.length || 0,
+          titulos_pagos_com_atraso: dadosInternos.titulosPagosComAtraso?.length || 0,
           valor_em_atraso: dadosInternos.valorEmAtraso || 0,
+          valor_total_operado: dadosInternos.valorTotal || 0,
           percentual_atraso: dadosInternos.titulos?.length > 0 
             ? ((dadosInternos.titulosEmAtraso?.length || 0) / dadosInternos.titulos.length * 100).toFixed(1)
             : 0,
+          taxa_pontualidade: dadosInternos.taxaPontualidade?.toFixed(1) || null,
+          
+          // Métricas de relacionamento - CRÍTICO
           total_interacoes: dadosInternos.interacoes?.length || 0,
-          interacoes_conflito: dadosInternos.interacoesConflito?.length || 0,
+          interacoes_problematicas: dadosInternos.interacoesProblematicas?.length || 0,
+          interacoes_positivas: dadosInternos.interacoesPositivas?.length || 0,
           indice_atrito: dadosInternos.entidade?.indice_atrito || 0,
+          
+          // HISTÓRICO DETALHADO DE INTERAÇÕES - O CORAÇÃO DA ANÁLISE
+          historico_relacionamento: dadosInternos.historicoRelacionamento?.map(h => ({
+            data: formatarDataBR(h.data),
+            tipos: h.tipos?.join(', '),
+            clima: h.clima,
+            area: h.area,
+            resultados: h.resultados?.join(', '),
+            impactos: h.impactos?.join(', '),
+            observacao: h.observacao,
+            foi_critica: h.e_critica,
+            foi_positiva: h.e_positiva,
+            peso_atrito: h.peso_atrito
+          })) || [],
+          
+          // Alertas e notas
+          alertas_ativos: dadosInternos.alertasAtivos?.map(a => ({
+            tipo: a.tipo,
+            prioridade: a.prioridade,
+            descricao: a.descricao,
+            acao_sugerida: a.acao_sugerida
+          })) || [],
+          
+          notas_importantes: dadosInternos.notasImportantes?.map(n => ({
+            tipo: n.tipo_nota,
+            conteudo: n.conteudo,
+            data: formatarDataBR(n.created_date)
+          })) || [],
+          
+          // Serasa
           serasa: dadosInternos.serasa ? {
             score: dadosInternos.serasa.score_serasa,
+            classificacao_risco: dadosInternos.serasa.classificacao_risco,
             protestos: dadosInternos.serasa.protestos,
             valor_protestos: dadosInternos.serasa.valor_protestos,
             pendencias: dadosInternos.serasa.pendencias_financeiras,
+            valor_pendencias: dadosInternos.serasa.valor_pendencias,
+            acoes_judiciais: dadosInternos.serasa.acoes_judiciais,
+            data_consulta: formatarDataBR(dadosInternos.serasa.data_consulta),
+            status_analise: dadosInternos.serasa.status_analise,
           } : null,
+          
+          // Específico de Cedente
           ...(dadosInternos.tipo === 'Cedente' ? {
+            arquetipo: dadosInternos.entidade?.arquetipo_sugerido,
             sacados_total: dadosInternos.sacados?.length || 0,
             sacados_criticos: dadosInternos.sacadosCriticos?.length || 0,
+            sacados_bloqueados: dadosInternos.sacadosBloqueados?.length || 0,
+            sacados_com_problemas: dadosInternos.sacadosComProblemas?.length || 0,
             limite_credito: dadosInternos.entidade?.limite_credito,
             valor_em_aberto: dadosInternos.entidade?.valor_em_aberto,
+            percentual_limite_utilizado: dadosInternos.entidade?.percentual_limite_utilizado,
+            media_indice_atrito: dadosInternos.entidade?.media_indice_atrito,
+            gestor_responsavel: dadosInternos.entidade?.gestor_responsavel,
+            status_atividade: dadosInternos.entidade?.status_atividade,
           } : {}),
+          
+          // Específico de Sacado
           ...(dadosInternos.tipo === 'Sacado' ? {
             cedente_vinculado: dadosInternos.cedente?.nome,
+            cedente_health: dadosInternos.cedente?.health_cedente,
+            parcelas_total: dadosInternos.parcelas?.length || 0,
             parcelas_atrasadas: dadosInternos.parcelasAtrasadas?.length || 0,
+            engajamento: dadosInternos.entidade?.engajamento,
+            categoria_relacionamento: dadosInternos.entidade?.categoria_relacionamento,
           } : {}),
         } : {}),
         dados_externos: dadosExternos
