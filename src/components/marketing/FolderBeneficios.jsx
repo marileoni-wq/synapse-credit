@@ -21,30 +21,30 @@ export default function FolderBeneficios() {
   const beneficiosPrincipais = [
     {
       icon: TrendingDown,
-      titulo: "Redução de 40% na Inadimplência",
+      titulo: "Redução da Inadimplência",
       descricao: "Identificação precoce de riscos com bloqueio automático de operações suspeitas",
-      destaque: "-40%",
+      destaque: "↓",
       cor: "emerald"
     },
     {
       icon: Clock,
-      titulo: "80% Menos Tempo em Análises",
+      titulo: "Menos Tempo em Análises",
       descricao: "Automatização de processos manuais com IA preditiva e relatórios instantâneos",
-      destaque: "-80%",
+      destaque: "⚡",
       cor: "blue"
     },
     {
       icon: Eye,
       titulo: "Visibilidade Total em Tempo Real",
       descricao: "Dashboards completos com health score de cedentes e sacados atualizados constantemente",
-      destaque: "100%",
+      destaque: "👁",
       cor: "purple"
     },
     {
       icon: DollarSign,
-      titulo: "ROI Comprovado em 3 Meses",
-      descricao: "Retorno sobre investimento garantido com redução de perdas e otimização operacional",
-      destaque: "3x",
+      titulo: "Otimização Operacional",
+      descricao: "Redução de perdas e ganho de eficiência com automação inteligente",
+      destaque: "✓",
       cor: "amber"
     },
   ];
@@ -129,19 +129,19 @@ export default function FolderBeneficios() {
           </div>
         </div>
 
-        {/* Depoimento */}
+        {/* Proposta de Valor */}
         <div className="bg-slate-900 rounded-2xl p-8 text-white mb-8">
           <p className="text-xl italic mb-4 leading-relaxed">
-            "O Synapse Credit revolucionou nossa operação. Reduzimos a inadimplência em 45% 
-            nos primeiros 6 meses e ganhamos uma visibilidade que nunca tivemos antes."
+            "Transforme sua gestão de crédito com inteligência artificial, 
+            bloqueios automáticos e visibilidade em tempo real de toda sua carteira."
           </p>
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 bg-emerald-500 rounded-full flex items-center justify-center font-bold text-lg">
-              JM
+              SC
             </div>
             <div>
-              <p className="font-semibold">João Mendes</p>
-              <p className="text-slate-400 text-sm">Diretor de Crédito - FIDC Alpha</p>
+              <p className="font-semibold">Synapse Credit</p>
+              <p className="text-slate-400 text-sm">Inteligência em Gestão de Crédito</p>
             </div>
           </div>
         </div>

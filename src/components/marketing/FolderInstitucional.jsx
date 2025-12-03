@@ -28,7 +28,7 @@ export default function FolderInstitucional() {
   ];
 
   const benefits = [
-    "Redução de até 40% na inadimplência",
+    "Identificação precoce de riscos",
     "Decisões de crédito mais assertivas",
     "Automatização de processos manuais",
     "Visibilidade total da carteira",

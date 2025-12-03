@@ -18,42 +18,36 @@ const SynapseIcon = ({ className = "w-12 h-12" }) => (
 );
 
 export default function FolderCases() {
-  const cases = [
+  const diferenciais = [
     {
-      empresa: "FIDC Crescer",
-      segmento: "Securitizadora de Recebíveis",
-      logo: "FC",
+      titulo: "Gestão Inteligente de Cedentes",
+      icon: Users,
       cor: "blue",
-      resultados: [
-        { metrica: "Redução Inadimplência", valor: "-45%", icon: TrendingDown },
-        { metrica: "Tempo de Análise", valor: "-70%", icon: Clock },
-        { metrica: "Carteira Monitorada", valor: "R$ 180M", icon: TrendingUp },
+      beneficios: [
+        { texto: "Health Score automático", icon: TrendingUp },
+        { texto: "Bloqueio inteligente de limite", icon: TrendingDown },
+        { texto: "Arquétipos de relacionamento", icon: CheckCircle },
       ],
-      depoimento: "O Synapse transformou nossa operação. Conseguimos escalar nossa carteira com segurança e controle que antes não tínhamos.",
-      autor: "Maria Silva",
-      cargo: "Diretora de Operações",
+      descricao: "Visão 360° de cada cedente com indicadores calculados em tempo real pela IA.",
     },
     {
-      empresa: "SEC Capital",
-      segmento: "FIDC Multicedente",
-      logo: "SC",
+      titulo: "Monitoramento de Sacados",
+      icon: Users,
       cor: "emerald",
-      resultados: [
-        { metrica: "Novos Cedentes", valor: "+120", icon: Users },
-        { metrica: "ROI em 6 meses", valor: "4.2x", icon: TrendingUp },
-        { metrica: "Alertas Atendidos", valor: "98%", icon: CheckCircle },
+      beneficios: [
+        { texto: "Índice de atrito calculado", icon: TrendingDown },
+        { texto: "Bloqueio automático por atraso", icon: Clock },
+        { texto: "Alertas preditivos", icon: CheckCircle },
       ],
-      depoimento: "A visibilidade em tempo real nos permite tomar decisões muito mais assertivas. O ROI superou todas as expectativas.",
-      autor: "Carlos Mendes",
-      cargo: "CEO",
+      descricao: "Identifique riscos antes que se tornem inadimplência com IA preditiva.",
     },
   ];
 
-  const metricas = [
-    { valor: "50+", label: "Clientes Ativos" },
-    { valor: "R$ 2B+", label: "Carteira Monitorada" },
-    { valor: "99.9%", label: "Uptime" },
-    { valor: "4.9/5", label: "Satisfação" },
+  const funcionalidades = [
+    { valor: "IA", label: "Inteligência Artificial" },
+    { valor: "24/7", label: "Monitoramento" },
+    { valor: "Cloud", label: "100% na Nuvem" },
+    { valor: "LGPD", label: "Conformidade" },
   ];
 
   const corStyles = {
@@ -86,10 +80,10 @@ export default function FolderCases() {
         </div>
       </div>
 
-      {/* Métricas Gerais */}
+      {/* Tecnologias */}
       <div className="bg-slate-900 text-white py-6">
         <div className="flex justify-around items-center">
-          {metricas.map((m, idx) => (
+          {funcionalidades.map((m, idx) => (
             <div key={idx} className="text-center">
               <p className="text-3xl font-bold text-amber-400">{m.valor}</p>
               <p className="text-slate-400 text-sm">{m.label}</p>
@@ -98,54 +92,43 @@ export default function FolderCases() {
         </div>
       </div>
 
-      {/* Cases */}
+      {/* Diferenciais */}
       <div className="p-10">
         <h2 className="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
           <Award className="w-7 h-7 text-amber-500" />
-          Histórias de Sucesso
+          Diferenciais da Plataforma
         </h2>
         
         <div className="space-y-6 mb-8">
-          {cases.map((caseItem, idx) => (
+          {diferenciais.map((item, idx) => (
             <div key={idx} className="border border-slate-200 rounded-2xl overflow-hidden">
-              {/* Header do Case */}
-              <div className={`bg-gradient-to-r ${corStyles[caseItem.cor]} text-white p-5`}>
+              {/* Header */}
+              <div className={`bg-gradient-to-r ${corStyles[item.cor]} text-white p-5`}>
                 <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center font-bold text-xl">
-                    {caseItem.logo}
+                  <div className="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center">
+                    <item.icon className="w-7 h-7 text-white" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-xl">{caseItem.empresa}</h3>
-                    <p className="text-white/80 text-sm">{caseItem.segmento}</p>
+                    <h3 className="font-bold text-xl">{item.titulo}</h3>
+                    <p className="text-white/80 text-sm">Funcionalidade exclusiva Synapse</p>
                   </div>
                 </div>
               </div>
               
-              {/* Resultados */}
+              {/* Benefícios */}
               <div className="p-5 bg-slate-50">
                 <div className="grid grid-cols-3 gap-4 mb-4">
-                  {caseItem.resultados.map((r, i) => (
+                  {item.beneficios.map((b, i) => (
                     <div key={i} className="text-center bg-white rounded-xl p-4">
-                      <r.icon className={`w-6 h-6 mx-auto mb-2 ${caseItem.cor === 'blue' ? 'text-blue-500' : 'text-emerald-500'}`} />
-                      <p className="text-2xl font-bold text-slate-900">{r.valor}</p>
-                      <p className="text-xs text-slate-500">{r.metrica}</p>
+                      <b.icon className={`w-6 h-6 mx-auto mb-2 ${item.cor === 'blue' ? 'text-blue-500' : 'text-emerald-500'}`} />
+                      <p className="text-sm font-medium text-slate-900">{b.texto}</p>
                     </div>
                   ))}
                 </div>
                 
-                {/* Depoimento */}
+                {/* Descrição */}
                 <div className="bg-white rounded-xl p-4 border-l-4 border-amber-400">
-                  <Quote className="w-6 h-6 text-amber-400 mb-2" />
-                  <p className="text-slate-700 italic mb-3">"{caseItem.depoimento}"</p>
-                  <div className="flex items-center gap-2">
-                    <div className="flex">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} className="w-4 h-4 text-amber-400 fill-amber-400" />
-                      ))}
-                    </div>
-                    <span className="text-slate-900 font-semibold text-sm">{caseItem.autor}</span>
-                    <span className="text-slate-500 text-sm">- {caseItem.cargo}</span>
-                  </div>
+                  <p className="text-slate-700">{item.descricao}</p>
                 </div>
               </div>
             </div>
