@@ -907,6 +907,15 @@ Seja IMPLACÁVEL com a verdade. O usuário prefere ouvir uma verdade dura do que
               <p className="text-green-300 leading-relaxed">{resultado.analise.recomendacao}</p>
             </div>
 
+            {/* Disclaimer do resultado */}
+            <div className="border border-yellow-900/50 p-4 bg-yellow-950/20">
+              <p className="text-yellow-600 text-xs tracking-wider mb-2">⚠ FERRAMENTA DE APOIO</p>
+              <p className="text-yellow-700 text-xs leading-relaxed">
+                Esta análise é baseada exclusivamente nos dados cadastrados no Synapse e consultas públicas. 
+                <span className="text-yellow-500"> A decisão final deve ser validada pelo analista de crédito da mesa de operações.</span>
+              </p>
+            </div>
+
             {/* Nova consulta */}
             <button
               onClick={() => {
