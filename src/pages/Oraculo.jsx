@@ -737,6 +737,16 @@ Seja IMPLACÁVEL com a verdade. O usuário prefere ouvir uma verdade dura do que
               <p className="text-green-900 text-xs mt-4 text-center">
                 {listaEntidades.length} entidades na base • Cedentes e Sacados
               </p>
+
+              {/* Disclaimer */}
+              <div className="mt-8 border border-green-900/50 p-4 bg-green-950/30">
+                <p className="text-yellow-600 text-xs tracking-wider mb-2">⚠ AVISO IMPORTANTE</p>
+                <p className="text-green-700 text-xs leading-relaxed">
+                  O Oráculo é uma <span className="text-green-500">ferramenta de apoio à decisão de crédito</span>. 
+                  A análise é baseada exclusivamente nos dados cadastrados no Synapse e em consultas públicas. 
+                  <span className="text-yellow-500"> Nenhuma decisão deve ser tomada sem a análise formal do analista de crédito da mesa de operações.</span>
+                </p>
+              </div>
             </div>
 
             {/* Status da consulta */}
