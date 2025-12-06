@@ -14,6 +14,8 @@ import ScreenshotCedentes from "@/components/marketing/screenshots/ScreenshotCed
 import ScreenshotTitulos from "@/components/marketing/screenshots/ScreenshotTitulos";
 import ScreenshotAlertas from "@/components/marketing/screenshots/ScreenshotAlertas";
 import ScreenshotWarRoom from "@/components/marketing/screenshots/ScreenshotWarRoom";
+import ScreenshotOraculo from "@/components/marketing/screenshots/ScreenshotOraculo";
+import ScreenshotUploadNF from "@/components/marketing/screenshots/ScreenshotUploadNF";
 
 const materiais = [
   {
@@ -58,8 +60,26 @@ const materiais = [
     descricao: "Oportunidades comerciais mapeadas",
     tipo: "1400x900px",
     icon: FileImage,
-    cor: "amber",
+    cor: "blue",
     component: ScreenshotWarRoom,
+  },
+  {
+    id: "screenshot-oraculo",
+    titulo: "Screenshot: Oráculo",
+    descricao: "Análise de crédito com IA preditiva",
+    tipo: "1400x900px",
+    icon: FileImage,
+    cor: "slate",
+    component: ScreenshotOraculo,
+  },
+  {
+    id: "screenshot-upload-nf",
+    titulo: "Screenshot: Upload Inteligente NF-e",
+    descricao: "IA extrai dados automaticamente da nota fiscal",
+    tipo: "1400x900px",
+    icon: FileImage,
+    cor: "purple",
+    component: ScreenshotUploadNF,
   },
   {
     id: "manifesto",
