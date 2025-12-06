@@ -55,8 +55,8 @@ export default function ScreenshotUploadNF() {
                 <FileText className="w-6 h-6 text-emerald-600" />
               </div>
               <div className="flex-1">
-                <p className="font-semibold text-slate-900">NF-e-35250123456789000190550010000458291234567890.xml</p>
-                <p className="text-sm text-slate-500">124 KB • Pronto para processar</p>
+                <p className="font-semibold text-slate-900">35240247276333000101550010001287651789234567.xml</p>
+                <p className="text-sm text-slate-500">142 KB • Processamento concluído ✓</p>
               </div>
               <CheckCircle className="w-6 h-6 text-emerald-500" />
             </div>
@@ -112,15 +112,19 @@ export default function ScreenshotUploadNF() {
               <div className="bg-slate-50 rounded-lg p-4 space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-600">Razão Social</span>
-                  <span className="font-semibold text-slate-900">KINT CO. COMERCIO DE VESTUARIOS LTDA</span>
+                  <span className="font-semibold text-slate-900">DISTRIBUIDORA ALPHA COMERCIO LTDA</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-600">CNPJ</span>
-                  <span className="font-mono text-slate-900">47.276.333/0001-01</span>
+                  <span className="font-mono text-slate-900">12.345.678/0001-90</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-600">Endereço</span>
-                  <span className="text-slate-900">R. Coelho Neto, 15 - Campinas/SP</span>
+                  <span className="text-slate-900">Av. Paulista, 1500 - São Paulo/SP</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-600">IE</span>
+                  <span className="font-mono text-slate-900">123.456.789.012</span>
                 </div>
               </div>
             </div>
@@ -133,16 +137,20 @@ export default function ScreenshotUploadNF() {
               </h4>
               <div className="bg-slate-50 rounded-lg p-4 space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">Nome</span>
-                  <span className="font-semibold text-slate-900">Ingrid Renofio</span>
+                  <span className="text-slate-600">Razão Social</span>
+                  <span className="font-semibold text-slate-900">VAREJO SUL COMERCIO LTDA</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">CPF</span>
-                  <span className="font-mono text-slate-900">430.075.758-50</span>
+                  <span className="text-slate-600">CNPJ</span>
+                  <span className="font-mono text-slate-900">98.765.432/0001-10</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">Contato</span>
-                  <span className="text-slate-900">contato@email.com</span>
+                  <span className="text-slate-600">Endereço</span>
+                  <span className="text-slate-900">R. das Flores, 850 - Porto Alegre/RS</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-600">IE</span>
+                  <span className="font-mono text-slate-900">987.654.321.098</span>
                 </div>
               </div>
             </div>
@@ -156,7 +164,7 @@ export default function ScreenshotUploadNF() {
               <div className="bg-slate-50 rounded-lg p-4 space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-600">Número NF-e</span>
-                  <span className="font-semibold text-slate-900">000015</span>
+                  <span className="font-semibold text-slate-900">012876</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-600">Série</span>
@@ -164,15 +172,19 @@ export default function ScreenshotUploadNF() {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-600">Data Emissão</span>
-                  <span className="text-slate-900">15/02/2024</span>
+                  <span className="text-slate-900">28/11/2024</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-600">Data Vencimento</span>
+                  <span className="text-slate-900">28/02/2025</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-600">Valor Total</span>
-                  <span className="font-bold text-purple-600 text-lg">R$ 241,20</span>
+                  <span className="font-bold text-purple-600 text-lg">R$ 87.450,80</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-600">Chave de Acesso</span>
-                  <span className="font-mono text-xs text-slate-900">35250123456789...567890</span>
+                  <span className="font-mono text-xs text-slate-900">35241247276333000101550010001287651789234567</span>
                 </div>
               </div>
             </div>
@@ -184,17 +196,40 @@ export default function ScreenshotUploadNF() {
                 Principais Itens (3)
               </h4>
               <div className="bg-slate-50 rounded-lg p-4 space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-700">Blusa Feminina Cotton</span>
-                  <span className="font-semibold text-slate-900">R$ 89,90</span>
+                <div className="flex justify-between items-center text-sm border-b border-slate-200 pb-2">
+                  <div>
+                    <p className="text-slate-700 font-medium">Produto A - Peça Industrial Ref. 4582</p>
+                    <p className="text-xs text-slate-500">Qtd: 150 un • Unit: R$ 185,60</p>
+                  </div>
+                  <span className="font-semibold text-slate-900">R$ 27.840,00</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-700">Calça Jeans Skinny</span>
-                  <span className="font-semibold text-slate-900">R$ 129,90</span>
+                <div className="flex justify-between items-center text-sm border-b border-slate-200 pb-2">
+                  <div>
+                    <p className="text-slate-700 font-medium">Produto B - Componente Eletrônico X-500</p>
+                    <p className="text-xs text-slate-500">Qtd: 320 un • Unit: R$ 124,80</p>
+                  </div>
+                  <span className="font-semibold text-slate-900">R$ 39.936,00</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-700">Casaco Moletom</span>
-                  <span className="font-semibold text-slate-900">R$ 21,40</span>
+                <div className="flex justify-between items-center text-sm border-b border-slate-200 pb-2">
+                  <div>
+                    <p className="text-slate-700 font-medium">Produto C - Embalagem Especial Kit 12</p>
+                    <p className="text-xs text-slate-500">Qtd: 85 un • Unit: R$ 98,40</p>
+                  </div>
+                  <span className="font-semibold text-slate-900">R$ 8.364,00</span>
+                </div>
+                <div className="flex justify-between items-center text-sm pt-2">
+                  <div>
+                    <p className="text-slate-700 font-medium">Produto D - Acessório Premium Model Z</p>
+                    <p className="text-xs text-slate-500">Qtd: 240 un • Unit: R$ 47,10</p>
+                  </div>
+                  <span className="font-semibold text-slate-900">R$ 11.304,00</span>
+                </div>
+                <div className="flex justify-between items-center text-sm pt-2 border-t-2 border-purple-200 mt-2">
+                  <span className="text-slate-700 font-bold">Subtotal de 795 itens</span>
+                  <span className="font-bold text-slate-900">R$ 87.444,00</span>
+                </div>
+                <div className="flex justify-between items-center text-xs text-slate-500">
+                  <span>+ Frete: R$ 6,80</span>
                 </div>
               </div>
             </div>
