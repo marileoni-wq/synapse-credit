@@ -16,6 +16,7 @@ import ScreenshotAlertas from "@/components/marketing/screenshots/ScreenshotAler
 import ScreenshotWarRoom from "@/components/marketing/screenshots/ScreenshotWarRoom";
 import ScreenshotOraculo from "@/components/marketing/screenshots/ScreenshotOraculo";
 import ScreenshotUploadNF from "@/components/marketing/screenshots/ScreenshotUploadNF";
+import ScreenshotDashboardIA from "@/components/marketing/screenshots/ScreenshotDashboardIA";
 
 const materiais = [
   {
@@ -26,6 +27,15 @@ const materiais = [
     icon: FileImage,
     cor: "blue",
     component: ScreenshotDashboard,
+  },
+  {
+    id: "screenshot-dashboard-ia",
+    titulo: "Screenshot: Dashboard Analítico IA",
+    descricao: "Insights preditivos, tendências e ações recomendadas",
+    tipo: "1400x900px",
+    icon: FileImage,
+    cor: "indigo",
+    component: ScreenshotDashboardIA,
   },
   {
     id: "screenshot-cedentes",
@@ -134,6 +144,9 @@ const corStyles = {
   purple: "from-purple-500 to-purple-700",
   amber: "from-amber-500 to-amber-700",
   slate: "from-slate-700 to-slate-900",
+  red: "from-red-500 to-red-700",
+  indigo: "from-indigo-500 to-indigo-700",
+  cyan: "from-cyan-500 to-cyan-700",
 };
 
 export default function BibliotecaMarketing() {

@@ -23,7 +23,7 @@ export default function ScreenshotOraculo() {
           {">"} CNPJ ANALISADO
         </label>
         <div className="bg-transparent border border-green-900 text-green-400 p-4 text-lg tracking-wider mb-4">
-          47.276.333/0001-01
+          12.345.678/0001-90
         </div>
         <p className="text-green-700 text-xs">[ PROCESSANDO... ]</p>
       </div>
@@ -53,7 +53,7 @@ export default function ScreenshotOraculo() {
           <p className="text-green-400 leading-relaxed text-sm">
             Cliente demonstra padrão SAUDÁVEL com 100% de pontualidade nos últimos 6 meses. 
             Histórico limpo, 3 interações positivas registradas, sem conflitos. Limite subutilizado 
-            (R$ 4,2M usado de R$ 5M disponível) indica capacidade de expansão.
+            (R$ 1,5M usado de R$ 5M disponível - 30% de utilização) indica capacidade de expansão.
           </p>
         </div>
 
@@ -65,7 +65,7 @@ export default function ScreenshotOraculo() {
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-green-700">NOME</span>
-                <span className="text-green-400">KINT CO. COMERCIO</span>
+                <span className="text-green-400">DISTRIBUIDORA ALPHA</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-green-700">HEALTH</span>
@@ -73,11 +73,15 @@ export default function ScreenshotOraculo() {
               </div>
               <div className="flex justify-between">
                 <span className="text-green-700">TÍTULOS EM ATRASO</span>
-                <span className="text-green-400">0 / 1</span>
+                <span className="text-green-400">0 / 18</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-green-700">VALOR EM ATRASO</span>
                 <span className="text-green-400">R$ 0,00</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-green-700">LIMITE UTILIZADO</span>
+                <span className="text-green-400">30% (R$ 1,5M / R$ 5M)</span>
               </div>
             </div>
           </div>
@@ -88,7 +92,7 @@ export default function ScreenshotOraculo() {
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-green-700">RAZÃO SOCIAL</span>
-                <span className="text-green-400">KINT CO. LTDA</span>
+                <span className="text-green-400">DISTRIBUIDORA ALPHA LTDA</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-green-700">SITUAÇÃO</span>
@@ -96,11 +100,15 @@ export default function ScreenshotOraculo() {
               </div>
               <div className="flex justify-between">
                 <span className="text-green-700">DATA ABERTURA</span>
-                <span className="text-green-400">15/08/2019</span>
+                <span className="text-green-400">12/03/2018</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-green-700">CAPITAL SOCIAL</span>
-                <span className="text-green-400">R$ 500.000</span>
+                <span className="text-green-400">R$ 2.500.000</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-green-700">PORTE</span>
+                <span className="text-green-400">Empresa de Médio Porte</span>
               </div>
             </div>
           </div>
@@ -131,15 +139,15 @@ export default function ScreenshotOraculo() {
           <div className="space-y-2 text-sm">
             <p className="text-yellow-400 flex items-start gap-2">
               <span className="text-yellow-700">•</span>
-              26/11/2024: Interação positiva - Cliente demonstrou satisfação com serviço
+              15/11/2024: Pagamento de R$ 87.450,80 realizado com 2 dias de antecedência
             </p>
             <p className="text-yellow-400 flex items-start gap-2">
               <span className="text-yellow-700">•</span>
-              26/11/2024: Título NF-000015 pago em dia após 650 dias de inatividade
+              28/10/2024: Reunião comercial - Cliente solicitou aumento de limite para R$ 8M
             </p>
             <p className="text-yellow-400 flex items-start gap-2">
               <span className="text-yellow-700">•</span>
-              26/11/2024: Cliente reativado após período de dormência
+              05/09/2024: 100% de pagamentos pontuais nos últimos 12 meses
             </p>
           </div>
         </div>
@@ -148,9 +156,9 @@ export default function ScreenshotOraculo() {
         <div className="border border-cyan-900 p-4 bg-cyan-900/10">
           <p className="text-xs text-cyan-600 mb-2">OPINIÃO DO ANALISTA</p>
           <p className="text-cyan-300 leading-relaxed italic text-sm">
-            "Cliente apresenta perfil SAUDÁVEL com reativação bem-sucedida. Apesar do longo período 
-            de inatividade anterior (650 dias), a regularização foi rápida e sem conflitos. Histórico 
-            atual é impecável. Recomendo APROVAÇÃO com monitoramento de continuidade operacional."
+            "Cliente PREMIUM com histórico impecável. 18 títulos operados nos últimos 6 meses, 
+            100% de pontualidade, limite subutilizado (30% de utilização) e 3 interações positivas. 
+            Excelente oportunidade para expansão comercial. Recomendo APROVAÇÃO imediata."
           </p>
         </div>
 
@@ -158,8 +166,8 @@ export default function ScreenshotOraculo() {
         <div className="border border-green-500 p-4 bg-green-900/10">
           <p className="text-xs text-green-500 mb-2">RECOMENDAÇÃO</p>
           <p className="text-green-300 leading-relaxed text-sm">
-            APROVAR novas operações. Monitorar continuidade operacional nos próximos 60 dias. 
-            Considerar aumento de limite após confirmação de padrão regular de operações.
+            APROVAR novas operações sem restrições. Cliente qualificado para aumento de limite 
+            para R$ 8M conforme solicitação. Priorizar oportunidades comerciais com este cedente.
           </p>
         </div>
 
