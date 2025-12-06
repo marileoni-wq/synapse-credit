@@ -9,17 +9,57 @@ import FolderFuncionalidades from "@/components/marketing/FolderFuncionalidades"
 import FolderCases from "@/components/marketing/FolderCases";
 import FolderManifesto from "@/components/marketing/FolderManifesto";
 import CriativoPlataforma from "@/components/marketing/CriativoPlataforma";
+import ScreenshotDashboard from "@/components/marketing/screenshots/ScreenshotDashboard";
+import ScreenshotCedentes from "@/components/marketing/screenshots/ScreenshotCedentes";
+import ScreenshotTitulos from "@/components/marketing/screenshots/ScreenshotTitulos";
+import ScreenshotAlertas from "@/components/marketing/screenshots/ScreenshotAlertas";
+import ScreenshotWarRoom from "@/components/marketing/screenshots/ScreenshotWarRoom";
 
 const materiais = [
   {
-    id: "criativo-plataforma",
-    titulo: "Criativo: Todos os Dados, Uma Só Plataforma",
-    descricao: "Criativo visual premium com screenshots reais do Synapse populados com dados de exemplo",
-    tipo: "Banner Full HD (1920x1080)",
+    id: "screenshot-dashboard",
+    titulo: "Screenshot: Dashboard Principal",
+    descricao: "Dashboard executivo com KPIs e gráficos de performance",
+    tipo: "1400x900px",
     icon: FileImage,
     cor: "blue",
-    component: CriativoPlataforma,
-    destaque: true,
+    component: ScreenshotDashboard,
+  },
+  {
+    id: "screenshot-cedentes",
+    titulo: "Screenshot: Lista de Cedentes",
+    descricao: "Gestão completa de cedentes com health score",
+    tipo: "1400x900px",
+    icon: FileImage,
+    cor: "emerald",
+    component: ScreenshotCedentes,
+  },
+  {
+    id: "screenshot-titulos",
+    titulo: "Screenshot: Gestão de Títulos",
+    descricao: "Controle de recebíveis e vencimentos",
+    tipo: "1400x900px",
+    icon: FileImage,
+    cor: "purple",
+    component: ScreenshotTitulos,
+  },
+  {
+    id: "screenshot-alertas",
+    titulo: "Screenshot: Alertas Inteligentes",
+    descricao: "Sistema preditivo de monitoramento",
+    tipo: "1400x900px",
+    icon: FileImage,
+    cor: "red",
+    component: ScreenshotAlertas,
+  },
+  {
+    id: "screenshot-warroom",
+    titulo: "Screenshot: War Room",
+    descricao: "Oportunidades comerciais mapeadas",
+    tipo: "1400x900px",
+    icon: FileImage,
+    cor: "amber",
+    component: ScreenshotWarRoom,
   },
   {
     id: "manifesto",
