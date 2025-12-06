@@ -8,8 +8,19 @@ import FolderBeneficios from "@/components/marketing/FolderBeneficios";
 import FolderFuncionalidades from "@/components/marketing/FolderFuncionalidades";
 import FolderCases from "@/components/marketing/FolderCases";
 import FolderManifesto from "@/components/marketing/FolderManifesto";
+import CriativoPlataforma from "@/components/marketing/CriativoPlataforma";
 
 const materiais = [
+  {
+    id: "criativo-plataforma",
+    titulo: "Criativo: Todos os Dados, Uma Só Plataforma",
+    descricao: "Criativo visual premium com screenshots reais do Synapse populados com dados de exemplo",
+    tipo: "Banner Full HD (1920x1080)",
+    icon: FileImage,
+    cor: "blue",
+    component: CriativoPlataforma,
+    destaque: true,
+  },
   {
     id: "manifesto",
     titulo: "Manifesto: A Crise Silenciosa",
@@ -18,7 +29,6 @@ const materiais = [
     icon: Megaphone,
     cor: "slate",
     component: FolderManifesto,
-    destaque: true,
   },
   {
     id: "institucional",
