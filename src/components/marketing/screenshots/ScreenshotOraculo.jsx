@@ -29,28 +29,28 @@ export default function ScreenshotOraculo() {
       </div>
 
       {/* Resultado */}
-      <div className="max-w-4xl mx-auto space-y-4 relative z-10">
-        {/* Veredito */}
-        <div className="border border-green-500 p-6 text-center bg-green-900/10">
-          <p className="text-xs text-green-700 mb-2">VEREDITO</p>
-          <h2 className="text-5xl font-bold tracking-wider text-green-400">OPERAR</h2>
-        </div>
-
-        {/* Score */}
-        <div className="border border-green-900 p-4 bg-black/50">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-green-700">SCORE DE RISCO</span>
-            <span className="text-3xl font-bold text-green-400">28/100</span>
+      <div className="max-w-5xl mx-auto space-y-3 relative z-10">
+        {/* Veredito e Score - Lado a Lado */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="border border-green-500 p-4 text-center bg-green-900/10">
+            <p className="text-xs text-green-700 mb-2">VEREDITO</p>
+            <h2 className="text-4xl font-bold tracking-wider text-green-400">OPERAR</h2>
           </div>
-          <div className="h-2 bg-green-900/30 rounded">
-            <div className="h-full bg-green-500 transition-all duration-1000" style={{ width: '28%' }} />
+          <div className="border border-green-900 p-4 bg-black/50">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-green-700">SCORE DE RISCO</span>
+              <span className="text-3xl font-bold text-green-400">28/100</span>
+            </div>
+            <div className="h-2 bg-green-900/30 rounded">
+              <div className="h-full bg-green-500 transition-all duration-1000" style={{ width: '28%' }} />
+            </div>
           </div>
         </div>
 
         {/* Síntese */}
-        <div className="border border-green-900 p-4 bg-black/50">
-          <p className="text-xs text-green-700 mb-2">SÍNTESE</p>
-          <p className="text-green-400 leading-relaxed text-sm">
+        <div className="border border-green-900 p-3 bg-black/50">
+          <p className="text-xs text-green-700 mb-1">SÍNTESE</p>
+          <p className="text-green-400 leading-relaxed text-xs">
             Cliente demonstra padrão SAUDÁVEL com 100% de pontualidade nos últimos 6 meses. 
             Histórico limpo, 3 interações positivas registradas, sem conflitos. Limite subutilizado 
             (R$ 1,5M usado de R$ 5M disponível - 30% de utilização) indica capacidade de expansão.
@@ -58,11 +58,11 @@ export default function ScreenshotOraculo() {
         </div>
 
         {/* Grid de Informações */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3">
           {/* Dados Internos */}
-          <div className="border border-green-900 p-4 bg-black/50">
-            <p className="text-xs text-green-700 mb-3">DADOS INTERNOS [CEDENTE]</p>
-            <div className="space-y-2 text-sm">
+          <div className="border border-green-900 p-3 bg-black/50">
+            <p className="text-xs text-green-700 mb-2">DADOS INTERNOS [CEDENTE]</p>
+            <div className="space-y-1 text-xs">
               <div className="flex justify-between">
                 <span className="text-green-700">NOME</span>
                 <span className="text-green-400">DISTRIBUIDORA ALPHA</span>
@@ -87,9 +87,9 @@ export default function ScreenshotOraculo() {
           </div>
 
           {/* Dados Externos */}
-          <div className="border border-green-900 p-4 bg-black/50">
-            <p className="text-xs text-green-700 mb-3">DADOS EXTERNOS</p>
-            <div className="space-y-2 text-sm">
+          <div className="border border-green-900 p-3 bg-black/50">
+            <p className="text-xs text-green-700 mb-2">DADOS EXTERNOS</p>
+            <div className="space-y-1 text-xs">
               <div className="flex justify-between">
                 <span className="text-green-700">RAZÃO SOCIAL</span>
                 <span className="text-green-400">DISTRIBUIDORA ALPHA LTDA</span>
@@ -115,9 +115,9 @@ export default function ScreenshotOraculo() {
         </div>
 
         {/* Pontos Críticos */}
-        <div className="border border-green-900 p-4 bg-black/50">
-          <p className="text-xs text-green-700 mb-3">PONTOS CRÍTICOS</p>
-          <div className="space-y-2 text-sm">
+        <div className="border border-green-900 p-3 bg-black/50">
+          <p className="text-xs text-green-700 mb-2">PONTOS CRÍTICOS</p>
+          <div className="space-y-1 text-xs">
             <p className="text-green-400 flex items-start gap-2">
               <span className="text-green-700">[01]</span>
               Histórico limpo: 0 títulos em atraso nos últimos 12 meses
@@ -134,9 +134,9 @@ export default function ScreenshotOraculo() {
         </div>
 
         {/* Histórico Relevante */}
-        <div className="border border-yellow-900 p-4 bg-yellow-900/10">
-          <p className="text-xs text-yellow-600 mb-3">HISTÓRICO RELEVANTE</p>
-          <div className="space-y-2 text-sm">
+        <div className="border border-yellow-900 p-3 bg-yellow-900/10">
+          <p className="text-xs text-yellow-600 mb-2">HISTÓRICO RELEVANTE</p>
+          <div className="space-y-1 text-xs">
             <p className="text-yellow-400 flex items-start gap-2">
               <span className="text-yellow-700">•</span>
               15/11/2024: Pagamento de R$ 87.450,80 realizado com 2 dias de antecedência
@@ -153,9 +153,9 @@ export default function ScreenshotOraculo() {
         </div>
 
         {/* Opinião do Analista */}
-        <div className="border border-cyan-900 p-4 bg-cyan-900/10">
-          <p className="text-xs text-cyan-600 mb-2">OPINIÃO DO ANALISTA</p>
-          <p className="text-cyan-300 leading-relaxed italic text-sm">
+        <div className="border border-cyan-900 p-3 bg-cyan-900/10">
+          <p className="text-xs text-cyan-600 mb-1">OPINIÃO DO ANALISTA</p>
+          <p className="text-cyan-300 leading-relaxed italic text-xs">
             "Cliente PREMIUM com histórico impecável. 18 títulos operados nos últimos 6 meses, 
             100% de pontualidade, limite subutilizado (30% de utilização) e 3 interações positivas. 
             Excelente oportunidade para expansão comercial. Recomendo APROVAÇÃO imediata."
@@ -163,18 +163,18 @@ export default function ScreenshotOraculo() {
         </div>
 
         {/* Recomendação */}
-        <div className="border border-green-500 p-4 bg-green-900/10">
-          <p className="text-xs text-green-500 mb-2">RECOMENDAÇÃO</p>
-          <p className="text-green-300 leading-relaxed text-sm">
+        <div className="border border-green-500 p-3 bg-green-900/10">
+          <p className="text-xs text-green-500 mb-1">RECOMENDAÇÃO</p>
+          <p className="text-green-300 leading-relaxed text-xs">
             APROVAR novas operações sem restrições. Cliente qualificado para aumento de limite 
             para R$ 8M conforme solicitação. Priorizar oportunidades comerciais com este cedente.
           </p>
         </div>
 
         {/* Disclaimer */}
-        <div className="border border-yellow-900/50 p-4 bg-yellow-950/20">
-          <p className="text-yellow-600 text-xs tracking-wider mb-2">⚠ FERRAMENTA DE APOIO</p>
-          <p className="text-yellow-700 text-xs leading-relaxed">
+        <div className="border border-yellow-900/50 p-2 bg-yellow-950/20">
+          <p className="text-yellow-600 text-xs tracking-wider mb-1">⚠ FERRAMENTA DE APOIO</p>
+          <p className="text-yellow-700 text-xs leading-tight">
             Esta análise é baseada exclusivamente nos dados cadastrados no Synapse e consultas públicas. 
             <span className="text-yellow-500"> A decisão final deve ser validada pelo analista de crédito da mesa de operações.</span>
           </p>

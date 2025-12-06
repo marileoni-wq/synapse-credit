@@ -9,6 +9,7 @@ import FolderFuncionalidades from "@/components/marketing/FolderFuncionalidades"
 import FolderCases from "@/components/marketing/FolderCases";
 import FolderManifesto from "@/components/marketing/FolderManifesto";
 import CriativoPlataforma from "@/components/marketing/CriativoPlataforma";
+import FolderPlataforma from "@/components/marketing/FolderPlataforma";
 import ScreenshotDashboard from "@/components/marketing/screenshots/ScreenshotDashboard";
 import ScreenshotCedentes from "@/components/marketing/screenshots/ScreenshotCedentes";
 import ScreenshotTitulos from "@/components/marketing/screenshots/ScreenshotTitulos";
@@ -90,6 +91,15 @@ const materiais = [
     icon: FileImage,
     cor: "purple",
     component: ScreenshotUploadNF,
+  },
+  {
+    id: "folder-plataforma",
+    titulo: "Folder: Plataforma Completa",
+    descricao: "Visão geral de todos os 8 módulos do Synapse Credit em uma página",
+    tipo: "Folder A4 (1 página)",
+    icon: Presentation,
+    cor: "blue",
+    component: FolderPlataforma,
   },
   {
     id: "manifesto",
