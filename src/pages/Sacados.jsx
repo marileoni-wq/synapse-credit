@@ -25,10 +25,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { recalcularValoresAberto } from "@/components/utils/recalcularValorAberto";
-import { recalcularHealthSacados } from "@/components/utils/healthCalculator";
+
 import { formatarValor } from "@/components/utils/formatters";
-import { excluirSacadoComConsistencia, recalcularSacadosCriticos, recalcularMetricasSacado } from "@/components/utils/consistenciaDados";
+import { excluirSacadoComConsistencia } from "@/components/utils/consistenciaDados";
 import { toast } from "sonner";
 
 const healthColors = {
@@ -70,14 +69,9 @@ export default function Sacados() {
     refetchInterval: 20000,
   });
 
-  const sacadosBase = React.useMemo(() => 
-    recalcularValoresAberto(sacadosRaw, titulos, 'sacado'),
-    [sacadosRaw, titulos]
-  );
-
-  // Usar sacados do banco com health já calculado
+  // Usar sacados diretamente do banco (valores já calculados)
   const sacadosEnriquecidos = React.useMemo(() => {
-    return sacadosBase.map(sacado => {
+    return sacadosRaw.map(sacado => {
       const interacoesSacado = interacoes.filter(i => i.sacado_id === sacado.id);
       const interacoesCriticas = interacoesSacado.filter(i => i.e_critica).length;
       
@@ -87,59 +81,9 @@ export default function Sacados() {
         is_critico_forcado: interacoesCriticas > 2,
       };
     });
-  }, [sacadosBase, interacoes]);
+  }, [sacadosRaw, interacoes]);
 
-  // Sincronização automática: recalcula health de sacados com títulos desatualizados
-  React.useEffect(() => {
-    const sincronizarAutomaticamente = async () => {
-      const hoje = new Date();
-      hoje.setHours(0, 0, 0, 0);
-      
-      // Identificar sacados que precisam de recálculo
-      const sacadosDesatualizados = sacadosEnriquecidos.filter(sacado => {
-        const titulosSacado = titulos.filter(t => t.sacado_id === sacado.id);
-        
-        // Verificar se há títulos que DEVERIAM estar em atraso mas não estão marcados
-        const temTituloDesatualizado = titulosSacado.some(t => {
-          if (t.status === 'Pago' || t.status === 'Cancelado' || !t.data_vencimento) {
-            return false;
-          }
-          
-          const dataVencimento = new Date(t.data_vencimento);
-          dataVencimento.setHours(0, 0, 0, 0);
-          
-          // Se venceu e não está marcado como "Em Atraso"
-          return dataVencimento < hoje && t.status !== 'Em Atraso';
-        });
-        
-        // Ou se já tem título em atraso mas não está crítico
-        const temTituloAtrasado = titulosSacado.some(t => t.status === 'Em Atraso');
-        const naoEstaCritico = sacado.health_sacado !== 'Crítico';
-        
-        return temTituloDesatualizado || (temTituloAtrasado && naoEstaCritico);
-      });
-
-      if (sacadosDesatualizados.length > 0) {
-        console.log('🔄 Sincronização automática: encontrados', sacadosDesatualizados.length, 'sacados desatualizados');
-        
-        for (const sacado of sacadosDesatualizados) {
-          await recalcularMetricasSacado(sacado.id);
-        }
-
-        // Atualizar dados e recarregar página
-        await queryClient.invalidateQueries({ queryKey: ['sacados'] });
-        await queryClient.invalidateQueries({ queryKey: ['cedentes'] });
-        await queryClient.invalidateQueries({ queryKey: ['titulos'] });
-        
-        toast.success('Health atualizado automaticamente');
-        setTimeout(() => window.location.reload(), 1000);
-      }
-    };
-
-    if (sacadosEnriquecidos.length > 0 && titulos.length > 0) {
-      sincronizarAutomaticamente();
-    }
-  }, []);
+  // Sincronização automática removida - agora usa dailyJobs
 
   const excluirSacadoMutation = useMutation({
     mutationFn: async (sacado) => {
@@ -182,20 +126,19 @@ export default function Sacados() {
 
   const sincronizarHealthMutation = useMutation({
     mutationFn: async () => {
-      console.clear(); // Limpar console para melhor visualização
-      console.log('');
+      console.clear();
       console.log('╔═══════════════════════════════════════════════════╗');
       console.log('║  🚀 INICIANDO SINCRONIZAÇÃO DE HEALTH            ║');
       console.log('╚═══════════════════════════════════════════════════╝');
-      console.log('');
-      console.log('Total de sacados a processar:', sacadosRaw.length);
-      console.log('');
+      console.log('Total de sacados:', sacadosRaw.length);
       
       for (let i = 0; i < sacadosRaw.length; i++) {
         const sacado = sacadosRaw[i];
         console.log(`[${i + 1}/${sacadosRaw.length}] Processando: ${sacado.nome}`);
-        await recalcularMetricasSacado(sacado.id);
-        console.log('');
+        await base44.functions.invoke('healthEngine', {
+          tipo: 'sacado',
+          entidade_id: sacado.id
+        });
       }
       
       console.log('╔═══════════════════════════════════════════════════╗');

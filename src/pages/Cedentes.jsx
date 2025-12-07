@@ -34,7 +34,7 @@ import {
 import UploadCedentes from "../components/upload/UploadCedentes";
 import EditarCedenteModal from "../components/cedentes/EditarCedenteModal";
 import { toast } from "sonner";
-import { excluirCedenteComConsistencia, recalcularMetricasSacado, recalcularMetricasCedente } from "@/components/utils/consistenciaDados";
+import { excluirCedenteComConsistencia } from "@/components/utils/consistenciaDados";
 import { formatarValor } from "@/components/utils/formatters";
 
 const healthColors = {
@@ -167,11 +167,18 @@ export default function Cedentes() {
 
   const sincronizarHealthMutation = useMutation({
     mutationFn: async () => {
-      for (const sacado of sacados) {
-        await recalcularMetricasSacado(sacado.id);
-      }
+      // Calcular health via healthEngine
       for (const cedente of cedentesRaw) {
-        await recalcularMetricasCedente(cedente.id);
+        await base44.functions.invoke('healthEngine', {
+          tipo: 'cedente',
+          entidade_id: cedente.id
+        });
+      }
+      for (const sacado of sacados) {
+        await base44.functions.invoke('healthEngine', {
+          tipo: 'sacado',
+          entidade_id: sacado.id
+        });
       }
     },
     onSuccess: () => {
