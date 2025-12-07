@@ -1,5 +1,4 @@
 import { base44 } from "@/api/base44Client";
-import { calcularArquetipoCedente } from "./arquetipoCalculator";
 
 /**
  * ⚠️ DEPRECATED - EM MIGRAÇÃO PARA ENGINES
