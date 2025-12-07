@@ -20,7 +20,8 @@ import {
   FileBarChart,
   MapPin,
   Upload,
-  Target
+  Target,
+  Brain
 } from "lucide-react";
 import TrialBanner from "@/components/auth/TrialBanner";
 import { useTrialAccess } from "@/components/auth/TrialGuard";
@@ -79,6 +80,12 @@ const navigationItems = [
     url: createPageUrl("Dashboard"),
     icon: TrendingUp,
     key: "Dashboard",
+  },
+  {
+    title: "Dashboard Analítico IA",
+    url: createPageUrl("DashboardAnaliticoIA"),
+    icon: Brain,
+    key: "DashboardAnaliticoIA",
   },
   {
     title: "Análise de Relacionamento",

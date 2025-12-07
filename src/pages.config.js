@@ -29,6 +29,7 @@ import AguardandoAprovacao from './pages/AguardandoAprovacao';
 import TrialExpired from './pages/TrialExpired';
 import BibliotecaMarketing from './pages/BibliotecaMarketing';
 import Oraculo from './pages/Oraculo';
+import DashboardAnaliticoIA from './pages/DashboardAnaliticoIA';
 import __Layout from './Layout.jsx';
 
 
@@ -64,6 +65,7 @@ export const PAGES = {
     "TrialExpired": TrialExpired,
     "BibliotecaMarketing": BibliotecaMarketing,
     "Oraculo": Oraculo,
+    "DashboardAnaliticoIA": DashboardAnaliticoIA,
 }
 
 export const pagesConfig = {
