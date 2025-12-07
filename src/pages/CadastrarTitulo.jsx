@@ -164,6 +164,71 @@ export default function CadastrarTitulo() {
       return;
     }
 
+    // VALIDAÇÃO 1: Datas
+    try {
+      const validacaoDatas = await base44.functions.invoke('creditRules', {
+        action: 'validate_dates',
+        data: {
+          data_emissao: dataEmissao || new Date().toISOString().split('T')[0],
+          data_vencimento: dataVencimento
+        }
+      });
+
+      if (!validacaoDatas.data.valido) {
+        toast.error(validacaoDatas.data.erros.join('; '));
+        return;
+      }
+    } catch (error) {
+      console.error('Erro na validação de datas:', error);
+    }
+
+    // VALIDAÇÃO 2: Limite de crédito e bloqueios
+    try {
+      const validacaoCompleta = await base44.functions.invoke('creditRules', {
+        action: 'validate_creation',
+        data: {
+          cedente_id: cedenteId,
+          sacado_id: sacadoId,
+          valor_nominal: valorNominal,
+          data_emissao: dataEmissao || new Date().toISOString().split('T')[0],
+          data_vencimento: dataVencimento
+        }
+      });
+
+      if (!validacaoCompleta.data.valido) {
+        const detalhes = validacaoCompleta.data.detalhes;
+        
+        if (detalhes.bloqueio) {
+          toast.error(`Operação bloqueada: ${detalhes.motivo}`, {
+            description: 'Não é possível criar títulos para sacado/cedente bloqueado'
+          });
+          return;
+        }
+
+        if (detalhes.limite_ultrapassado) {
+          toast.error('Limite de crédito ultrapassado', {
+            description: detalhes.motivo,
+            action: {
+              label: 'Solicitar Override',
+              onClick: () => toast.info('Funcionalidade em desenvolvimento')
+            }
+          });
+          return;
+        }
+
+        toast.error('Validação falhou: ' + detalhes.motivo);
+        return;
+      }
+
+      // Se tem warning de override, mostrar
+      if (validacaoCompleta.data.warnings && validacaoCompleta.data.warnings.length > 0) {
+        toast.warning(validacaoCompleta.data.warnings[0]);
+      }
+
+    } catch (error) {
+      console.error('Erro na validação de crédito:', error);
+    }
+
     // Validar parcelas se houver
     if (parcelasManual.length > 0) {
       const totalParcelas = parcelasManual.reduce((sum, p) => sum + (p.valor || 0), 0);
@@ -253,14 +318,16 @@ export default function CadastrarTitulo() {
         });
       }
 
-      // CRÍTICO: Recalcular métricas e verificar bloqueio após criar título
-      const { recalcularMetricasSacado, recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
-      
-      // Recalcular sacado (verifica bloqueio por parcelas em atraso)
-      await recalcularMetricasSacado(sacadoId);
-      
-      // Recalcular cedente (verifica bloqueio por sacados críticos)
-      await recalcularMetricasCedente(cedenteId);
+      // CRÍTICO: Disparar recálculo de métricas via Metrics Engine
+      try {
+        await base44.functions.invoke('metricsEngine', {
+          evento: 'titulo_alterado',
+          entidade_id: titulo.id,
+          data: {}
+        });
+      } catch (error) {
+        console.error('Erro ao recalcular métricas:', error);
+      }
 
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });

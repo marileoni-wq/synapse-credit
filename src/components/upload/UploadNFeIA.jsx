@@ -429,14 +429,6 @@ Seja PRECISO nas datas e valores.
         await Promise.all(
           parcelasParaCriar.map(parcela => base44.entities.Parcela.create(parcela))
         );
-        
-        // Recalcular health do sacado se houver parcela vencida
-        const parcelasVencidas = parcelasParaCriar.filter(p => p.status === 'Em Atraso');
-        if (parcelasVencidas.length > 0) {
-          const { recalcularMetricasSacado, recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
-          await recalcularMetricasSacado(data.sacado_id);
-          await recalcularMetricasCedente(data.cedente_id);
-        }
       } else {
         // Se não houver parcelas, criar uma parcela única como fallback
         const hoje = new Date();
@@ -453,13 +445,17 @@ Seja PRECISO nas datas e valores.
           status: statusParcela,
           dias_ate_vencimento: diasAteVencimento
         });
-        
-        // Recalcular health se parcela vencida
-        if (statusParcela === 'Em Atraso') {
-          const { recalcularMetricasSacado, recalcularMetricasCedente } = await import('@/components/utils/consistenciaDados');
-          await recalcularMetricasSacado(data.sacado_id);
-          await recalcularMetricasCedente(data.cedente_id);
-        }
+      }
+
+      // Disparar recálculo de métricas via Metrics Engine
+      try {
+        await base44.functions.invoke('metricsEngine', {
+          evento: 'titulo_alterado',
+          entidade_id: titulo.id,
+          data: {}
+        });
+      } catch (error) {
+        console.error('Erro ao recalcular métricas:', error);
       }
       
       // Atualizar cedente

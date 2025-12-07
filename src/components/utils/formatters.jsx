@@ -44,6 +44,9 @@ export const limparCNPJ = (valor) => {
   return valor ? valor.replace(/\D/g, '') : '';
 };
 
+// Normalizar CNPJ (alias para limparCNPJ - mantém compatibilidade)
+export const normalizarCNPJ = limparCNPJ;
+
 // Formatação de telefone
 export const formatarTelefone = (valor) => {
   if (!valor) return '';
