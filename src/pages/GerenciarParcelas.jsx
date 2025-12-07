@@ -11,7 +11,6 @@ import { Label } from "@/components/ui/label";
 import { ArrowLeft, Plus, Calendar, DollarSign, CheckCircle, AlertCircle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { formatarValor, formatarDataBR } from "@/components/utils/formatters";
-import { recalcularStatusLista } from "@/components/utils/recalcularStatus";
 import InputValor from "@/components/ui/InputValor";
 import UploadParcelasIA from "@/components/parcelas/UploadParcelasIA";
 
