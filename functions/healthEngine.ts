@@ -53,6 +53,11 @@ async function calcularHealthSacado(base44, sacado_id, empresa_id) {
     const sacado = sacados[0];
     if (!sacado) throw new Error('Sacado não encontrado');
 
+    // VALIDAÇÃO DE EMPRESA_ID (segurança multi-tenant)
+    if (empresa_id && sacado.created_by_empresa_id && sacado.created_by_empresa_id !== empresa_id) {
+        throw new Error('Acesso negado: sacado de outra empresa');
+    }
+
     // Buscar títulos do sacado
     const titulos = await base44.asServiceRole.entities.Titulo.filter({ sacado_id });
 
@@ -85,6 +90,14 @@ async function calcularHealthSacado(base44, sacado_id, empresa_id) {
 
     // Classificação
     const health = classificarHealth(scoreTotal);
+
+    // Atualizar sacado com novo health
+    await base44.asServiceRole.entities.Sacado.update(sacado_id, {
+        health_sacado: health,
+        flag_sacado_saudavel: health === 'Saudável',
+        flag_sacado_atencao: health === 'Atenção',
+        flag_sacado_critico: health === 'Crítico' || health === 'Risco Elevado'
+    });
 
     return {
         sacado_id,

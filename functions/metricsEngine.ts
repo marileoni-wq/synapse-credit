@@ -75,21 +75,16 @@ async function onTituloAlterado(base44, titulo_id, tituloData) {
 
     // 5. Avaliar bloqueios
     if (titulo.sacado_id) {
-        await base44.functions.invoke('creditRules', {
+        await base44.asServiceRole.functions.invoke('creditRules', {
             action: 'enforce_blocks',
             data: { tipo: 'sacado', entidade_id: titulo.sacado_id }
         });
     }
 
-    // 6. Recalcular health
-    if (titulo.sacado_id) {
-        await base44.functions.invoke('healthEngine', {
-            tipo: 'sacado',
-            entidade_id: titulo.sacado_id
-        });
-    }
+    // NOTA: Health score é calculado apenas via dailyJobs ou chamada explícita
+    // Não calculamos aqui para evitar loops e processamento desnecessário
 
-    return { success: true, titulo_id, atualizacoes_cascata: ['status', 'valor_aberto', 'sacado', 'cedente', 'health'] };
+    return { success: true, titulo_id, atualizacoes_cascata: ['status', 'valor_aberto', 'sacado', 'cedente', 'bloqueios'] };
 }
 
 /**
@@ -149,7 +144,14 @@ async function recalcularValorAbertoTitulo(base44, titulo) {
 /**
  * RECALCULAR MÉTRICAS DO SACADO
  */
-async function recalcularMetricasSacado(base44, sacado_id) {
+async function recalcularMetricasSacado(base44, sacado_id, empresa_id) {
+    // VALIDAÇÃO DE EMPRESA_ID
+    const sacados = await base44.asServiceRole.entities.Sacado.filter({ id: sacado_id });
+    const sacado = sacados[0];
+    if (sacado && empresa_id && sacado.created_by_empresa_id && sacado.created_by_empresa_id !== empresa_id) {
+        throw new Error('Acesso negado: sacado de outra empresa');
+    }
+
     const titulos = await base44.asServiceRole.entities.Titulo.filter({ sacado_id });
     const interacoes = await base44.asServiceRole.entities.Interacao.filter({ sacado_id });
 
@@ -200,7 +202,14 @@ async function recalcularMetricasSacado(base44, sacado_id) {
 /**
  * RECALCULAR MÉTRICAS DO CEDENTE
  */
-async function recalcularMetricasCedente(base44, cedente_id) {
+async function recalcularMetricasCedente(base44, cedente_id, empresa_id) {
+    // VALIDAÇÃO DE EMPRESA_ID
+    const cedentes = await base44.asServiceRole.entities.Cedente.filter({ id: cedente_id });
+    const cedente = cedentes[0];
+    if (cedente && empresa_id && cedente.created_by_empresa_id && cedente.created_by_empresa_id !== empresa_id) {
+        throw new Error('Acesso negado: cedente de outra empresa');
+    }
+
     const titulos = await base44.asServiceRole.entities.Titulo.filter({ cedente_id });
     const sacados = await base44.asServiceRole.entities.Sacado.filter({ cedente_id });
     const interacoes = await base44.asServiceRole.entities.Interacao.filter({ cedente_id });

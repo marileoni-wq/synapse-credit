@@ -57,21 +57,26 @@ Deno.serve(async (req) => {
  * Avalia e aplica regras de bloqueio
  */
 async function enforceBlockRules(base44, data) {
-    const { tipo, entidade_id } = data;
+    const { tipo, entidade_id, empresa_id } = data;
 
     if (tipo === 'sacado') {
-        return await avaliarBloqueioSacado(base44, entidade_id);
+        return await avaliarBloqueioSacado(base44, entidade_id, empresa_id);
     } else if (tipo === 'cedente') {
-        return await avaliarBloqueioCedente(base44, entidade_id);
+        return await avaliarBloqueioCedente(base44, entidade_id, empresa_id);
     }
 
     throw new Error('Tipo inválido');
 }
 
-async function avaliarBloqueioSacado(base44, sacado_id) {
+async function avaliarBloqueioSacado(base44, sacado_id, empresa_id) {
     const sacados = await base44.asServiceRole.entities.Sacado.filter({ id: sacado_id });
     const sacado = sacados[0];
     if (!sacado) throw new Error('Sacado não encontrado');
+
+    // VALIDAÇÃO DE EMPRESA_ID (segurança multi-tenant)
+    if (empresa_id && sacado.created_by_empresa_id && sacado.created_by_empresa_id !== empresa_id) {
+        throw new Error('Acesso negado: sacado de outra empresa');
+    }
 
     // Buscar títulos em atraso
     const titulos = await base44.asServiceRole.entities.Titulo.filter({ sacado_id });
@@ -123,10 +128,15 @@ async function avaliarBloqueioSacado(base44, sacado_id) {
     };
 }
 
-async function avaliarBloqueioCedente(base44, cedente_id) {
+async function avaliarBloqueioCedente(base44, cedente_id, empresa_id) {
     const cedentes = await base44.asServiceRole.entities.Cedente.filter({ id: cedente_id });
     const cedente = cedentes[0];
     if (!cedente) throw new Error('Cedente não encontrado');
+
+    // VALIDAÇÃO DE EMPRESA_ID (segurança multi-tenant)
+    if (empresa_id && cedente.created_by_empresa_id && cedente.created_by_empresa_id !== empresa_id) {
+        throw new Error('Acesso negado: cedente de outra empresa');
+    }
 
     let deveBloq = false;
     let motivo = null;
