@@ -37,7 +37,22 @@ export default function EditarCedenteModal({ cedente, onClose, onSuccess }) {
   const [status, setStatus] = useState(cedente?.status_atividade || '');
 
   const atualizarMutation = useMutation({
-    mutationFn: (data) => base44.entities.Cedente.update(cedente.id, data),
+    mutationFn: async (data) => {
+      await base44.entities.Cedente.update(cedente.id, data);
+      
+      // Se limite mudou, recalcular health via engines
+      if (data.limite_credito !== cedente.limite_credito) {
+        await base44.functions.invoke('metricsEngine', {
+          evento: 'recalcular_manual',
+          entidade_tipo: 'cedente',
+          entidade_id: cedente.id
+        });
+        await base44.functions.invoke('healthEngine', {
+          tipo: 'cedente',
+          entidade_id: cedente.id
+        });
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
       queryClient.invalidateQueries({ queryKey: ['cedente', cedente.id] });

@@ -82,9 +82,27 @@ export default function CadastrarSacado() {
   });
 
   const criarSacadoMutation = useMutation({
-    mutationFn: (data) => base44.entities.Sacado.create(data),
+    mutationFn: async (data) => {
+      const sacado = await base44.entities.Sacado.create(data);
+      
+      // Calcular health inicial via healthEngine
+      await base44.functions.invoke('healthEngine', {
+        tipo: 'sacado',
+        entidade_id: sacado.id
+      });
+      
+      // Atualizar contadores do cedente
+      await base44.functions.invoke('metricsEngine', {
+        evento: 'recalcular_manual',
+        entidade_tipo: 'cedente',
+        entidade_id: data.cedente_id
+      });
+      
+      return sacado;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
+      queryClient.invalidateQueries({ queryKey: ['cedentes'] });
       toast.success('Sacado cadastrado com sucesso!');
       navigate(createPageUrl('Sacados'));
     },

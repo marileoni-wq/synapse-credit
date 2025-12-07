@@ -103,7 +103,17 @@ export default function CadastrarCedente() {
   };
 
   const criarCedenteMutation = useMutation({
-    mutationFn: (data) => base44.entities.Cedente.create(data),
+    mutationFn: async (data) => {
+      const cedente = await base44.entities.Cedente.create(data);
+      
+      // Calcular health inicial via healthEngine
+      await base44.functions.invoke('healthEngine', {
+        tipo: 'cedente',
+        entidade_id: cedente.id
+      });
+      
+      return cedente;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cedentes'] });
       toast.success('Cedente cadastrado com sucesso!');

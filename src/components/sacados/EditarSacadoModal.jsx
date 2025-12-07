@@ -26,7 +26,15 @@ export default function EditarSacadoModal({ sacado, onClose, onSuccess }) {
   const [enderecoCep, setEnderecoCep] = useState(sacado?.endereco_cep || '');
 
   const editarMutation = useMutation({
-    mutationFn: (data) => base44.entities.Sacado.update(sacado.id, data),
+    mutationFn: async (data) => {
+      await base44.entities.Sacado.update(sacado.id, data);
+      
+      // Recalcular health após edição via engines
+      await base44.functions.invoke('healthEngine', {
+        tipo: 'sacado',
+        entidade_id: sacado.id
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sacado'] });
       queryClient.invalidateQueries({ queryKey: ['sacados'] });
