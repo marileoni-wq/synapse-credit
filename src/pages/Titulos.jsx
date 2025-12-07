@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatarValor, formatarDataBR } from "@/components/utils/formatters";
 import { excluirTituloComConsistencia } from "@/components/utils/consistenciaDados";
-import { recalcularStatusLista } from "@/components/utils/recalcularStatus";
 import { toast } from "sonner";
 
 import TitulosAVencer from "../components/titulos/TitulosAVencer";
