@@ -3,9 +3,9 @@
  * 
  * Centraliza todos os cálculos de métricas para garantir consistência
  * entre todos os módulos do sistema.
+ * 
+ * NOTA: Health agora é calculado via healthEngine (backend)
  */
-
-import { calcularHealthSacado, calcularHealthCedente } from "./healthCalculator";
 
 /**
  * Calcula métricas consolidadas de sacados com base em interações
@@ -59,15 +59,13 @@ export const calcularMetricasSacados = (sacados, interacoes) => {
 
 /**
  * Calcula métricas consolidadas de cedentes
+ * Health agora vem do banco (calculado via healthEngine)
  */
 export const calcularMetricasCedentes = (cedentes, sacados, interacoes) => {
   const cedentesEnriquecidos = cedentes.map(cedente => {
-    const sacadosCedente = sacados.filter(s => s.cedente_id === cedente.id);
-    const health = calcularHealthCedente(cedente, sacadosCedente);
-    
-    // Verificar se é crítico por limite bloqueado
+    // Health já calculado no banco via healthEngine
+    const healthFinal = cedente.health_cedente || 'Atenção';
     const isCriticoPorLimite = cedente.limite_bloqueado || (cedente.percentual_limite_utilizado || 0) >= 100;
-    const healthFinal = isCriticoPorLimite ? 'Crítico' : health;
 
     return {
       ...cedente,
@@ -243,18 +241,18 @@ export const calcularMetricasAlertas = (alertas) => {
 
 /**
  * Calcula score de performance de um cedente (0-100)
+ * Usa dados já calculados (health_cedente, métricas, etc)
  */
 export const calcularScorePerformance = (cedente, sacados, titulos, interacoes) => {
   let score = 100;
 
+  // Health como base do score
+  if (cedente.health_cedente === 'Crítico') score -= 40;
+  else if (cedente.health_cedente === 'Atenção') score -= 20;
+
   // Penalidades
   score -= (cedente.media_indice_atrito || 0) * 0.3; // Atrito
   score -= (cedente.percentual_sacados_criticos || 0) * 0.4; // Sacados críticos
-  
-  const titulosCedente = titulos.filter(t => t.cedente_id === cedente.id);
-  const titulosAtrasados = titulosCedente.filter(t => t.status === 'Em Atraso').length;
-  const taxaInadimplencia = titulosCedente.length > 0 ? (titulosAtrasados / titulosCedente.length) * 100 : 0;
-  score -= taxaInadimplencia * 0.5; // Inadimplência
 
   // Bonificações
   const interacoesCedente = interacoes.filter(i => i.cedente_id === cedente.id);
