@@ -22,8 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { recalcularValoresAberto } from "@/components/utils/recalcularValorAberto";
-import { calcularHealthSacado } from "@/components/utils/healthCalculator";
+
 import { formatarValor } from "@/components/utils/formatters";
 import CardDadosSerasa from "../components/serasa/CardDadosSerasa";
 import GerenciadorArquivos from "../components/arquivos/GerenciadorArquivos";
@@ -35,7 +34,7 @@ import IndicadorCompletude from "../components/detalhes/IndicadorCompletude";
 import BotoesAcaoContextuais from "../components/detalhes/BotoesAcaoContextuais";
 import FeedAtividadesFiltrado from "../components/detalhes/FeedAtividadesFiltrado";
 import ListaParcelasEntidade from "../components/parcelas/ListaParcelasEntidade";
-import { excluirSacadoComConsistencia, recalcularMetricasSacado, recalcularMetricasCedente } from "@/components/utils/consistenciaDados";
+import { excluirSacadoComConsistencia } from "@/components/utils/consistenciaDados";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -132,12 +131,14 @@ export default function DetalhesSacado() {
         data_pagamento: dataHoje
       });
       
-      // Recalcular health do sacado
-      await recalcularMetricasSacado(sacadoId);
-      
-      // Recalcular health do cedente
-      if (sacado.cedente_id) {
-        await recalcularMetricasCedente(sacado.cedente_id);
+      // Buscar título para disparar recálculo completo via metricsEngine
+      const titulos = await base44.entities.Titulo.filter({ id: parcela.titulo_id });
+      if (titulos.length > 0) {
+        await base44.functions.invoke('metricsEngine', {
+          evento: 'titulo_alterado',
+          entidade_id: titulos[0].id,
+          data: {}
+        });
       }
     },
     onSuccess: () => {
@@ -154,7 +155,15 @@ export default function DetalhesSacado() {
 
   const handleSincronizarHealth = async () => {
     try {
-      await recalcularMetricasSacado(sacadoId);
+      await base44.functions.invoke('metricsEngine', {
+        evento: 'recalcular_manual',
+        entidade_tipo: 'sacado',
+        entidade_id: sacadoId
+      });
+      await base44.functions.invoke('healthEngine', {
+        tipo: 'sacado',
+        entidade_id: sacadoId
+      });
       toast.success('Health sincronizado! Recarregando...');
       setTimeout(() => window.location.reload(), 1000);
     } catch (error) {
@@ -162,11 +171,7 @@ export default function DetalhesSacado() {
     }
   };
 
-  const sacado = useMemo(() => {
-    if (!sacadoRaw) return null;
-    const recalculado = recalcularValoresAberto([sacadoRaw], titulos, "sacado");
-    return recalculado[0];
-  }, [sacadoRaw, titulos]);
+  const sacado = sacadoRaw; // Valores já calculados pelos engines
 
   const interacoesSacado = useMemo(
     () => interacoes.filter((i) => i.sacado_id === sacadoId),
@@ -208,10 +213,9 @@ export default function DetalhesSacado() {
 
   useEffect(() => {
     if (!sacado) return;
-    
-    const resultado = calcularHealthSacado(sacado, interacoesSacado, titulos, todasParcelas);
-    setHealth(resultado);
-  }, [sacado, interacoesSacado, titulos, todasParcelas]);
+    // Health já calculado pelos engines - usar valor do banco
+    setHealth(sacado.health_sacado || 'Atenção');
+  }, [sacado]);
 
   if (isLoading) {
     return (

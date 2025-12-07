@@ -33,7 +33,7 @@ import FeedAtividadesFiltrado from "../components/detalhes/FeedAtividadesFiltrad
 import ListaParcelasEntidade from "../components/parcelas/ListaParcelasEntidade";
 import EditarCedenteModal from "../components/cedentes/EditarCedenteModal";
 import { formatarValor } from "@/components/utils/formatters";
-import { recalcularMetricasCedente } from "@/components/utils/consistenciaDados";
+
 import { toast } from "sonner";
 
 const healthColors = {
@@ -124,7 +124,15 @@ export default function DetalhesCedente() {
 
   const handleSincronizarHealth = async () => {
     try {
-      await recalcularMetricasCedente(cedenteId);
+      await base44.functions.invoke('metricsEngine', {
+        evento: 'recalcular_manual',
+        entidade_tipo: 'cedente',
+        entidade_id: cedenteId
+      });
+      await base44.functions.invoke('healthEngine', {
+        tipo: 'cedente',
+        entidade_id: cedenteId
+      });
       toast.success('Health sincronizado! Recarregando...');
       setTimeout(() => window.location.reload(), 1000);
     } catch (error) {
