@@ -418,6 +418,23 @@ export const calcularEficienciaOperacional = (notas, tarefas) => {
   };
 };
 
+/**
+ * Health helper (fallback local)
+ */
+const calcularHealthCedenteLocal = (cedente, sacados) => {
+  // Usar health já calculado no banco como prioridade
+  if (cedente.health_cedente) return cedente.health_cedente;
+  
+  // Fallback local básico
+  const criticos = sacados.filter(s => s.health_sacado === 'Crítico').length;
+  const total = sacados.length;
+  const percCriticos = total > 0 ? (criticos / total) * 100 : 0;
+  
+  if (cedente.limite_bloqueado || percCriticos >= 40) return 'Crítico';
+  if (percCriticos >= 15 || criticos >= 2) return 'Atenção';
+  return 'Saudável';
+};
+
 export default {
   calcularMetricasSacados,
   calcularMetricasCedentes,
